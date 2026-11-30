@@ -34043,19 +34043,19 @@
       "path": "public/rates/history/2026-11-30.json",
       "date": "2026-11-30",
       "providerId": "bot",
-      "sourceHash": "2f376fc1e4813cfa2a4f0630d2c54c5ab541463be29d8e2e8ade6ae102d52614",
+      "sourceHash": "a11b43902472e7634e255fa6148622c4d6748de3b2941536665867e5042da117",
       "sourceVersion": "legacy",
       "methodVersion": "1",
       "status": "converted",
       "reason": null,
       "evidence": {
-        "path": "evidence/90a60ee903c899f15d8838365d85f05d4b3d553fb9d35d7ae9f799ac1e3b39e1.json",
-        "sha256": "90a60ee903c899f15d8838365d85f05d4b3d553fb9d35d7ae9f799ac1e3b39e1"
+        "path": "evidence/72ffa42daac671a4eff12b10f896feafd582714d4d1bd1cad910bae8d0608a10.json",
+        "sha256": "72ffa42daac671a4eff12b10f896feafd582714d4d1bd1cad910bae8d0608a10"
       },
-      "outputHash": "33c7bd01569b693a8210a9709b6cd9e335fea965323b5d6a34102ef216276bd4",
+      "outputHash": "67a01109290488697d089afef7030a983d1454218fd5cffc2d8871922f8e2915",
       "snapshot": {
-        "path": "objects/33c7bd01569b693a8210a9709b6cd9e335fea965323b5d6a34102ef216276bd4.json",
-        "sha256": "33c7bd01569b693a8210a9709b6cd9e335fea965323b5d6a34102ef216276bd4"
+        "path": "objects/67a01109290488697d089afef7030a983d1454218fd5cffc2d8871922f8e2915.json",
+        "sha256": "67a01109290488697d089afef7030a983d1454218fd5cffc2d8871922f8e2915"
       },
       "coverage": [
         "USD->TWD:cash",
