@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+435
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+436
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-01
+- ID：reward-ratewise-release-contract-regressions
+- 原因：既有測試只比對匯率抓取結果，且缺少首次接管前保留語系設定的測試。
+- 解法：驗證匯率發布結果守門，並確認首幀繁中接管、偏好復原與後續語系選擇。
 
 - 日期：2026-12-01
 - ID：reward-ratewise-fx-release-hydration-fixture
