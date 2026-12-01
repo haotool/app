@@ -1,5 +1,13 @@
 # @app/ratewise
 
+## 2.31.1
+
+### Patch Changes
+
+- 05c2a1d: 減少 RateWise 顯示舊匯率的時間，優先從快取時間較短的來源檢查最新匯率發布版本。
+- Updated dependencies [05c2a1d]
+  - @app/shared@0.1.2
+
 ## 2.31.0
 
 ### Minor Changes
