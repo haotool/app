@@ -22,6 +22,7 @@ import { logger } from './utils/logger';
 import { initWebVitals } from './utils/webVitals';
 import { handleVersionUpdate } from './utils/versionManager';
 import { APP_VERSION, BUILD_TIME } from './config/version';
+import { applyTheme, loadThemeConfig, saveThemeConfig } from './config/themes';
 import { recoverFromChunkLoadError } from './utils/chunkLoadRecovery';
 import {
   classifyUnhandledRejection,
@@ -138,6 +139,11 @@ export const createRoot = ViteReactSSG(
   ({ isClient }) => {
     // Client-side initialization
     if (isClient) {
+      const theme = loadThemeConfig();
+      if (theme.style === 'custom') {
+        applyTheme(theme);
+        saveThemeConfig(theme);
+      }
       clearPwaAppReadyMarker();
 
       // GA4 延後初始化：load 後再注入腳本，避免 152KB GA 腳本與 LCP 關鍵資源競爭頻寬。

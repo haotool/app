@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+431
+> 本次分數變化：+3（reward 3、penalty 0、neutral 0）｜累計總分：+434
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,21 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-01
+- ID：reward-ratewise-custom-color-studio-release
+- 原因：自訂主題功能停留在實驗分支，正式設定頁的自訂顏色入口尚未接線。
+- 解法：以共用設計 Token 產生預覽與正式色盤，提供套用、取消、存續與對比驗證。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-moneybox-upstream-contract
+- 原因：MoneyBox JSON 端點轉往預約網站，且 SEO 把取得日期當成來源牌告日期。
+- 解法：轉址時保留原快照並通報已失效的來源，歷史範例僅採可驗證雙向牌告與實際發布日期。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-card-budget-public-contract
+- 原因：刷卡估算未進正式分支，OpenAPI 的 v3 捨入與 v2 相容欄位說明也偏離現行報價契約。
+- 解法：以臺灣銀行賣出牌告與可調費率提供新臺幣刷卡估算，並從共用 metadata 與 schema 生成來源和契約說明。
 
 - 日期：2026-10-29
 - ID：reward-cicd-accessibility-workflow-repair

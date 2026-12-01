@@ -3,6 +3,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_CONFIG, RAW_DATA_BASE, CDN_DATA_BASE } from '../seo-paths.config.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
+import { FX_BANK_SOURCE_URL, FX_PROVIDER_METADATA } from '../../shared/fx/provider-metadata.mjs';
 import { API_SEMANTICS_DOC, API_SEMANTICS_SCHEMA_VERSION } from '../src/config/api-semantics-v2.ts';
 import { FX_V3_PUBLIC, PROVIDER_RATES_PATH } from '../src/config/api-endpoints.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
@@ -427,7 +428,7 @@ const exchangeShopRatesResponseSchema = {
     sourceUrl: {
       type: 'string',
       format: 'uri',
-      example: 'https://moneybox-exchange.com/zh-CHT/exchange',
+      example: FX_PROVIDER_METADATA.moneybox.sourceUrl.replace(/\/$/, ''),
     },
     base: {
       type: 'string',
@@ -498,16 +499,23 @@ const pairInfoSchema = {
     liveRateUrl: {
       type: 'string',
       format: 'uri',
-      description: '即時匯率 JSON 來源（CDN）',
-      example: `${CDN_DATA_BASE}/public/rates/latest.json`,
+      description: FX_V3_PUBLIC
+        ? 'v2 相容欄位，指向 legacy latest.json；v3 用戶端請讀取 v3CurrentUrl。'
+        : '即時匯率 JSON 來源（CDN）',
+      example: `${RAW_DATA_BASE}/public/rates/latest.json`,
     },
     rateFieldPath: {
       type: 'string',
-      description: '在 liveRateUrl 回應中定位此幣別資料的路徑',
+      description: '在 legacy liveRateUrl 回應中定位此幣別的 details 路徑。',
       example: 'details.USD',
     },
     ...(FX_V3_PUBLIC
       ? {
+          legacyRateUrl: {
+            type: 'string',
+            format: 'uri',
+            description: 'v2 相容報價 JSON，與 liveRateUrl 指向同一端點。',
+          },
           v3CurrentUrl: {
             type: 'string',
             format: 'uri',
@@ -522,7 +530,7 @@ const pairInfoSchema = {
       : {}),
     rateModes: {
       type: 'object',
-      description: 'App 匯率模式對應的欄位選擇策略；用於依使用者模式取正確 buy/sell/mid 欄位。',
+      description: 'v2 相容匯率模式欄位對照，適用於 legacy buy/sell/mid。',
       example: rateModeStrategies,
     },
     source: { type: 'string', example: '臺灣銀行牌告匯率' },
@@ -624,7 +632,7 @@ const FX_V3_PATHS = {
 const FX_V3_CONTRACT_SUMMARY = {
   schemaVersion: '3.0',
   schemaUrl: FX_V3_CONTRACT.$id,
-  canonicalRate: 'published canonical rate; decimal string; 34 significant digits; HALF_EVEN',
+  canonicalRate: FX_V3_CONTRACT.$defs.QuoteSnapshot.properties.rate.description,
   estimateModes: ['EXACT_IN', 'EXACT_OUT'],
   releasePointer: '/public/rates/v3/current.json',
   hashAlgorithm: 'SHA-256 over final UTF-8 bytes',
@@ -649,14 +657,14 @@ const openApiSpec = {
       '',
       ...(FX_V3_PUBLIC
         ? [
-            '**v3 核心規則：** `rate` 永遠表示每 1 `fromCurrency` 可取得的 `toCurrency`；試算固定為 `received = sent × rate`。',
+            `**v3 核心規則：** ${FX_V3_CONTRACT.$defs.ReleaseManifest.properties.calculationRule.const}。`,
           ]
         : [
             '**重要提示：** 賣出（sell）= 銀行賣給你外幣的價格 = 你拿台幣換外幣看此價；',
             '買入（buy）= 銀行收你外幣的價格 = 你拿外幣換台幣看此價。',
           ]),
       '',
-      '**App 匯率模式對應：**',
+      FX_V3_PUBLIC ? '**v2 相容匯率模式對應：**' : '**App 匯率模式對應：**',
       '- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。',
       '- `sell`：來源與目標皆用 `{rateType}.sell`。',
       '- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。',
@@ -673,7 +681,7 @@ const openApiSpec = {
       url: 'https://www.gnu.org/licenses/gpl-3.0.html',
     },
     'x-source': '臺灣銀行牌告匯率',
-    'x-source-url': 'https://rate.bot.com.tw/xrt',
+    'x-source-url': FX_BANK_SOURCE_URL,
     'x-update-frequency': 'every 5 minutes',
     'x-base-currency': 'TWD',
     'x-rate-modes': ['auto', 'sell', 'mid'],
@@ -731,14 +739,13 @@ const openApiSpec = {
     {
       url: CDN_DATA_BASE,
       description:
-        'CDN（jsDelivr）— 建議端點，全球 PoP 節點加速，支援 ETag 條件式請求（If-None-Match）省流量。' +
-        'GitHub Actions 每次推送後自動呼叫 jsDelivr Purge API，CDN 快取立即失效，實際新鮮度約 5 分鐘。',
+        'CDN（jsDelivr）— 建議端點，全球 PoP 節點加速。' +
+        '排程約每 5 分鐘檢查臺灣銀行；資料新鮮度取決於上游發布、排程執行與 CDN 快取。請檢查來源時間及 provider 狀態。',
     },
     {
       url: RAW_DATA_BASE,
       description:
-        'GitHub Raw — 無快取端點，每次請求直接取得 data 分支最新版本（每 5 分鐘由 GitHub Actions 同步）。' +
-        '適合需要確保即時性的場景，但注意 GitHub 對未認證 IP 有速率限制（60 req/hr/IP）。',
+        'GitHub Raw — data 分支的替代來源，仍可能命中快取。需核對資料版本時，請核對 v3 pointer、manifest 與 object 的雜湊。',
     },
   ],
   paths: {

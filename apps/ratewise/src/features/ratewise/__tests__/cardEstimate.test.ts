@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { calculateCardAmount, getCardEstimate } from '../cardEstimate';
+
+const details = {
+  USD: { name: '美元', spot: { buy: 29, sell: 30 }, cash: { buy: 28, sell: 33 } },
+  KRW: { name: '韓元', spot: { buy: null, sell: null }, cash: { buy: 0.021, sell: 0.025 } },
+};
+
+describe('card estimate', () => {
+  it('uses the spot sell side in both directions for a TWD bill', () => {
+    const purchase = getCardEstimate('USD', 'TWD', details, 1.5);
+    const budget = getCardEstimate('TWD', 'USD', details, 1.5);
+    expect(purchase?.basis).toBe('spot');
+    expect(purchase?.rate).toBeCloseTo(30.45);
+    expect(budget?.rate).toBeCloseTo(1 / 30.45);
+  });
+
+  it('uses cash sell when spot is missing and reports that basis', () => {
+    expect(getCardEstimate('KRW', 'TWD', details, 0)).toEqual({ rate: 0.025, basis: 'cash' });
+  });
+
+  it('rejects missing prices, unsupported pairs and out-of-range fees', () => {
+    expect(getCardEstimate('EUR', 'TWD', details, 1.5)).toBeNull();
+    expect(getCardEstimate('USD', 'KRW', details, 1.5)).toBeNull();
+    expect(getCardEstimate('TWD', 'TWD', details, 1.5)).toBeNull();
+    expect(getCardEstimate('USD', 'TWD', details, 3.1)).toBeNull();
+  });
+
+  it('preserves zero and avoids a fabricated result when the quote is unavailable', () => {
+    expect(calculateCardAmount('0', 30, 'TWD', 'from')).toBe('0.00');
+    expect(calculateCardAmount('100', null, 'TWD', 'from')).toBe('');
+    expect(calculateCardAmount('', 30, 'TWD', 'from')).toBe('');
+  });
+
+  it('rounds bill costs up and never exceeds an input budget', () => {
+    expect(calculateCardAmount('100', 1 / 0.6, 'JPY', 'from')).toBe('166');
+    expect(calculateCardAmount('10', 0.6255, 'TWD', 'from')).toBe('6.26');
+    expect(calculateCardAmount('100', 1 / 30.6, 'TWD', 'to')).toBe('3060.00');
+  });
+});

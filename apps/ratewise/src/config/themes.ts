@@ -1,3 +1,11 @@
+import {
+  DEFAULT_CUSTOM_BACKGROUND,
+  DEFAULT_CUSTOM_PRIMARY,
+  deriveCustomTheme,
+  normalizeThemeBackground,
+  normalizeThemeColor,
+} from './custom-theme.ts';
+
 /**
  * Modern Theme System - 7 Styles SSOT Architecture
  *
@@ -35,7 +43,9 @@ export type ThemeStyle = 'zen' | 'violet' | 'nitro' | 'racing' | 'kawaii' | 'cla
  * 完整主題配置
  */
 export interface ThemeConfig {
-  style: ThemeStyle;
+  style: ThemeStyle | 'custom';
+  customPrimary?: string;
+  customBackgroundTone?: string;
 }
 
 /**
@@ -457,15 +467,27 @@ export function applyTheme(config: ThemeConfig): void {
 
   const root = document.documentElement;
 
-  // 設定 data attribute（CSS 選擇器會根據這些值切換變數）
-  root.dataset['style'] = config.style;
+  const customTheme = config.style === 'custom' ? createCustomPalette(config) : undefined;
+  const baseStyle = customTheme?.baseStyle ?? (config.style === 'custom' ? 'zen' : config.style);
+  if (customTheme) {
+    for (const [name, value] of Object.entries(customTheme.colors)) {
+      root.style.setProperty(name, value);
+    }
+    root.setAttribute('data-custom-theme', '');
+  } else if (root.hasAttribute('data-custom-theme')) {
+    root.removeAttribute('data-custom-theme');
+    for (const name of Array.from(root.style)) {
+      if (name.startsWith('--rw-theme-')) root.style.removeProperty(name);
+    }
+  }
+  root.dataset['style'] = baseStyle;
 
   // 移除深色模式相關屬性
   delete root.dataset['mode'];
   root.classList.remove('dark');
 
   // 設定字體（Classic 使用 serif）
-  const fontFamily = STYLE_DEFINITIONS[config.style].font;
+  const fontFamily = STYLE_DEFINITIONS[baseStyle].font;
   if (fontFamily === 'font-serif') {
     root.classList.add('font-serif');
     root.classList.remove('font-sans');
@@ -481,6 +503,58 @@ export function applyTheme(config: ThemeConfig): void {
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   style: 'zen',
 };
+
+const THEME_STORAGE_KEY = 'ratewise-theme';
+
+function createCustomPalette(config: ThemeConfig) {
+  return deriveCustomTheme(
+    normalizeThemeColor(config.customPrimary) ?? DEFAULT_CUSTOM_PRIMARY,
+    normalizeThemeBackground(config.customBackgroundTone) ?? DEFAULT_CUSTOM_BACKGROUND,
+  );
+}
+
+export function saveThemeConfig(config: ThemeConfig): void {
+  try {
+    // Keep a derived snapshot for the synchronous script in index.html.
+    const paint = config.style === 'custom' ? createCustomPalette(config) : undefined;
+    window.localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ ...config, paint }));
+  } catch {
+    // Storage may be disabled. The active theme still applies to the page.
+  }
+}
+
+export function loadThemeConfig(): ThemeConfig {
+  if (typeof window === 'undefined') return DEFAULT_THEME_CONFIG;
+
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (!raw) return DEFAULT_THEME_CONFIG;
+    const stored = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return DEFAULT_THEME_CONFIG;
+    const style = stored['style'];
+    const customPrimary = normalizeThemeColor(stored['customPrimary']);
+    const customBackgroundTone = normalizeThemeBackground(stored['customBackgroundTone']);
+    const custom = {
+      ...(customPrimary && { customPrimary }),
+      ...(customBackgroundTone && { customBackgroundTone }),
+    };
+    if (style === 'ocean') {
+      const migrated: ThemeConfig = { style: 'racing', ...custom };
+      saveThemeConfig(migrated);
+      return migrated;
+    }
+    if (
+      style === 'custom' ||
+      (typeof style === 'string' && Object.hasOwn(STYLE_DEFINITIONS, style))
+    ) {
+      return { style: style as ThemeConfig['style'], ...custom };
+    }
+  } catch {
+    // Use the default for damaged preferences or disabled storage.
+  }
+
+  return DEFAULT_THEME_CONFIG;
+}
 
 /**
  * 獲取風格的顏色

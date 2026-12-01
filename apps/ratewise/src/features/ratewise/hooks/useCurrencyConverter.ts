@@ -1,3 +1,4 @@
+import { calculateCardAmount, getCardEstimate } from '../cardEstimate';
 import type { ProviderQuote } from '../rateProviderRanking';
 import { getRateProvider } from '../../../config/rateProviders';
 import {
@@ -107,10 +108,11 @@ interface UseCurrencyConverterOptions {
   rateType?: RateType;
   rateSource?: RateSource;
   mode?: ConverterMode;
+  cardFeePercent?: number;
 }
 
 export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}) => {
-  const { rateType = DEFAULT_RATE_TYPE, rateSource, mode: requestedMode } = options;
+  const { rateType = DEFAULT_RATE_TYPE, rateSource, mode: requestedMode, cardFeePercent } = options;
   const fx = useFxQuotes(options.fxQuotes === undefined);
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -138,6 +140,12 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     addToHistory: storeAddToHistory,
     clearHistory: storeClearHistory,
   } = useConverterStore();
+
+  const cardEstimate =
+    requestedMode !== 'multi' && cardFeePercent !== undefined
+      ? getCardEstimate(fromCurrency, toCurrency, options.details, cardFeePercent)
+      : undefined;
+  const cardRate = cardEstimate === null ? null : cardEstimate?.rate;
 
   const [fromAmount, setFromAmount] = useState<string>(DEFAULT_CONVERTER_AMOUNT);
   const [toAmount, setToAmount] = useState<string>('');
@@ -343,14 +351,24 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
   );
 
   const calculateFromAmount = useCallback(() => {
+    if (cardRate !== undefined) {
+      setToAmount(calculateCardAmount(fromAmount, cardRate, toCurrency, 'from'));
+      return;
+    }
+
     const result = estimatePair(fromAmount, fromCurrency, toCurrency);
     setToAmount(result.toAmount ?? '');
-  }, [fromAmount, fromCurrency, toCurrency, estimatePair]);
+  }, [fromAmount, fromCurrency, toCurrency, cardRate, estimatePair]);
 
   const calculateToAmount = useCallback(() => {
+    if (cardRate !== undefined) {
+      setFromAmount(calculateCardAmount(toAmount, cardRate, fromCurrency, 'to'));
+      return;
+    }
+
     const result = estimatePair(toAmount, fromCurrency, toCurrency, 'EXACT_OUT');
     setFromAmount(result.fromAmount ?? '');
-  }, [toAmount, fromCurrency, toCurrency, estimatePair]);
+  }, [toAmount, fromCurrency, toCurrency, cardRate, estimatePair]);
 
   // 單幣別換算效果（路由決定顯示，無需依賴 mode 狀態）
   useEffect(() => {
@@ -729,6 +747,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     [fxQuotes, activeRequest, activeContext, providerStatuses, presentQuote],
   );
   return {
+    cardEstimate,
     getRateAvailability,
     fxQuotes,
     fxError: options.fxQuotes === undefined ? fx.error : null,

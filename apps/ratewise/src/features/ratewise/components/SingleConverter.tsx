@@ -47,6 +47,8 @@ import type { RateTypeAvailability } from '../../../utils/exchangeRateCalculatio
 import { useCalculatorModal } from '../hooks/useCalculatorModal';
 import { TREND_CHART_DEFER_MS, TREND_CHART_IDLE_TIMEOUT_MS } from '../../../config/performance';
 import { RateSelector } from './RateSelector';
+import { CardEstimateInfo } from './CardEstimateInfo';
+import type { CardEstimate } from '../cardEstimate';
 import {
   computeConverterRate,
   fetchExchangeShopHistoricalRatesRange,
@@ -73,6 +75,14 @@ interface SingleConverterProps {
   fxQuote?: QuoteSnapshot | null;
   fxNotices?: string[];
   hasExchangeShop?: boolean;
+  card?: {
+    estimate: CardEstimate | null | undefined;
+    feePercent: number;
+    sourcePublishedAt: string | null;
+    usesFallback: boolean;
+    onSelect: () => void;
+    onFeeChange: (percent: number) => void;
+  };
   fromCurrency: CurrencyCode;
   toCurrency: CurrencyCode;
   fromAmount: string;
@@ -100,6 +110,7 @@ export const SingleConverter = ({
   fxEstimate,
   fxQuote,
   fxNotices = [],
+  card,
   fromCurrency,
   toCurrency,
   fromAmount,
@@ -153,13 +164,22 @@ export const SingleConverter = ({
   });
 
   // 匯率卡片與實際換算共用同一套核心。
-  const exchangeRate = fxEstimate
-    ? Number(fxEstimate.rate ?? 0)
-    : getUnitExchangeRate(fromCurrency, toCurrency, details, rateType, rateMode, exchangeRates, {
-        rateSource,
-        exchangeShopRate: moneyBoxRate,
-      });
+  const cardSelected = card?.estimate !== undefined;
+  const rateUnavailable = cardSelected
+    ? card.estimate === null
+    : fxEstimate?.status === 'unavailable';
+  const exchangeRate = cardSelected
+    ? (card.estimate?.rate ?? 0)
+    : fxEstimate
+      ? Number(fxEstimate.rate ?? 0)
+      : getUnitExchangeRate(fromCurrency, toCurrency, details, rateType, rateMode, exchangeRates, {
+          rateSource,
+          exchangeShopRate: moneyBoxRate,
+        });
   const reverseRate = getReciprocalExchangeRate(exchangeRate);
+  const emptyAmount = cardSelected ? '—' : '0.00';
+  const displayedFromAmount = formatAmountDisplay(fromAmount, fromCurrency) || emptyAmount;
+  const displayedToAmount = formatAmountDisplay(toAmount, toCurrency) || emptyAmount;
 
   // 處理交換按鈕點擊
   const handleSwap = () => {
@@ -210,7 +230,7 @@ export const SingleConverter = ({
   // Load historical data for trend chart（使用 requestIdleCallback 等瀏覽器空閒後才載入）
   // 避免 30 筆 JSON 請求在首屏關鍵路徑期間與主要 JS bundle 競爭頻寬
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || cardSelected) return;
 
     let isMounted = true;
 
@@ -388,6 +408,7 @@ export const SingleConverter = ({
     moneyBoxRate,
     exchangeShopCurrency,
     fxQuote,
+    cardSelected,
   ]);
 
   // 開發工具：強制觸發骨架屏效果（僅開發模式）
@@ -452,9 +473,9 @@ export const SingleConverter = ({
               }
             }}
             className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface border-2 border-border/60 rounded-2xl cursor-pointer hover:border-primary/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-[border-color,box-shadow] duration-300`}
-            aria-label={`${t('singleConverter.fromAmountLabel', { code: fromCurrency })}: ${formatAmountDisplay(fromAmount, fromCurrency) || '0.00'}`}
+            aria-label={`${t('singleConverter.fromAmountLabel', { code: fromCurrency })}: ${displayedFromAmount}`}
           >
-            {formatAmountDisplay(fromAmount, fromCurrency) || '0.00'}
+            {displayedFromAmount}
           </div>
         </div>
         {/* 快速金額按鈕 - 來源貨幣
@@ -531,6 +552,8 @@ export const SingleConverter = ({
               rateSource={rateSource}
               rateTypeAvailability={rateTypeAvailability}
               hasExchangeShop={hasExchangeShop}
+              cardSelected={cardSelected}
+              onCardSelect={card?.onSelect}
               onRateTypeChange={onRateTypeChange}
               onRateSourceChange={onRateSourceChange ?? (() => undefined)}
             />
@@ -540,8 +563,12 @@ export const SingleConverter = ({
               <div
                 className={`${singleConverterLayoutTokens.rateCard.rateText} font-bold tabular-nums text-text mb-1 transition-transform duration-300 group-hover:scale-105`}
               >
-                {fxEstimate?.status === 'unavailable' ? (
-                  '此條件無可用牌告'
+                {rateUnavailable ? (
+                  cardSelected ? (
+                    t('singleConverter.cardUnavailable')
+                  ) : (
+                    '此條件無可用牌告'
+                  )
                 ) : (
                   <>
                     1 {fromCurrency} = {formatExchangeRate(exchangeRate)} {toCurrency}
@@ -551,7 +578,7 @@ export const SingleConverter = ({
               <div
                 className={`${singleConverterLayoutTokens.rateCard.rateSubText} tabular-nums text-text-muted font-semibold opacity-80 group-hover:opacity-95 transition-opacity`}
               >
-                {fxEstimate?.status !== 'unavailable' && (
+                {!rateUnavailable && (
                   <>
                     1 {toCurrency} = {formatExchangeRate(reverseRate)} {fromCurrency}
                   </>
@@ -568,57 +595,66 @@ export const SingleConverter = ({
             </div>
           </div>
 
-          {/* 滿版趨勢圖 - 無獨立背景，繼承父元素漸層實現一體化 */}
-          <div
-            data-testid="trend-chart"
-            className={`relative w-full ${singleConverterLayoutTokens.rateCard.chartHeight} ${singleConverterLayoutTokens.rateCard.chartHoverHeight} overflow-hidden rounded-b-xl`}
-          >
-            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-              <ErrorBoundary
-                fallback={
-                  <div className="flex items-center justify-center h-full text-xs text-danger">
-                    趨勢圖載入失敗
-                  </div>
-                }
-                onError={(error: unknown) => {
-                  logger.error(
-                    'MiniTrendChart loading failed',
-                    error instanceof Error ? error : undefined,
-                  );
-                }}
-              >
-                {trendData.length === 0 ? (
-                  fxQuote !== undefined ? (
-                    <p className="p-4 text-sm">
-                      {historyGap ? '歷史含缺值，暫不連線。' : '尚無此方向的可驗證歷史。'}
-                    </p>
+          {cardSelected ? (
+            <CardEstimateInfo
+              basis={card.estimate?.basis}
+              feePercent={card.feePercent}
+              sourcePublishedAt={card.sourcePublishedAt}
+              usesFallback={card.usesFallback}
+              onFeeChange={card.onFeeChange}
+            />
+          ) : (
+            <div
+              data-testid="trend-chart"
+              className={`relative w-full ${singleConverterLayoutTokens.rateCard.chartHeight} ${singleConverterLayoutTokens.rateCard.chartHoverHeight} overflow-hidden rounded-b-xl`}
+            >
+              <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+                <ErrorBoundary
+                  fallback={
+                    <div className="flex items-center justify-center h-full text-xs text-danger">
+                      趨勢圖載入失敗
+                    </div>
+                  }
+                  onError={(error: unknown) => {
+                    logger.error(
+                      'MiniTrendChart loading failed',
+                      error instanceof Error ? error : undefined,
+                    );
+                  }}
+                >
+                  {trendData.length === 0 ? (
+                    fxQuote !== undefined ? (
+                      <p className="p-4 text-sm">
+                        {historyGap ? '歷史含缺值，暫不連線。' : '尚無此方向的可驗證歷史。'}
+                      </p>
+                    ) : (
+                      <TrendChartSkeleton />
+                    )
                   ) : (
-                    <TrendChartSkeleton />
-                  )
-                ) : (
-                  <Suspense fallback={<TrendChartSkeleton />}>
-                    {/* 銀行歷史趨勢固定為現金賣出基準（與卡片即期價可能不同），須誠實標註；
-                     * 換錢所趨勢與卡片同基準，不另標。基準對齊 rateType 屬資料管線 backlog。 */}
-                    <MiniTrendChart
-                      data={trendData}
-                      currencyCode={toCurrency}
-                      basisLabel={
-                        fxQuote !== undefined
-                          ? `${fromCurrency} → ${toCurrency}`
-                          : rateSource === 'exchange-shop'
-                            ? undefined
-                            : t('trend.cashSellBasis')
-                      }
-                    />
-                  </Suspense>
-                )}
-              </ErrorBoundary>
+                    <Suspense fallback={<TrendChartSkeleton />}>
+                      {/* 銀行歷史趨勢固定為現金賣出基準（與卡片即期價可能不同），須誠實標註；
+                       * 換錢所趨勢與卡片同基準，不另標。基準對齊 rateType 屬資料管線 backlog。 */}
+                      <MiniTrendChart
+                        data={trendData}
+                        currencyCode={toCurrency}
+                        basisLabel={
+                          fxQuote !== undefined
+                            ? `${fromCurrency} → ${toCurrency}`
+                            : rateSource === 'exchange-shop'
+                              ? undefined
+                              : t('trend.cashSellBasis')
+                        }
+                      />
+                    </Suspense>
+                  )}
+                </ErrorBoundary>
+              </div>
+              {/* 互動提示 - 與整體漸層融合 */}
+              <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface-elevated/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-1 pointer-events-none">
+                <span className="text-[10px] font-semibold text-text-muted">查看趨勢圖</span>
+              </div>
             </div>
-            {/* 互動提示 - 與整體漸層融合 */}
-            <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface-elevated/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-1 pointer-events-none">
-              <span className="text-[10px] font-semibold text-text-muted">查看趨勢圖</span>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* 轉換按鈕 - 現代化微互動設計
@@ -729,9 +765,9 @@ export const SingleConverter = ({
               }
             }}
             className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-primary-bg/30 border-2 border-primary/30 rounded-2xl cursor-pointer hover:border-primary/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-[border-color,box-shadow] duration-300`}
-            aria-label={`${t('singleConverter.toAmountLabel', { code: toCurrency })}: ${formatAmountDisplay(toAmount, toCurrency) || '0.00'}`}
+            aria-label={`${t('singleConverter.toAmountLabel', { code: toCurrency })}: ${displayedToAmount}`}
           >
-            {formatAmountDisplay(toAmount, toCurrency) || '0.00'}
+            {displayedToAmount}
           </div>
         </div>
         {/* 快速金額按鈕 - 目標貨幣
@@ -794,10 +830,11 @@ export const SingleConverter = ({
        * - 微互動：hover scale + 漣漪光暈
        * - 點擊縮放回饋 (active:scale-[0.98])
        */}
-      <button
-        disabled={fxEstimate?.status === 'unavailable'}
-        onClick={onAddToHistory}
-        className={`
+      {!cardSelected && (
+        <button
+          disabled={fxEstimate?.status === 'unavailable'}
+          onClick={onAddToHistory}
+          className={`
           relative w-full overflow-hidden ${singleConverterLayoutTokens.addToHistory.className}
           bg-gradient-to-r from-primary to-primary-hover
           text-white font-bold rounded-2xl
@@ -807,22 +844,23 @@ export const SingleConverter = ({
           hover:scale-[1.02] active:scale-[0.98]
           group
         `}
-      >
-        {/* 光暈效果 */}
-        <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-out" />
-        <span className="relative z-10 flex items-center justify-center gap-2">
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth={2.5}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          {t('singleConverter.addToHistory')}
-        </span>
-      </button>
+        >
+          {/* 光暈效果 */}
+          <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-out" />
+          <span className="relative z-10 flex items-center justify-center gap-2">
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth={2.5}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            {t('singleConverter.addToHistory')}
+          </span>
+        </button>
+      )}
 
       {/* 計算機鍵盤 Bottom Sheet */}
       <Suspense fallback={null}>

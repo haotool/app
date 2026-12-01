@@ -14,7 +14,7 @@
  * - i18n-aware labels and aria attributes
  */
 
-import { Link, useLocation } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import { getDisplayVersion } from '../config/version';
 import { useTranslation } from 'react-i18next';
 import { CreditCard, Globe, Star, Settings } from 'lucide-react';
@@ -100,7 +100,7 @@ export function SideNavigation({ className = '' }: SideNavigationProps) {
       {/* Navigation Items */}
       <nav className="flex-1 px-3 py-4 space-y-1">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = matchPath(item.path, location.pathname) !== null;
           const Icon = item.icon;
 
           return (
@@ -114,17 +114,14 @@ export function SideNavigation({ className = '' }: SideNavigationProps) {
                 transition-colors duration-200
                 ${
                   isActive
-                    ? 'bg-[rgb(var(--color-accent)/0.1)] text-[rgb(var(--color-primary-strong,var(--color-primary)))] font-medium'
+                    ? 'bg-[color:var(--color-nav-active-bg,rgb(var(--color-accent)/0.1))] text-[color:rgb(var(--color-nav-active-text,var(--color-primary-strong,var(--color-primary))))] font-medium'
                     : 'text-[rgb(var(--color-text-muted))] hover:bg-[rgb(var(--color-border)/0.5)] hover:text-[rgb(var(--color-text))]'
                 }
               `}
               aria-label={t(item.ariaLabelKey)}
               aria-current={isActive ? 'page' : undefined}
             >
-              <Icon
-                className={`w-5 h-5 ${isActive ? 'text-[rgb(var(--color-primary-strong,var(--color-primary)))]' : ''}`}
-                aria-hidden={true}
-              />
+              <Icon className="w-5 h-5" aria-hidden={true} />
               <span className="text-sm">{t(item.labelKey)}</span>
             </Link>
           );

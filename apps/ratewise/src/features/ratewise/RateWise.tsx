@@ -13,7 +13,7 @@ import { FxContextControls } from './components/FxContextControls';
  */
 import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
-import { useMemo, useRef, useEffect, useCallback } from 'react';
+import { useMemo, useRef, useEffect, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useCurrencyConverter } from './hooks/useCurrencyConverter';
@@ -41,6 +41,7 @@ import {
 import { isFxV3Public } from '../../config/api-endpoints';
 import { getFxRateOption } from './fxRateAvailability';
 import { getSingleFxQuoteNotices } from './fxQuoteNotices';
+import { DEFAULT_CARD_FEE_PERCENT } from './cardEstimate';
 
 const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: boolean } = {}) => {
   const [searchParams] = useSearchParams();
@@ -61,6 +62,8 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   const rateSource = useConverterStore((state) => state.rateSource);
   const setRateType = useConverterStore((state) => state.setRateType);
   const setRateSource = useConverterStore((state) => state.setRateSource);
+  const [cardSelected, setCardSelected] = useState(false);
+  const [cardFeePercent, setCardFeePercent] = useState(DEFAULT_CARD_FEE_PERCENT);
 
   // Load real-time exchange rates
   const {
@@ -71,6 +74,8 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     warning: ratesWarning,
     lastUpdate,
     lastFetchedAt,
+    sourcePublishedAt,
+    source: ratesSource,
   } = useExchangeRates();
 
   // Pull-to-refresh: 使用共用流程確保快取與 Service Worker 更新一致
@@ -94,6 +99,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   );
 
   const {
+    cardEstimate,
     rateMode,
     fromCurrency,
     toCurrency,
@@ -124,7 +130,14 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     estimateFreshness,
     providerQuotes,
     providerStatuses,
-  } = useCurrencyConverter({ exchangeRates, details, rateType, rateSource, mode: 'single' });
+  } = useCurrencyConverter({
+    exchangeRates,
+    details,
+    rateType,
+    rateSource,
+    mode: 'single',
+    cardFeePercent: cardSelected ? cardFeePercent : undefined,
+  });
 
   // v3 公開時徽章只反映實際採用的已驗證 quote；legacy 端點僅在回滾（旗標關閉）時使用。
   const exchangeShopBadgeRate = isFxV3Public()
@@ -135,7 +148,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   // 臺銀徽章同樣取自實際採用的 v3 quote；僅在旗標關閉或備援時才讀 legacy 更新時間。
   const bankQuote = selectedQuoteEvidence[0];
   const bankBadgeTime =
-    isFxV3Public() && !fxFallbackActive && bankQuote?.providerId === 'bot'
+    !cardSelected && isFxV3Public() && !fxFallbackActive && bankQuote?.providerId === 'bot'
       ? formatIsoTimestamp(bankQuote.sourceQuote.sourcePublishedAt, { includeYear: true }) ||
         '來源發布時間未知'
       : formattedLastUpdate;
@@ -183,6 +196,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   const handleRateSourceChange = useCallback(
     (nextSource: RateSource) => {
       if (nextSource === 'exchange-shop' && !isExchangeShopAvailableInContext) return;
+      setCardSelected(false);
       setRateSource(nextSource);
     },
     [isExchangeShopAvailableInContext, setRateSource],
@@ -282,8 +296,16 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
           <section className={rateWiseLayoutTokens.section.className}>
             <div className={rateWiseLayoutTokens.card.className}>
               <SingleConverter
-                fxEstimate={fxEstimate}
-                fxNotices={fxNotices}
+                fxEstimate={cardSelected ? undefined : fxEstimate}
+                fxNotices={cardSelected ? [] : fxNotices}
+                card={{
+                  estimate: cardEstimate,
+                  feePercent: cardFeePercent,
+                  sourcePublishedAt,
+                  usesFallback: ratesSource === 'fallback',
+                  onSelect: () => setCardSelected((selected) => !selected),
+                  onFeeChange: setCardFeePercent,
+                }}
                 hasExchangeShop={
                   isExchangeShopAvailableInContext &&
                   (exchangeShopCurrency !== null || effectiveRateSource === 'exchange-shop')
@@ -326,7 +348,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
             </div>
           </section>
 
-          {isFxV3Public() && fxEstimate && (
+          {!cardSelected && isFxV3Public() && fxEstimate && (
             <details className="mt-2 text-xs text-text-muted" data-testid="fx-quote-details">
               <summary className="cursor-pointer">{t('fxUi.quoteDetails')}</summary>
               <p>依牌告試算，未含未知費用；不保證成交或可交付面額。</p>
@@ -374,7 +396,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
               )}
             </details>
           )}
-          {isFxV3Public() && <FxContextControls quotes={fxQuotes} />}
+          {!cardSelected && isFxV3Public() && <FxContextControls quotes={fxQuotes} />}
 
           {/* 資料來源與更新時間區塊 - 固定最小高度避免載入完成後 footer 位移 */}
           <section
@@ -383,7 +405,9 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
           >
             {!ratesLoading && lastUpdate ? (
               <AnimatePresence mode="wait">
-                {effectiveRateSource === 'exchange-shop' && exchangeShopBadgeRate ? (
+                {!cardSelected &&
+                effectiveRateSource === 'exchange-shop' &&
+                exchangeShopBadgeRate ? (
                   <ExchangeShopBadge key="exchange-shop-badge" rate={exchangeShopBadgeRate} />
                 ) : (
                   <div

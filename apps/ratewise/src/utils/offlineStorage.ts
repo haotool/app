@@ -337,6 +337,7 @@ export interface RateDetails {
 
 export interface ExchangeRateData {
   timestamp: string;
+  sourcePublishedAt?: string | null;
   updateTime: string;
   source: string;
   sourceUrl: string;

@@ -95,6 +95,17 @@ describe('data workflow contract', () => {
     expect(text).toContain("import('./_fx-code/scripts/fetch-moneybox-rates.js')");
   });
 
+  it('uses the configured MoneyBox feed in outage reports and requires v2 data before recovery', () => {
+    const text = workflow('update-moneybox-rates.yml');
+    expect(text).toContain('import { MONEYBOX_API_URL }');
+    expect(text).not.toContain('cems.moneybox.or.kr');
+    expect(text.indexOf('name: Close outage tracking issue on recovery')).toBeGreaterThan(
+      text.indexOf('name: Fail run when aggregate failed'),
+    );
+    expect(text).toContain("latest_available: ${{ steps.push-data.outcome == 'success'");
+    expect(text).toContain("needs.update-moneybox.outputs.latest_available != 'true'");
+  });
+
   it.each([
     ['update-latest-rates.yml', 'update-latest'],
     ['update-moneybox-rates.yml', 'update-moneybox'],
@@ -575,7 +586,7 @@ describe('fetch scripts', () => {
           },
         }),
       ),
-    )});`;
+    )}, {headers:{'content-type':'application/json'}});`;
   const runMoneybox = (dataRoot: string, output: string, cwd: string) =>
     execFileSync(
       process.execPath,

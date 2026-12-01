@@ -13,6 +13,7 @@ interface FxAttributionMetadata {
   readonly requiredText: string;
   readonly attributionLine: string;
 }
+export declare const FX_BANK_SOURCE_URL: string;
 export declare const FX_ATTRIBUTION_METADATA: Readonly<{
   exchangeRateApi: FxAttributionMetadata;
 }>;
