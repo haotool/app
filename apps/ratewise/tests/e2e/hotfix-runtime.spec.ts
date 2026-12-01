@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import { buildProviderSnapshot, buildReleaseManifest, normalizeBankSnapshot } from '@app/shared/fx';
+import { FX_V3_PUBLIC } from '@app/shared/fx/public';
+import { ACTIVE_RELEASE_KEY, FX_BASE_URLS } from '@app/shared/fx/release';
 import { test, expect } from '@playwright/test';
 
 const BASE_PATH =
@@ -7,18 +11,75 @@ const BASE_PATH =
   );
 test.use({ serviceWorkers: 'allow' });
 
+// 固定測試牌告。正式的 Service Worker 和用戶端仍驗證 current → manifest → snapshot。
+const fxDate = '2026-01-01T00:00:00Z';
+const sha256 = (body: string) => createHash('sha256').update(body).digest('hex');
+const fxSnapshot = JSON.stringify(
+  buildProviderSnapshot(
+    'bot',
+    normalizeBankSnapshot({
+      timestamp: fxDate,
+      sourcePublishedAt: fxDate,
+      details: { USD: { cash: { buy: '31', sell: '32' } } },
+    }),
+  ),
+);
+const snapshotHash = sha256(fxSnapshot);
+const snapshotRef = { path: `objects/${snapshotHash}.json`, sha256: snapshotHash };
+const fxManifest = JSON.stringify(
+  buildReleaseManifest({
+    generatedAt: fxDate,
+    providers: [
+      {
+        providerId: 'bot',
+        snapshot: snapshotRef,
+        checkStatus: 'ok',
+        lastSuccessfulCheckAt: fxDate,
+      },
+    ],
+    history: [],
+    deprecation: { activatedAt: null, sunsetAt: null, replacement: 'https://example.test/' },
+  }),
+);
+const releaseId = sha256(fxManifest);
+const manifestRef = { path: `releases/${releaseId}.json`, sha256: releaseId };
+const fxResponses = new Map([
+  ['current.json', JSON.stringify({ schemaVersion: '3.0', releaseId, manifest: manifestRef })],
+  [manifestRef.path, fxManifest],
+  [snapshotRef.path, fxSnapshot],
+]);
+
 for (const [language, sourceLabel] of [
   ['zh-TW', '選擇來源貨幣'],
   ['en', 'Select source currency'],
   ['ja', '変換元通貨を選択'],
   ['ko', '출발 통화 선택'],
 ]) {
-  test(`品牌字型與 ${language} 語系重新開啟無 hydration 錯誤`, async ({ page }) => {
+  test(`品牌字型與 ${language} 語系重新開啟無 hydration 錯誤`, async ({ page, context }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text());
     });
+    // context 可攔瀏覽器與 Service Worker 各自發出的網路請求。
+    await context.route(
+      (url) => FX_BASE_URLS.some((base) => url.href.startsWith(base)),
+      async (route) => {
+        const url = route.request().url();
+        const base = FX_BASE_URLS.find((candidate) => url.startsWith(candidate));
+        const body = base && fxResponses.get(url.slice(base.length));
+        if (body === undefined) {
+          errors.push(`Unexpected FX fixture request: ${url}`);
+          await route.fulfill({ status: 404 });
+          return;
+        }
+        await route.fulfill({
+          body,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+        });
+      },
+    );
     await page.addInitScript((lang) => localStorage.setItem('ratewise-language', lang), language);
     await page.goto(BASE_PATH);
     await page.waitForFunction(() =>
@@ -35,6 +96,16 @@ for (const [language, sourceLabel] of [
         ),
       )
       .toBe(true);
+    if (FX_V3_PUBLIC) {
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.current.releaseId,
+            ACTIVE_RELEASE_KEY,
+          ),
+        )
+        .toBe(releaseId);
+    }
     expect(await page.locator('link[rel="preload"][as="font"]').count()).toBe(1);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem('ratewise-language'))).toBe(language);

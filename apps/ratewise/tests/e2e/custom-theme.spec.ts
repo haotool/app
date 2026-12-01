@@ -65,12 +65,10 @@ test('keeps the active desktop navigation readable on a custom accent tint', asy
   const colors = await activeLink.evaluate((link) => {
     const style = getComputedStyle(link);
     return {
-      actualBackground: style.backgroundColor,
-      actualText: style.color,
       expectedBackground: `rgb(${style.getPropertyValue('--rw-theme-tint').trim().split(' ').join(', ')})`,
       expectedText: `rgb(${style.getPropertyValue('--rw-theme-operator').trim().split(' ').join(', ')})`,
     };
   });
-  expect(colors.actualBackground).toBe(colors.expectedBackground);
-  expect(colors.actualText).toBe(colors.expectedText);
+  await expect(activeLink).toHaveCSS('background-color', colors.expectedBackground);
+  await expect(activeLink).toHaveCSS('color', colors.expectedText);
 });

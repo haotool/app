@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+3（reward 3、penalty 0、neutral 0）｜累計總分：+434
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+435
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-01
+- ID：reward-ratewise-fx-release-hydration-fixture
+- 原因：品牌字型與語系測試受到匯率 CDN 403 影響，且部分依賴副本漏套修補使首幀語系與預渲染頁不一致。
+- 解法：四語系測試使用可驗證雜湊的固定 v3 牌告，正式頁完成 hydration 後恢復偏好，主題過渡結束後再核對實際顏色。
 
 - 日期：2026-12-01
 - ID：reward-ratewise-custom-color-studio-release
