@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+5（reward 5、penalty 0、neutral 2）｜累計總分：+436
+> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+436
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,16 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-01
+- ID：reward-ratewise-full-theme-studio
+- 原因：正式設定頁缺少歷史主題工作室的精細選色、背景亮度與完整預覽。
+- 解法：恢復色域、背景調整和主題預覽，以共用設計 Token 維持草稿、套用、取消與還原的一致性。
+
+- 日期：2026-12-01
+- ID：penalty-ratewise-root-path-e2e-coverage
+- 原因：2.30.0 發布前的定向瀏覽器驗證漏跑根路徑，且完整測試仍假設匯率選項只有兩個。
+- 解法：讓新旅程讀取共同的測試基底路徑並等候應用接管，同步三個匯率選項的斷言。
 
 - 日期：2026-12-02
 - ID：neutral-ratewise-mobile-release-journey-install-guide

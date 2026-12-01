@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dismissPwaInstallGuide } from './fixtures/test';
+import { dismissPwaInstallGuide, RATEWISE_E2E_BASE_PATH } from './fixtures/test';
 
 test('switches to a TWD card estimate and applies the selected fee', async ({ page }) => {
   const errors: string[] = [];
@@ -21,7 +21,8 @@ test('switches to a TWD card estimate and applies the selected fee', async ({ pa
       },
     }),
   );
-  await page.goto('/ratewise/?from=USD&to=TWD&amount=100');
+  await page.goto(`${RATEWISE_E2E_BASE_PATH}?from=USD&to=TWD&amount=100`);
+  await expect(page.locator('html')).toHaveAttribute('data-ratewise-app-ready', 'true');
   const card = page.getByRole('button', { name: '刷卡估算', exact: true });
   await card.click();
   await expect(card).toHaveAttribute('aria-pressed', 'true');

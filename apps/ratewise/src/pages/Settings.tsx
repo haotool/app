@@ -42,6 +42,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from '../components/SEOHelmet';
 import { CustomThemeEditor } from '../components/CustomThemeEditor';
+import { ThemeResetButton } from '../components/ThemeResetButton';
 import { DEFAULT_CUSTOM_BACKGROUND, DEFAULT_CUSTOM_PRIMARY } from '../config/custom-theme';
 import { motion } from 'motion/react';
 import { useAppTheme } from '../hooks/useAppTheme';
@@ -139,10 +140,7 @@ export default function Settings() {
             {STYLE_OPTIONS.map((option) => (
               <motion.button
                 key={option.value}
-                onClick={() => {
-                  setStyle(option.value);
-                  setThemeEditorOpen(false);
-                }}
+                onClick={() => setStyle(option.value)}
                 disabled={!isLoaded}
                 whileHover={segmentedSwitch.item.whileHover}
                 whileTap={segmentedSwitch.item.whileTap}
@@ -200,9 +198,10 @@ export default function Settings() {
               ref={customButtonRef}
               type="button"
               disabled={!isLoaded}
+              aria-haspopup="dialog"
               aria-expanded={isThemeEditorOpen}
               aria-controls={isThemeEditorOpen ? 'custom-theme-editor' : undefined}
-              onClick={() => setThemeEditorOpen((open) => !open)}
+              onClick={() => setThemeEditorOpen(true)}
               className={`relative h-20 overflow-hidden rounded-xl border border-border bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
             >
               <div className="absolute right-2 top-2 flex items-center gap-1.5" aria-hidden="true">
@@ -229,10 +228,13 @@ export default function Settings() {
           {isThemeEditorOpen && (
             <CustomThemeEditor
               id="custom-theme-editor"
-              primary={config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY}
-              background={config.customBackgroundTone ?? DEFAULT_CUSTOM_BACKGROUND}
+              config={config}
               onApply={(primary, background) => {
                 commitCustomTheme(primary, background);
+                closeThemeEditor();
+              }}
+              onReset={() => {
+                resetTheme();
                 closeThemeEditor();
               }}
               onCancel={closeThemeEditor}
@@ -433,22 +435,11 @@ export default function Settings() {
           </div>
 
           <div className="card overflow-hidden">
-            <motion.button
-              onClick={() => {
-                resetTheme();
-                setThemeEditorOpen(false);
-              }}
+            <ThemeResetButton
+              onReset={resetTheme}
               disabled={!isLoaded}
-              whileHover={segmentedSwitch.item.whileHover}
-              whileTap={segmentedSwitch.item.whileTap}
-              transition={transitions.instant}
-              className="w-full px-5 py-4 flex items-center justify-between group disabled:opacity-50 hover:bg-destructive/10"
-            >
-              <span className="text-xs font-black text-destructive uppercase tracking-widest">
-                {t('settings.resetTheme')}
-              </span>
-              <ShieldAlert className="w-4 h-4 text-destructive opacity-40 group-hover:opacity-100 transition-opacity" />
-            </motion.button>
+              className="w-full px-5 py-4 text-left text-xs font-black text-text uppercase tracking-widest disabled:opacity-50 hover:bg-surface-sunken"
+            />
           </div>
         </section>
 

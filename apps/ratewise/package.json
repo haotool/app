@@ -52,6 +52,7 @@
     "lucide-react": "^0.563.0",
     "motion": "^12.42.2",
     "react": "^19.2.7",
+    "react-colorful": "5.8.2",
     "react-dom": "^19.2.7",
     "react-error-boundary": "^6.1.2",
     "react-i18next": "^17.0.10",

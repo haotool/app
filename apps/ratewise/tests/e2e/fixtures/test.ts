@@ -13,6 +13,12 @@ import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mockExchangeRates, mockHistoricalRates } from './mockRates';
 
+export const RATEWISE_E2E_BASE_PATH =
+  `${process.env['E2E_BASE_PATH'] || process.env['VITE_RATEWISE_BASE_PATH'] || '/ratewise'}/`.replace(
+    /\/+$/,
+    '/',
+  );
+
 interface RateWiseFixtures {
   /**
    * Page with automatic API mocking for exchange rates
