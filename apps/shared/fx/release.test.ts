@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { hashBytes, fetchVerifiedObject } from './release';
+import {
+  FX_BASE_URLS,
+  FxReleaseError,
+  fetchVerifiedObject,
+  hashBytes,
+  loadRelease,
+  restoreRelease,
+} from './release';
+import { buildProviderSnapshot, buildReleaseManifest, normalizeBankSnapshot } from './index';
+import type { ReleaseManifest } from './types';
 
 describe('immutable release transport', () => {
   it('rejects a corrupt CDN 200 and tries the same immutable raw path', async () => {
@@ -24,8 +33,106 @@ describe('immutable release transport', () => {
   });
 });
 
-import { FxReleaseError, loadRelease, restoreRelease } from './release';
-import { buildProviderSnapshot, buildReleaseManifest, normalizeBankSnapshot } from './index';
+async function makeReleaseFixture(history: ReleaseManifest['history'] = []) {
+  const time = '2026-09-21T01:00:00Z';
+  const snapshot = buildProviderSnapshot(
+    'bot',
+    normalizeBankSnapshot({
+      timestamp: time,
+      sourcePublishedAt: time,
+      details: { USD: { cash: { buy: '31', sell: '32' } } },
+    }),
+  );
+  const snapshotText = JSON.stringify(snapshot);
+  const snapshotHash = await hashBytes(snapshotText);
+  const snapshotPath = `objects/${snapshotHash}.json`;
+  const manifest = buildReleaseManifest({
+    generatedAt: time,
+    providers: [
+      {
+        providerId: 'bot',
+        snapshot: { path: snapshotPath, sha256: snapshotHash },
+        checkStatus: 'ok',
+        lastSuccessfulCheckAt: time,
+      },
+    ],
+    history,
+    deprecation: { activatedAt: null, sunsetAt: null, replacement: 'https://example.test/' },
+  });
+  const manifestText = JSON.stringify(manifest);
+  const releaseId = await hashBytes(manifestText);
+  const manifestPath = `releases/${releaseId}.json`;
+  const currentText = JSON.stringify({
+    schemaVersion: '3.0',
+    releaseId,
+    manifest: { path: manifestPath, sha256: releaseId },
+  });
+  return { releaseId, currentText, manifestPath, manifestText, snapshotPath, snapshotText };
+}
+
+describe('release origin priority', () => {
+  it.each([
+    { name: 'CDN remains first by default' },
+    { name: 'Raw pointer, CDN manifest and snapshot', rawPointerFirst: true },
+    {
+      name: 'CDN pointer fallback after Raw 503',
+      rawPointerFirst: true,
+      rawPointerStatus: 503,
+    },
+    {
+      name: 'Raw immutable fallback after CDN 403/404',
+      rawPointerFirst: true,
+      cdnObjectsUnavailable: true,
+    },
+    {
+      name: 'caller-provided order for both pointer and immutable objects',
+      bases: ['https://second.test/', 'https://first.test/'] as const,
+    },
+  ])('$name', async ({ rawPointerStatus, rawPointerFirst, cdnObjectsUnavailable, bases }) => {
+    const { releaseId, currentText, manifestPath, manifestText, snapshotPath, snapshotText } =
+      await makeReleaseFixture();
+    const [cdn, raw] = bases ?? FX_BASE_URLS;
+    const bodies = new Map([
+      ['current.json', currentText],
+      [manifestPath, manifestText],
+      [snapshotPath, snapshotText],
+    ]);
+    const requests: string[] = [];
+    const fetcher: typeof fetch = (input, init) => {
+      if (!(input instanceof URL)) throw new Error('Expected a release URL');
+      requests.push(input.href);
+      const base = input.href.startsWith(raw) ? raw : cdn;
+      const path = input.href.slice(base.length);
+      if (path === 'current.json') {
+        expect(init?.cache).toBe('no-cache');
+        if (base === raw && rawPointerStatus)
+          return Promise.resolve(new Response(null, { status: rawPointerStatus }));
+      }
+      if (base === cdn && cdnObjectsUnavailable && path !== 'current.json') {
+        return Promise.resolve(new Response(null, { status: path === manifestPath ? 403 : 404 }));
+      }
+      return Promise.resolve(new Response(bodies.get(path)));
+    };
+
+    const release = await loadRelease(
+      bases,
+      fetcher,
+      rawPointerFirst ? { currentPointerBases: [raw, cdn] } : undefined,
+    );
+
+    expect(release.current.releaseId).toBe(releaseId);
+    expect(release.pointerBase).toBe(rawPointerFirst && !rawPointerStatus ? raw : cdn);
+    expect(release.snapshots[0]?.quotes[0]?.rate).toBe('31');
+    expect(requests).toEqual([
+      `${rawPointerFirst ? raw : cdn}current.json`,
+      ...(rawPointerStatus ? [`${cdn}current.json`] : []),
+      `${cdn}${manifestPath}`,
+      ...(cdnObjectsUnavailable ? [`${raw}${manifestPath}`] : []),
+      `${cdn}${snapshotPath}`,
+      ...(cdnObjectsUnavailable ? [`${raw}${snapshotPath}`] : []),
+    ]);
+  });
+});
 
 describe('release atomic unit', () => {
   it('classifies an unpublished current pointer separately from integrity failures', async () => {
@@ -43,43 +150,13 @@ describe('release atomic unit', () => {
   });
 
   it('loads latest without fetching missing historical objects and rejects partial latest', async () => {
-    const time = '2026-09-21T01:00:00Z';
-    const snapshot = buildProviderSnapshot(
-      'bot',
-      normalizeBankSnapshot({
-        timestamp: time,
-        sourcePublishedAt: time,
-        details: { USD: { cash: { buy: '31', sell: '32' } } },
-      }),
-    );
-    const bytes = JSON.stringify(snapshot),
-      sha256 = await hashBytes(bytes);
-    const manifest = buildReleaseManifest({
-      generatedAt: time,
-      providers: [
-        {
-          providerId: 'bot',
-          snapshot: { path: `objects/${sha256}.json`, sha256 },
-          checkStatus: 'ok',
-          lastSuccessfulCheckAt: time,
-        },
-      ],
-      history: [
-        {
-          providerId: 'bot',
-          date: '2020-01-01',
-          snapshot: { path: `objects/${'0'.repeat(64)}.json`, sha256: '0'.repeat(64) },
-        },
-      ],
-      deprecation: { activatedAt: null, sunsetAt: null, replacement: 'https://example.test/' },
-    });
-    const manifestText = JSON.stringify(manifest),
-      manifestHash = await hashBytes(manifestText);
-    const current = {
-      schemaVersion: '3.0',
-      releaseId: manifestHash,
-      manifest: { path: `releases/${manifestHash}.json`, sha256: manifestHash },
-    };
+    const { currentText, manifestText, snapshotText } = await makeReleaseFixture([
+      {
+        providerId: 'bot',
+        date: '2020-01-01',
+        snapshot: { path: `objects/${'0'.repeat(64)}.json`, sha256: '0'.repeat(64) },
+      },
+    ]);
     const requests: string[] = [];
     let corrupt = false;
     const fetcher: typeof fetch = (input) => {
@@ -89,12 +166,12 @@ describe('release atomic unit', () => {
       return Promise.resolve(
         new Response(
           path.endsWith('current.json')
-            ? JSON.stringify(current)
+            ? currentText
             : path.includes('releases/')
               ? manifestText
               : corrupt
                 ? '{}'
-                : bytes,
+                : snapshotText,
         ),
       );
     };
@@ -148,7 +225,9 @@ describe('release atomic unit', () => {
       snapshots: [makeSnapshot('33')],
       manifestBytes,
       snapshotBytes: [snapshotA],
+      pointerBase: 'https://untrusted.test/',
     });
+    expect(restored).not.toHaveProperty('pointerBase');
     expect(
       restored?.snapshots[0]?.quotes.find((quote) => quote.fromCurrency === 'TWD')?.sourceQuote
         .providerSellPrice,

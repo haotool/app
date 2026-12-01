@@ -57,6 +57,8 @@ export async function fetchVerifiedObject(
 }
 export interface ActiveRelease {
   current: CurrentRelease;
+  /** Base selected for the live pointer. Restored releases have no network provenance. */
+  pointerBase?: string;
   manifest: ReleaseManifest;
   snapshots: ProviderSnapshot[];
   manifestBytes: string;
@@ -119,11 +121,12 @@ export async function restoreRelease(value: unknown): Promise<ActiveRelease | nu
 export async function loadRelease(
   bases: readonly string[] = FX_BASE_URLS,
   fetcher: typeof fetch = fetch,
+  { currentPointerBases = bases }: { currentPointerBases?: readonly string[] } = {},
 ): Promise<ActiveRelease> {
-  let current: CurrentRelease | undefined;
+  let selected: { current: CurrentRelease; pointerBase: string } | undefined;
   let onlyNotFound = true;
   let invalidPointer = false;
-  for (const base of bases) {
+  for (const base of currentPointerBases) {
     try {
       const response = await fetcher(new URL('current.json', base), {
         signal: AbortSignal.timeout(8000),
@@ -140,7 +143,7 @@ export async function loadRelease(
         continue;
       }
       if (validCurrentPointer(value)) {
-        current = value;
+        selected = { current: value, pointerBase: base };
         break;
       }
       invalidPointer = true;
@@ -148,11 +151,12 @@ export async function loadRelease(
       onlyNotFound = false;
     }
   }
-  if (!current) {
+  if (!selected) {
     if (onlyNotFound) throw new FxReleaseError('unpublished', 'Unavailable v3 release pointer');
     if (invalidPointer) throw new FxReleaseError('integrity', 'Invalid v3 release pointer');
     throw new FxReleaseError('transport', 'Unavailable v3 release pointer');
   }
+  const { current } = selected;
   try {
     const manifestBytes = await fetchVerifiedText(current.manifest, bases, fetcher);
     const manifest: unknown = JSON.parse(manifestBytes);
@@ -172,7 +176,7 @@ export async function loadRelease(
         throw new Error('Invalid provider snapshot');
       return data;
     });
-    return { current, manifest, snapshots, manifestBytes, snapshotBytes };
+    return { ...selected, manifest, snapshots, manifestBytes, snapshotBytes };
   } catch (error) {
     if (error instanceof FxReleaseError) throw error;
     throw new FxReleaseError(

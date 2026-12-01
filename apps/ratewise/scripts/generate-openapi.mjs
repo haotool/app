@@ -562,6 +562,10 @@ const FX_V3_PATHS = {
         '回傳不可變 v3 manifest 的內容位址。用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。',
       operationId: 'getFxV3CurrentRelease',
       tags: ['FX API v3'],
+      servers: [
+        { url: RAW_DATA_BASE, description: 'GitHub Raw — 建議讀取可變發版指標。' },
+        { url: CDN_DATA_BASE, description: 'jsDelivr CDN — 發版指標備援。' },
+      ],
       responses: {
         200: {
           description: 'v3 current release pointer',

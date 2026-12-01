@@ -51,19 +51,21 @@ const DATA_SOURCES = [
     label: '同步機制',
     name: 'GitHub Actions',
     url: RATES_API.actionsUrl,
-    note: '每 5 分鐘自動抓取台銀最新牌告，寫入 data 分支 JSON',
+    note: '排程約每 5 分鐘檢查台銀牌告，成功後寫入 data 分支 JSON',
   },
   {
-    label: '建議端點',
+    label: 'CDN 鏡像',
     name: 'jsDelivr CDN',
     url: 'https://cdn.jsdelivr.net',
-    note: '全球 PoP 加速，無請求上限，支援 ETag 條件式請求。data 分支推送後自動 Purge，新鮮度約 5 分鐘',
+    note: '加速各地的資料讀取。更新後可能需要等待 CDN 節點同步',
   },
   {
-    label: '備援端點',
+    label: '原始檔端點',
     name: 'GitHub Raw',
     url: 'https://raw.githubusercontent.com',
-    note: '無快取，每次直接取最新資料。未認證 IP 每小時 60 次上限',
+    note: FX_V3_PUBLIC
+      ? 'v3 發版指標的建議端點。GitHub Raw 仍有短期快取'
+      : '匯率檔案的備援端點。GitHub Raw 仍有短期快取',
   },
 ] as const;
 
@@ -76,7 +78,7 @@ const V3_CURRENT_ENDPOINT = {
   rawUrl: RATES_API.v3CurrentRaw,
   description: 'v3 current release pointer',
   badge: 'SHA-256 驗證',
-  note: `先讀取 current pointer，再沿 manifest 取得 provider snapshot；使用前必須驗證每個 immutable object 的 SHA-256。${FX_V3_AVAILABILITY_NOTE}`,
+  note: `先從 GitHub Raw 讀取發版指標，再沿 manifest 取得 provider snapshot。使用前必須驗證每個不可變物件的 SHA-256。${FX_V3_AVAILABILITY_NOTE}`,
 } as const;
 
 // FX_V3_PUBLIC=false 時不宣告 v3 端點，維持 v2 公開語意。
@@ -133,7 +135,7 @@ const CODE_EXAMPLES = [
     language: 'bash',
     code: FX_V3_PUBLIC
       ? `# v3 current pointer（使用前驗證 manifest/object SHA-256）
-curl -s "${RATES_API.v3CurrentCdn}" | python3 -m json.tool
+curl -s "${RATES_API.v3CurrentRaw}" | python3 -m json.tool
 
 # legacy 相容投影
 curl -s "${RATES_API.latestCdn}" | python3 -m json.tool
@@ -151,8 +153,9 @@ curl -s "${RATES_API.historyCdnExample}"`,
     label: 'JavaScript',
     language: 'javascript',
     code: FX_V3_PUBLIC
-      ? `const currentUrl = "${RATES_API.v3CurrentCdn}";
+      ? `const currentUrl = "${RATES_API.v3CurrentRaw}";
 const current = await fetch(currentUrl).then((res) => res.json());
+// 範例的發版指標與不可變物件都從 GitHub Raw 讀取。
 const base = new URL("./", currentUrl).toString();
 
 async function verifiedJson(ref) {
@@ -199,8 +202,9 @@ console.log(data.details.USD.cash.sell, data.details.USD.cash.buy);`,
 import json
 import requests
 
-current_url = "${RATES_API.v3CurrentCdn}"
+current_url = "${RATES_API.v3CurrentRaw}"
 current = requests.get(current_url).json()
+# 範例的發版指標與不可變物件都從 GitHub Raw 讀取。
 base = current_url.rsplit("/", 1)[0] + "/"
 
 def verified_json(ref):
@@ -879,8 +883,17 @@ const OpenData = () => {
                   </div>
                   <p className="mb-4 text-sm text-text-muted">{ep.note}</p>
                   <div className="space-y-2">
-                    <UrlCopyRow label="CDN（jsDelivr）" url={ep.cdnUrl} recommended />
-                    <UrlCopyRow label="備援（GitHub Raw）" url={ep.rawUrl} />
+                    {ep.path === V3_CURRENT_ENDPOINT.path ? (
+                      <>
+                        <UrlCopyRow label="原始檔（GitHub Raw）" url={ep.rawUrl} recommended />
+                        <UrlCopyRow label="備援（jsDelivr CDN）" url={ep.cdnUrl} />
+                      </>
+                    ) : (
+                      <>
+                        <UrlCopyRow label="CDN（jsDelivr）" url={ep.cdnUrl} recommended />
+                        <UrlCopyRow label="備援（GitHub Raw）" url={ep.rawUrl} />
+                      </>
+                    )}
                   </div>
                 </div>
               ))}

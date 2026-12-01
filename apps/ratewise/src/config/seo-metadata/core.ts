@@ -1223,18 +1223,18 @@ export const OPEN_DATA_PAGE_FAQ = [
   {
     question: '如何取得最新匯率資料？',
     answer: FX_V3_PUBLIC
-      ? `新整合請先 GET v3 current pointer（${RATES_API.v3CurrentCdn}），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。${RATES_API.latestCdn} 仍保留作 legacy adapter，不能取代 v3 hash chain。`
+      ? `新整合請先 GET v3 current pointer（${RATES_API.v3CurrentRaw}），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。${RATES_API.latestCdn} 仍保留作 legacy adapter，不能取代 v3 hash chain。`
       : `直接 GET \`${RATES_API.latestCdn}\`，無需 API Key。回傳 JSON 包含 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣（共 ${SUPPORTED_CURRENCY_COUNT} 種）的現金買入、現金賣出、即期買入、即期賣出四種報價。建議 client 端自行快取 5 分鐘，與資料更新頻率一致，避免無意義重複請求。`,
   },
   {
     question: 'jsDelivr CDN 和 GitHub Raw 端點有何差異？',
-    answer: `jsDelivr CDN（建議）：全球 PoP 節點加速，無明確請求上限；GitHub Actions 每次推送 data 分支後自動呼叫 jsDelivr Purge API，CDN 快取立即失效，實際新鮮度約 5 分鐘。GitHub Raw（備援）：無快取，每次請求直接取得最新版本，但每小時限 60 次請求。瀏覽器端建議以 HTTP cache 搭配 client 端 5 分鐘快取控制重複請求。`,
+    answer: `jsDelivr CDN 適合傳送不可變檔案。資料發布後會嘗試清除 CDN 的發版指標快取，節點仍可能暫時回傳舊資料。GitHub Raw 也有短期快取。建議同一客戶端每 5 分鐘至多查詢同一資料集一次。`,
   },
   {
     question: '有備援端點嗎？',
     answer: FX_V3_PUBLIC
-      ? `有。v3 current pointer 與 immutable objects 同時提供 jsDelivr CDN 與 GitHub Raw；CDN 不可用時可沿同一 manifest path 改讀 ${RATES_API.v3CurrentRaw} 與 raw objects，並在使用前驗證 SHA-256。legacy adapter 備援端點為 \`${RATES_API.latestRaw}\`。`
-      : `有。jsDelivr CDN 不可用時會自動切換至 GitHub Raw 端點 \`${RATES_API.latestRaw}\`，無快取，每次請求直接取得最新資料。注意未認證 IP 每小時限 60 次請求。`,
+      ? `有。v3 發版指標優先讀取 GitHub Raw，失敗時切換到 jsDelivr。不可變 manifest 和報價檔案可優先讀取 jsDelivr，失敗時以同一路徑切換到 GitHub Raw，並在使用前驗證 SHA-256。legacy adapter 備援端點為 \`${RATES_API.latestRaw}\`。`
+      : `有。jsDelivr CDN 不可用時會自動切換至 GitHub Raw 端點 \`${RATES_API.latestRaw}\`，GitHub Raw 仍有短期快取，建議避免高頻輪詢。`,
   },
   {
     question: '如何查詢歷史匯率？',
@@ -1258,7 +1258,7 @@ export const OPEN_DATA_PAGE_SEO = {
     {
       question: '要串接最新台銀牌告匯率，應該用哪個端點？',
       answer: FX_V3_PUBLIC
-        ? `新整合應讀取 v3 current pointer：${RATES_API.v3CurrentCdn}，再沿 manifest 取得台銀 provider snapshot 並驗證 SHA-256；legacy latest.json 僅供相容讀取。`
+        ? `新整合應讀取 v3 current pointer：${RATES_API.v3CurrentRaw}，再沿 manifest 取得台銀 provider snapshot 並驗證 SHA-256；legacy latest.json 僅供相容讀取。`
         : `最新台銀牌告匯率建議直接讀取 latest.json：${RATES_API.latestCdn}。這是免 API Key 的主要 CDN 端點，適合正式環境。`,
     },
     {
@@ -1278,14 +1278,14 @@ export const OPEN_DATA_PAGE_SEO = {
         position: 1,
         name: '選擇端點',
         text: FX_V3_PUBLIC
-          ? `先讀取 ${RATES_API.v3CurrentCdn}；CDN 失敗時改用 raw current pointer，兩者都必須沿 manifest 驗證 SHA-256。`
+          ? `先讀取 ${RATES_API.v3CurrentRaw}；GitHub Raw 失敗時改用 jsDelivr 發版指標。取得指標後須沿 manifest 驗證 SHA-256。`
           : '建議使用 jsDelivr CDN 主要端點，全球加速，適合生產環境。GitHub Raw 為備援。',
       },
       {
         position: 2,
         name: '呼叫最新匯率',
         text: FX_V3_PUBLIC
-          ? `使用 curl 或任何 HTTP 客戶端 GET ${RATES_API.v3CurrentCdn}，無需 API Key，再依 manifest 讀取 provider snapshot。`
+          ? `使用 curl 或任何 HTTP 客戶端 GET ${RATES_API.v3CurrentRaw}，無需 API Key，再依 manifest 讀取 provider snapshot。`
           : `使用 curl 或任何 HTTP 客戶端，GET ${RATES_API.latestCdn}，無需 API Key。`,
       },
       {
@@ -1324,7 +1324,7 @@ export const OPEN_DATA_PAGE_SEO = {
           'fetch',
         ],
         articleBody: FX_V3_PUBLIC
-          ? `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key。主要端點是 v3 current pointer，透過 manifest 與 SHA-256 objects 追溯 provider snapshot；GitHub Raw 是備援。legacy latest/history 端點只作相容投影。資料使用與再散布依 provider 條款，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`
+          ? `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key。先從 GitHub Raw 取得 v3 發版指標，並依 manifest 與 SHA-256 objects 追溯 provider snapshot。jsDelivr 提供發版指標備援及不可變檔案。legacy latest/history 端點只作相容投影。資料使用與再散布依 provider 條款，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`
           : `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key，免費使用。主要端點透過 jsDelivr CDN 加速，備援端點透過 GitHub Raw。支援最新匯率（約每 5 分鐘檢查更新）與歷史匯率查詢，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`,
         speakableCssSelectors: ['h1', 'h3'],
         proficiencyLevel: 'Beginner',

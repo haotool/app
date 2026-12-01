@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+436
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+437
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-01
+- ID：reward-ratewise-fx-pointer-origin-freshness
+- 原因：資料分支已發布新版臺銀匯率，CDN 清除成功後仍回傳舊版發版指標。
+- 解法：RateWise 優先讀取 GitHub Raw 指標，CDN 備援保留較新的已驗證快取，並同步公開 API 文件。
 
 - 日期：2026-12-01
 - ID：reward-ratewise-full-theme-studio
