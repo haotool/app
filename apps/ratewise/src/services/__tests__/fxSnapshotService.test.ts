@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as FxReleaseModule from '@app/shared/fx/release';
 
 const gate = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@app/shared/fx/public', () => ({ isFxV3Public: () => gate.enabled }));
-vi.mock('@app/shared/fx/release', () => ({
-  ACTIVE_RELEASE_KEY: 'ratewise.fx.v3.active',
+vi.mock('@app/shared/fx/release', async (importOriginal) => ({
+  ...(await importOriginal<typeof FxReleaseModule>()),
   fetchVerifiedObject: vi.fn(),
   loadRelease: vi.fn(),
   restoreRelease: vi.fn((value: unknown) => Promise.resolve(value)),
@@ -14,7 +15,13 @@ vi.mock('@app/shared/fx', () => ({
   validateProviderSnapshot: () => true,
 }));
 
-import { fetchVerifiedObject, loadRelease, restoreRelease } from '@app/shared/fx/release';
+import {
+  ACTIVE_RELEASE_KEY,
+  FX_BASE_URLS,
+  fetchVerifiedObject,
+  loadRelease,
+  restoreRelease,
+} from '@app/shared/fx/release';
 import {
   clearFxV3Storage,
   fetchFxHistory,
@@ -39,6 +46,82 @@ beforeEach(() => {
   vi.mocked(fetchVerifiedObject).mockReset();
 });
 afterEach(() => vi.restoreAllMocks());
+
+it('checks the short-cache GitHub Raw pointer before CDN while prioritizing CDN for immutable files', async () => {
+  const [cdn, raw] = FX_BASE_URLS;
+  await refreshActiveRelease();
+  expect(loadRelease).toHaveBeenLastCalledWith(FX_BASE_URLS, undefined, {
+    currentPointerBases: [raw, cdn],
+  });
+});
+
+describe('FX v3 current pointer fallback', () => {
+  const [cdn, raw] = FX_BASE_URLS;
+  const newerStored = {
+    ...release,
+    current: { releaseId: 'newer' },
+    manifest: { generatedAt: '2026-12-01T09:00:00Z' },
+  };
+  const newerRaw = { ...newerStored, pointerBase: raw };
+  const olderCdn = {
+    ...release,
+    current: { releaseId: 'older' },
+    manifest: { generatedAt: '2026-12-01T08:00:00Z' },
+    pointerBase: cdn,
+  };
+
+  it('keeps a newer verified in-memory release when the CDN pointer falls behind', async () => {
+    vi.mocked(loadRelease)
+      .mockResolvedValueOnce(newerRaw as never)
+      .mockResolvedValueOnce(olderCdn as never);
+    await refreshActiveRelease();
+    localStorage.removeItem(ACTIVE_RELEASE_KEY);
+
+    await expect(refreshActiveRelease()).resolves.toBe(newerRaw);
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBeNull();
+  });
+
+  it('keeps a newer verified stored release on a cold start when the CDN pointer falls behind', async () => {
+    localStorage.setItem(ACTIVE_RELEASE_KEY, JSON.stringify(newerRaw));
+    vi.mocked(loadRelease).mockResolvedValueOnce(olderCdn as never);
+    vi.mocked(restoreRelease).mockResolvedValueOnce(newerStored as never);
+
+    await expect(refreshActiveRelease()).resolves.toBe(newerStored);
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerRaw));
+  });
+
+  it('keeps a newer Raw refresh that completes while the CDN fallback restores local data', async () => {
+    localStorage.setItem(ACTIVE_RELEASE_KEY, JSON.stringify(olderCdn));
+    let finishRestore: () => void = vi.fn<() => void>();
+    const restoring = new Promise<FxReleaseModule.ActiveRelease | null>((resolve) => {
+      finishRestore = () => resolve(olderCdn as never);
+    });
+    const previousRestoreCalls = vi.mocked(restoreRelease).mock.calls.length;
+    vi.mocked(restoreRelease).mockReturnValueOnce(restoring);
+    vi.mocked(loadRelease)
+      .mockResolvedValueOnce(olderCdn as never)
+      .mockResolvedValueOnce(newerRaw as never);
+
+    const cdnRefresh = refreshActiveRelease();
+    await vi.waitFor(() => expect(restoreRelease).toHaveBeenCalledTimes(previousRestoreCalls + 1));
+    finishRestore();
+    const rawRefresh = refreshActiveRelease();
+
+    await expect(Promise.all([cdnRefresh, rawRefresh])).resolves.toEqual([newerRaw, newerRaw]);
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerRaw));
+  });
+
+  it('honors an older pointer from GitHub Raw as an authoritative rollback', async () => {
+    const olderRaw = { ...olderCdn, pointerBase: raw };
+    vi.mocked(loadRelease)
+      .mockResolvedValueOnce(newerRaw as never)
+      .mockResolvedValueOnce(olderRaw as never);
+    await refreshActiveRelease();
+
+    await expect(refreshActiveRelease()).resolves.toBe(olderRaw);
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(olderRaw));
+  });
+});
 
 describe('FX v3 storage retention', () => {
   it('keeps the newest four history keys and evicts older entries', async () => {

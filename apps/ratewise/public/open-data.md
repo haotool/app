@@ -9,8 +9,8 @@
 
 | 類型 | URL |
 |------|-----|
-| v3 current pointer（主要，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json` |
-| v3 current pointer（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json` |
+| v3 current pointer（建議，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json` |
+| v3 current pointer（備援，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json` |
 | 最新匯率（主要，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json` |
 | 最新匯率（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json` |
 | 歷史匯率 | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/history/{YYYY-MM-DD}.json` |
@@ -53,7 +53,7 @@ Markdown：
 ### curl（v3 pointer）
 
 ```bash
-curl -s https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json | jq .
+curl -s https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json | jq .
 ```
 
 ### curl（legacy adapter）
@@ -65,7 +65,7 @@ curl -s https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json | 
 ### JavaScript / Node.js
 
 ```javascript
-const res = await fetch('https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json');
+const res = await fetch('https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json');
 const current = await res.json();
 // 依 current.manifest 讀取並驗證 manifest/object SHA-256，再使用 snapshot.quotes。
 console.log(current.releaseId);
@@ -75,7 +75,7 @@ console.log(current.releaseId);
 
 ```python
 import urllib.request, json
-url = 'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json'
+url = 'https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json'
 with urllib.request.urlopen(url) as r:
     data = json.loads(r.read())
 print(data['releaseId'])
@@ -104,7 +104,7 @@ print(data['releaseId'])
 ## 速率限制
 
 - jsDelivr CDN：依其公開限制；正常使用不會受限。
-- GitHub Raw：備援用，建議不要高頻輪詢。
+- GitHub Raw：建議避免高頻輪詢。
 - 建議同一客戶端同一資料集 5 分鐘 ≤ 1 次輪詢。
 
 ## 使用限制與授權聲明
@@ -120,15 +120,15 @@ print(data['releaseId'])
 
 ### 1. 如何取得最新匯率資料？
 
-新整合請先 GET v3 current pointer（https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json 仍保留作 legacy adapter，不能取代 v3 hash chain。
+新整合請先 GET v3 current pointer（https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json 仍保留作 legacy adapter，不能取代 v3 hash chain。
 
 ### 2. jsDelivr CDN 和 GitHub Raw 端點有何差異？
 
-jsDelivr CDN（建議）：全球 PoP 節點加速，無明確請求上限；GitHub Actions 每次推送 data 分支後自動呼叫 jsDelivr Purge API，CDN 快取立即失效，實際新鮮度約 5 分鐘。GitHub Raw（備援）：無快取，每次請求直接取得最新版本，但每小時限 60 次請求。瀏覽器端建議以 HTTP cache 搭配 client 端 5 分鐘快取控制重複請求。
+jsDelivr CDN 適合傳送不可變檔案。資料發布後會嘗試清除 CDN 的發版指標快取，節點仍可能暫時回傳舊資料。GitHub Raw 也有短期快取。建議同一客戶端每 5 分鐘至多查詢同一資料集一次。
 
 ### 3. 有備援端點嗎？
 
-有。v3 current pointer 與 immutable objects 同時提供 jsDelivr CDN 與 GitHub Raw；CDN 不可用時可沿同一 manifest path 改讀 https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json 與 raw objects，並在使用前驗證 SHA-256。legacy adapter 備援端點為 `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json`。
+有。v3 發版指標優先讀取 GitHub Raw，失敗時切換到 jsDelivr。不可變 manifest 和報價檔案可優先讀取 jsDelivr，失敗時以同一路徑切換到 GitHub Raw，並在使用前驗證 SHA-256。legacy adapter 備援端點為 `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json`。
 
 ### 4. 如何查詢歷史匯率？
 

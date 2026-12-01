@@ -417,8 +417,8 @@ function buildOpenDataMd() {
 |------|-----|
 ${
   FX_V3_PUBLIC
-    ? `| v3 current pointer（主要，jsDelivr CDN） | \`${RATES_API.v3CurrentCdn}\` |
-| v3 current pointer（備援，GitHub Raw） | \`${RATES_API.v3CurrentRaw}\` |
+    ? `| v3 current pointer（建議，GitHub Raw） | \`${RATES_API.v3CurrentRaw}\` |
+| v3 current pointer（備援，jsDelivr CDN） | \`${RATES_API.v3CurrentCdn}\` |
 `
     : ``
 }| 最新匯率（主要，jsDelivr CDN） | \`${RATES_API.latestCdn}\` |
@@ -468,7 +468,7 @@ ${
     ? `### curl（v3 pointer）
 
 \`\`\`bash
-curl -s ${RATES_API.v3CurrentCdn} | jq .
+curl -s ${RATES_API.v3CurrentRaw} | jq .
 \`\`\`
 
 ### curl（legacy adapter）
@@ -485,7 +485,7 @@ curl -s ${RATES_API.latestCdn} | jq '.details.USD'
 \`\`\`javascript
 ${
   FX_V3_PUBLIC
-    ? `const res = await fetch('${RATES_API.v3CurrentCdn}');
+    ? `const res = await fetch('${RATES_API.v3CurrentRaw}');
 const current = await res.json();
 // 依 current.manifest 讀取並驗證 manifest/object SHA-256，再使用 snapshot.quotes。
 console.log(current.releaseId);
@@ -503,7 +503,7 @@ console.log('USD 即期賣出：', data.details.USD.spot.sell);
 import urllib.request, json
 ${
   FX_V3_PUBLIC
-    ? `url = '${RATES_API.v3CurrentCdn}'
+    ? `url = '${RATES_API.v3CurrentRaw}'
 `
     : `url = '${RATES_API.latestCdn}'
 `
@@ -553,7 +553,7 @@ ${
 ## 速率限制
 
 - jsDelivr CDN：依其公開限制；正常使用不會受限。
-- GitHub Raw：備援用，建議不要高頻輪詢。
+- GitHub Raw：建議避免高頻輪詢。
 - 建議同一客戶端同一資料集 5 分鐘 ≤ 1 次輪詢。
 
 ## 使用限制與授權聲明

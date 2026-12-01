@@ -216,6 +216,16 @@
         "tags": [
           "FX API v3"
         ],
+        "servers": [
+          {
+            "url": "https://raw.githubusercontent.com/haotool/app/data",
+            "description": "GitHub Raw — 建議讀取可變發版指標。"
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
+            "description": "jsDelivr CDN — 發版指標備援。"
+          }
+        ],
         "responses": {
           "200": {
             "description": "v3 current release pointer",
