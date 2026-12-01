@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+437
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+438
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-02
+- ID：reward-ratewise-lighthouse-navigation-tbt
+- 原因：正式站 Lighthouse 把 Max Potential FID 當成 INP 指標比較，導致導覽量測誤報互動退化。
+- 解法：改用實測 desktop TBT，零基準以絕對差判讀並保留其他指標的基準比較。
 
 - 日期：2026-12-01
 - ID：reward-ratewise-fx-pointer-origin-freshness

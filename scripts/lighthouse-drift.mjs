@@ -1,15 +1,19 @@
 /**
  * Production Lighthouse 漂移比較邏輯（可單元測試）。
- * 相對退化與絕對波動需同時超過門檻才判定 exceed。
+ * 有相對值時，退化與絕對波動須同時超過門檻。TBT 可從零基準比較絕對波動。
  */
 
 export const DRIFT_ABSOLUTE_TOLERANCE = {
   performanceScore: 1,
   lcpMs: 500,
-  // Lighthouse lab INP 在 good 區間（<200ms）內常見 20–30ms 波動。
-  inpMs: 30,
+  tbtMs: 30,
   cls: 0.01,
 };
+
+export function readLighthouseTbt(report) {
+  const value = report?.audits?.['total-blocking-time']?.numericValue;
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
 
 function safeRound(value, digits = 2) {
   return Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
@@ -21,32 +25,22 @@ export function compareDirection(
   direction,
   absoluteTolerance = 0,
   driftPercent = 5,
+  { compareZeroBaseline = false } = {},
 ) {
   if (
-    baseline === null ||
-    baseline === 0 ||
     !Number.isFinite(current) ||
-    !Number.isFinite(baseline)
+    !Number.isFinite(baseline) ||
+    (baseline === 0 && !compareZeroBaseline)
   ) {
     return { changed: 0, absoluteChanged: 0, exceed: false };
   }
 
-  if (direction === 'higherBetter') {
-    const degradePercent = ((baseline - current) / baseline) * 100;
-    const absoluteChanged = baseline - current;
-    return {
-      changed: safeRound(degradePercent, 2),
-      absoluteChanged: safeRound(absoluteChanged, 2),
-      exceed: degradePercent > driftPercent && absoluteChanged > absoluteTolerance,
-    };
-  }
-
-  const worsenPercent = ((current - baseline) / baseline) * 100;
-  const absoluteChanged = current - baseline;
+  const absoluteChanged = direction === 'higherBetter' ? baseline - current : current - baseline;
+  const changed = baseline === 0 ? null : (absoluteChanged / baseline) * 100;
   return {
-    changed: safeRound(worsenPercent, 2),
+    changed: safeRound(changed, 2),
     absoluteChanged: safeRound(absoluteChanged, 2),
-    exceed: worsenPercent > driftPercent && absoluteChanged > absoluteTolerance,
+    exceed: absoluteChanged > absoluteTolerance && (changed === null || changed > driftPercent),
   };
 }
 
