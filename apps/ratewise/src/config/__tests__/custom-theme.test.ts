@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  backgroundAtBrightness,
+  backgroundBrightness,
   CUSTOM_BACKGROUND_PRESETS,
   CUSTOM_PRIMARY_PRESETS,
   deriveCustomTheme,
   normalizeThemeBackground,
   normalizeThemeColor,
+  suggestedPrimaryColor,
 } from '../custom-theme';
 
 function contrast(first: string, second: string) {
@@ -27,6 +30,33 @@ describe('custom theme tokens', () => {
     expect(normalizeThemeBackground('mint')).toBe('#F4FBF7');
     expect(normalizeThemeBackground('rose')).toBe('#FDF9FA');
     expect(normalizeThemeBackground('toString')).toBeUndefined();
+  });
+
+  it('keeps the selected background hue while the brightness slider moves continuously', () => {
+    const warm = CUSTOM_BACKGROUND_PRESETS.warm;
+    expect(backgroundAtBrightness(warm, 0)).toBe('#000000');
+    expect(backgroundAtBrightness(warm, 100)).toBe('#FFFFFF');
+    expect(backgroundAtBrightness(warm, 50)).not.toBe(
+      backgroundAtBrightness(CUSTOM_BACKGROUND_PRESETS.cool, 50),
+    );
+    for (const anchor of Object.values(CUSTOM_BACKGROUND_PRESETS)) {
+      for (let brightness = 0; brightness <= 100; brightness += 1) {
+        const color = backgroundAtBrightness(anchor, brightness);
+        expect(backgroundBrightness(color)).toBe(brightness);
+      }
+    }
+  });
+
+  it('suggests a contrasting accent without rejecting arbitrary valid colors', () => {
+    expect(suggestedPrimaryColor('#F5F5F0', '#000000')).toBeUndefined();
+    for (const [accent, background] of [
+      ['#F5F5F0', '#F8FAFC'],
+      ['#000000', '#0F172A'],
+    ] as const) {
+      const suggestion = suggestedPrimaryColor(accent, background);
+      expect(suggestion).toBeDefined();
+      expect(suggestedPrimaryColor(suggestion ?? '', background)).toBeUndefined();
+    }
   });
 
   it('preserves AA for text against each neutral surface and for filled buttons', () => {

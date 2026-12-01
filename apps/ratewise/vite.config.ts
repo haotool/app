@@ -491,6 +491,9 @@ export default defineConfig(({ mode }) => {
               return 'vendor-decimal';
             }
 
+            // 選色器只由 Settings 入口載入。
+            if (id.includes('/node_modules/react-colorful/')) return undefined;
+
             // 其他 vendor 依賴統一打包
             return 'vendor-commons';
           },

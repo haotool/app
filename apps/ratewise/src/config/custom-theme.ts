@@ -45,6 +45,13 @@ function rgb(hex: string): RGB {
   return [number >> 16, (number >> 8) & 255, number & 255];
 }
 
+function hexString(color: RGB) {
+  return `#${color
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+}
+
 function rgbString(color: RGB) {
   return color.join(' ');
 }
@@ -79,6 +86,34 @@ function readableColor(color: RGB, surfaces: RGB[], ink: RGB, minimum: number): 
     if (surfaces.every((surface) => contrast(candidate, surface) >= minimum)) return candidate;
   }
   return ink;
+}
+
+function midChannel(color: RGB) {
+  return (Math.min(...color) + Math.max(...color)) / 2;
+}
+
+export function backgroundBrightness(hex: string): number {
+  return Math.round((midChannel(rgb(hex)) / 255) * 100);
+}
+
+export function backgroundAtBrightness(anchor: string, brightness: number): string {
+  const color = rgb(anchor);
+  const middle = midChannel(color);
+  const target = (Math.min(100, Math.max(0, brightness)) / 100) * 255;
+  if (target === middle) return anchor;
+  if (target < middle) return hexString(mix(color, BLACK, (middle - target) / middle));
+  return hexString(mix(color, WHITE, (target - middle) / (255 - middle)));
+}
+
+export function suggestedPrimaryColor(
+  primaryHex: string,
+  backgroundHex: string,
+): string | undefined {
+  const primary = rgb(primaryHex);
+  const background = rgb(backgroundHex);
+  if (contrast(primary, background) >= 2) return undefined;
+  const ink = contrast(WHITE, background) > contrast(BLACK, background) ? WHITE : BLACK;
+  return hexString(readableColor(primary, [background], ink, 2.05));
 }
 
 export function deriveCustomTheme(primaryHex: string, backgroundHex: string) {
