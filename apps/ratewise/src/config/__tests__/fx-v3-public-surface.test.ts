@@ -36,6 +36,13 @@ describe.runIf(FX_V3_PUBLIC)('v3 public surface is enabled', () => {
     expect(Object.keys(spec.paths).some((path) => path.includes('/v3/current.json'))).toBe(true);
     expect(spec.components.schemas).toHaveProperty('CurrentRelease');
     expect(spec).toHaveProperty('x-fx-v3-contract');
+    expect(spec).toHaveProperty(
+      ['x-fx-v3-contract', 'canonicalRate'],
+      expect.stringContaining('12 位小數 ROUND_HALF_EVEN'),
+    );
+    expect(spec.info['description']).toContain('EXACT_OUT');
+    expect(spec.info['description']).toContain('v2 相容匯率模式對應');
+    expect(spec.components.schemas['PairInfo']).toHaveProperty('properties.legacyRateUrl');
   });
 
   it('publishes pair endpoints with v3 current pointers', () => {

@@ -1,7 +1,7 @@
 /** BottomNavigation：行動版四頁導覽列。 */
 
 import React, { useTransition } from 'react';
-import { useNavigate, useLocation, useHref } from 'react-router-dom';
+import { matchPath, useNavigate, useLocation, useHref } from 'react-router-dom';
 import { CreditCard, Globe, Star, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -103,7 +103,7 @@ function BottomNavigationItem({
       <span
         className={`
           text-[8px] font-black uppercase tracking-[0.15em] transition-all duration-200
-          ${isActive ? 'text-[rgb(var(--color-primary-strong,var(--color-primary)))] translate-y-0' : 'text-text-muted translate-y-px'}
+          ${isActive ? 'text-[rgb(var(--color-primary-on-surface,var(--color-primary-strong,var(--color-primary))))] translate-y-0' : 'text-text-muted translate-y-px'}
         `}
       >
         {t(item.labelKey)}
@@ -151,7 +151,7 @@ export function BottomNavigation() {
     >
       <div className="flex h-14 max-w-md mx-auto relative px-4">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = matchPath(item.path, location.pathname) !== null;
           const isThisPending = isPending && pendingPath === item.path;
 
           return (

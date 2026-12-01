@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+431
+> 本次分數變化：+5（reward 5、penalty 0、neutral 2）｜累計總分：+436
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,41 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-02
+- ID：neutral-ratewise-mobile-release-journey-install-guide
+- 原因：手機瀏覽器旅程在並行負載下會遇到延遲出現的 PWA 安裝提示遮住套用按鈕。
+- 解法：自訂主題與刷卡旅程共用已關閉安裝提示的前置狀態，仍由專用測試驗證安裝流程。
+
+- 日期：2026-12-01
+- ID：neutral-moneybox-feed-export-declaration
+- 原因：MoneyBox 端點匯出新增後，根腳本測試的 JavaScript 模組宣告缺少同名欄位。
+- 解法：同步端點型別宣告並重跑根腳本型別檢查。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-release-contract-regressions
+- 原因：既有測試只比對匯率抓取結果，且缺少首次接管前保留語系設定的測試。
+- 解法：驗證匯率發布結果守門，並確認首幀繁中接管、偏好復原與後續語系選擇。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-fx-release-hydration-fixture
+- 原因：品牌字型與語系測試受到匯率 CDN 403 影響，且部分依賴副本漏套修補使首幀語系與預渲染頁不一致。
+- 解法：四語系測試使用可驗證雜湊的固定 v3 牌告，正式頁完成 hydration 後恢復偏好，主題過渡結束後再核對實際顏色。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-custom-color-studio-release
+- 原因：自訂主題功能停留在實驗分支，正式設定頁的自訂顏色入口尚未接線。
+- 解法：以共用設計 Token 產生預覽與正式色盤，提供套用、取消、存續與對比驗證。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-moneybox-upstream-contract
+- 原因：MoneyBox JSON 端點轉往預約網站，且 SEO 把取得日期當成來源牌告日期。
+- 解法：轉址時保留原快照並通報已失效的來源，歷史範例僅採可驗證雙向牌告與實際發布日期。
+
+- 日期：2026-12-01
+- ID：reward-ratewise-card-budget-public-contract
+- 原因：刷卡估算未進正式分支，OpenAPI 的 v3 捨入與 v2 相容欄位說明也偏離現行報價契約。
+- 解法：用臺灣銀行賣出牌告與可調費率試算新臺幣刷卡帳單，收斂 API 文件與來源網址，並記錄共用匯率套件的發版變更。
 
 - 日期：2026-10-29
 - ID：reward-cicd-accessibility-workflow-repair

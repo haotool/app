@@ -27,6 +27,20 @@ export function generateTailwindThemeExtension(): Config['theme'] {
   return {
     extend: {
       colors: semanticColors,
+      textColor: {
+        primary: {
+          DEFAULT: 'rgb(var(--color-primary-on-surface, var(--color-primary)) / <alpha-value>)',
+          dark: 'rgb(var(--color-primary-on-surface, var(--color-primary-dark)) / <alpha-value>)',
+          darker:
+            'rgb(var(--color-primary-on-surface, var(--color-primary-darker)) / <alpha-value>)',
+          hover: 'rgb(var(--color-primary-on-surface, var(--color-primary-hover)) / <alpha-value>)',
+        },
+      },
+      ringColor: {
+        primary: {
+          DEFAULT: 'rgb(var(--color-primary-on-surface, var(--color-primary)) / <alpha-value>)',
+        },
+      },
     },
   };
 }

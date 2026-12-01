@@ -72,6 +72,20 @@ const canUseBrowserLanguageStorage = (() => {
   }
 })();
 
+const detector = new LanguageDetector();
+const detection = {
+  order: canUseBrowserLanguageStorage
+    ? ['localStorage', 'htmlTag', 'navigator']
+    : ['htmlTag', 'navigator'],
+  caches: canUseBrowserLanguageStorage ? ['localStorage'] : [],
+  lookupLocalStorage: 'ratewise-language',
+};
+const hasPrerenderedContent =
+  !import.meta.env.SSR &&
+  typeof document !== 'undefined' &&
+  document.querySelector('#root[data-server-rendered="true"]') !== null;
+let restoreAfterHydration = hasPrerenderedContent;
+
 /**
  * 正規化語系代碼
  *
@@ -132,12 +146,12 @@ export function getResolvedLanguage(): SupportedLanguage {
 }
 
 void i18n
-  .use(LanguageDetector)
+  .use(detector)
   .use(initReactI18next)
   .init({
     resources,
-    // SSG 快照與 HTML lang 一致；建置機 navigator 可能為英文。
-    ...(import.meta.env.SSR ? { lng: 'zh-TW' } : {}),
+    // 首次 React render 必須與 SSG HTML 同語系，並保留已儲存的偏好供 hydration 後恢復。
+    ...(import.meta.env.SSR || hasPrerenderedContent ? { lng: 'zh-TW' } : {}),
     // 明確列出所有支援的語系代碼（包含 zh-Hant 因為 index.html lang="zh-Hant"）
     supportedLngs: ['zh-TW', 'zh-Hant', 'en', 'ja', 'ko'],
     // 語系 fallback 配置：zh-Hant → zh-TW
@@ -151,15 +165,20 @@ void i18n
       escapeValue: false,
     },
     detection: {
-      order: canUseBrowserLanguageStorage
-        ? ['localStorage', 'htmlTag', 'navigator']
-        : ['htmlTag', 'navigator'],
-      caches: canUseBrowserLanguageStorage ? ['localStorage'] : [],
-      lookupLocalStorage: 'ratewise-language',
+      ...detection,
+      caches: hasPrerenderedContent ? [] : detection.caches,
     },
     react: {
       useSuspense: false,
     },
   });
+
+export function restoreBrowserLanguageAfterHydration(): void {
+  if (!restoreAfterHydration) return;
+
+  restoreAfterHydration = false;
+  detector.init(i18n.services, detection);
+  void i18n.changeLanguage();
+}
 
 export default i18n;

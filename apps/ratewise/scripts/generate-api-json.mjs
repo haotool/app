@@ -12,6 +12,10 @@ import { fileURLToPath } from 'node:url';
 import { SITE_CONFIG, RAW_DATA_BASE, CDN_DATA_BASE } from '../seo-paths.config.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
 import {
+  FX_BANK_SOURCE_URL,
+  FX_PROVIDER_OPEN_DATA_NAMES,
+} from '../../shared/fx/provider-metadata.mjs';
+import {
   API_SEMANTICS_DOC,
   API_SEMANTICS_SCHEMA_VERSION,
   buildProviderSemanticFieldMapping,
@@ -83,8 +87,8 @@ const latestJson = {
   description: FX_V3_PUBLIC
     ? '匯率 API v3 — 以不可變 release manifest、SHA-256 objects 與 fromCurrency→toCurrency quote 為 canonical contract；legacy latest/history 端點僅作相容投影。'
     : '臺灣銀行牌告匯率靜態 API — 資料約每 5 分鐘檢查更新，並提供 App 匯率模式欄位對照',
-  source: '臺灣銀行牌告匯率',
-  sourceUrl: 'https://rate.bot.com.tw/xrt',
+  source: FX_PROVIDER_OPEN_DATA_NAMES.bot,
+  sourceUrl: FX_BANK_SOURCE_URL,
   updateFrequency: 'every 5 minutes',
   baseCurrency: 'TWD',
   rateModes: ['auto', 'sell', 'mid'],

@@ -1,4 +1,5 @@
 import React from 'react';
+import { restoreBrowserLanguageAfterHydration } from '../i18n';
 import { markPwaAppReady } from '../utils/pwaDiagnostics';
 
 /**
@@ -7,6 +8,7 @@ import { markPwaAppReady } from '../utils/pwaDiagnostics';
  */
 export function PwaAppReadyBeacon() {
   React.useEffect(() => {
+    restoreBrowserLanguageAfterHydration();
     markPwaAppReady();
   }, []);
 

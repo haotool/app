@@ -757,7 +757,7 @@ describe('ratewise build scripts', () => {
       "fetch-failed: ${{ needs.update-latest.outputs.fetch_ok != 'true' }}",
     );
     expect(moneyBoxWorkflow).toContain(
-      "fetch-failed: ${{ needs.update-moneybox.outputs.fetch_outcome != 'success' }}",
+      "fetch-failed: ${{ needs.update-moneybox.outputs.fetch_outcome != 'success' || needs.update-moneybox.outputs.latest_available != 'true' }}",
     );
   });
 

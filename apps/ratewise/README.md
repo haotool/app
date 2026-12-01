@@ -7,10 +7,12 @@
 
 ## 🌟 功能特色
 
-- **即時匯率**：每 5 分鐘同步臺灣銀行牌告匯率
+- **即時匯率**：排程約每 5 分鐘檢查臺灣銀行牌告，資料時間依各來源實際發布
 - **FX API v3 已公開**：App 與公開 JSON／OpenAPI 使用 `fromCurrency → toCurrency`、來源買賣側、適用條件與 release hash；`apps/shared/fx/public.ts` 的 `FX_V3_PUBLIC` 是公開切換 SSOT，設回 `false` 可回滾至 v2。
 - **API attribution**：公開資料含 `publisher` 標示；使用條款與可複製引用格式見 [/open-data/#api-terms](https://app.haotool.org/ratewise/open-data/#api-terms)
 - **雙模式換算**：單幣別與多幣別同時換算
+- **刷卡估算**：單幣別換算可切換刷卡估算，以台銀賣出牌告與可調費率試算新臺幣帳單或外幣預算
+- **自訂顏色**：在設定用色票或 HEX 色碼預覽、套用主色與背景，重新開啟後會還原
 - **收藏管理**：自訂常用貨幣快速存取
 - **趨勢圖表**：30 天歷史匯率走勢
 - **離線使用**：PWA 技術支援離線存取

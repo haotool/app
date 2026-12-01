@@ -8,6 +8,7 @@ import {
   shouldRefreshLatestSnapshot,
   toLegacyQuoteUnit,
   fetchMoneyBoxRates,
+  MONEYBOX_API_URL,
 } from '../fetch-moneybox-rates.js';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -20,6 +21,7 @@ it('保留來源發布時間與原始 per-1 十進位文字', async () => {
       .mockResolvedValue(
         new Response(
           '{"success":true,"data":{"publishedAt":"2026-09-21T10:00:00Z","rates":[{"currencyCode":"TWD","buyRate":42.15000000000000001,"sellRate":42.3}]}}',
+          { headers: { 'content-type': 'application/json' } },
         ),
       ),
   );
@@ -28,6 +30,27 @@ it('保留來源發布時間與原始 per-1 十進位文字', async () => {
   expect(result.fetchedAt).not.toBe(result.sourcePublishedAt);
   expect(Object.keys(result)).not.toContain('v3SourcePublishedAt');
   expect(result.sourceQuotes['TWD']!.buy).toBe('42.15000000000000001');
+});
+
+it.each([
+  [Response.redirect('https://global.m-box.com/en', 301), 'redirected (HTTP 301)'],
+  [
+    new Response('<!DOCTYPE html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }),
+    'returned text/html instead of JSON',
+  ],
+  [
+    new Response('<!DOCTYPE html>', { headers: { 'content-type': 'application/json' } }),
+    'returned malformed JSON',
+  ],
+])('拒絕將轉址、網頁或損毀 JSON 當成新報價', async (response, error) => {
+  const fetchMock = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal('fetch', fetchMock);
+
+  await expect(fetchMoneyBoxRates()).rejects.toThrow(error);
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+    MONEYBOX_API_URL,
+    expect.objectContaining({ redirect: 'manual', signal: expect.any(AbortSignal) }),
+  );
 });
 
 it('MoneyBox board time rejects future, backward, and response-generation timestamps for v3', () => {
@@ -77,6 +100,7 @@ it('未映射幣別、壞欄位與無時區 publishedAt 只跳過該列，不中
             ],
           },
         }),
+        { headers: { 'content-type': 'application/json' } },
       ),
     ),
   );

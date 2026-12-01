@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Banknote, Store, TrendingUp } from 'lucide-react';
+import { Banknote, CreditCard, Store, TrendingUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { segmentedSwitch } from '../../../config/animations';
 import { singleConverterLayoutTokens } from '../../../config/design-tokens';
@@ -12,6 +12,8 @@ interface RateSelectorProps {
   rateSource: RateSource;
   rateTypeAvailability: RateTypeAvailability;
   hasExchangeShop: boolean;
+  cardSelected?: boolean;
+  onCardSelect?: () => void;
   onRateTypeChange: (type: RateType) => void;
   onRateSourceChange: (source: RateSource) => void;
 }
@@ -29,13 +31,19 @@ export const RateSelector = ({
   rateSource,
   rateTypeAvailability,
   hasExchangeShop,
+  cardSelected = false,
+  onCardSelect,
   onRateTypeChange,
   onRateSourceChange,
 }: RateSelectorProps) => {
   const { t } = useTranslation();
-  const optionCountClass = hasExchangeShop
-    ? 'grid-cols-3 w-[12.5rem] compact:w-[12rem] tiny:w-[11.25rem] micro:w-[10.75rem]'
-    : 'grid-cols-2 w-[8.75rem] compact:w-[8.5rem] tiny:w-[8rem] micro:w-[7.5rem]';
+  const optionCountClass = onCardSelect
+    ? hasExchangeShop
+      ? 'grid-cols-4 w-[18rem]'
+      : 'grid-cols-3 w-[14.5rem]'
+    : hasExchangeShop
+      ? 'grid-cols-3 w-[12.5rem] compact:w-[12rem] tiny:w-[11.25rem] micro:w-[10.75rem]'
+      : 'grid-cols-2 w-[8.75rem] compact:w-[8.5rem] tiny:w-[8rem] micro:w-[7.5rem]';
   const bankRateOptions: BankRateOption[] = [
     {
       value: 'spot',
@@ -70,6 +78,33 @@ export const RateSelector = ({
     </AnimatePresence>
   );
 
+  const renderSourceOption = (
+    Icon: typeof Store,
+    label: string,
+    ariaLabel: string,
+    isActive: boolean,
+    onClick: () => void,
+  ) => (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileHover={segmentedSwitch.item.whileHover}
+      whileTap={segmentedSwitch.item.whileTap}
+      className={`flex h-6 min-h-0 min-w-0 items-center justify-center gap-0.5 whitespace-nowrap leading-none ${singleConverterLayoutTokens.rateCard.rateTypeButton} rounded-full font-semibold relative ${isActive ? 'text-white' : 'text-text'}`}
+      aria-pressed={isActive}
+      aria-label={ariaLabel}
+    >
+      {renderIndicator(isActive)}
+      <motion.span
+        className="relative z-10 inline-flex"
+        animate={{ scale: isActive ? segmentedSwitch.activeIconScale : 1 }}
+      >
+        <Icon className={singleConverterLayoutTokens.rateCard.rateTypeIcon} aria-hidden="true" />
+      </motion.span>
+      <span className="relative z-10 leading-none">{label}</span>
+    </motion.button>
+  );
+
   return (
     <div
       className={`grid h-7 ${optionCountClass} max-w-[calc(100%_-_1.5rem)] bg-background/80 backdrop-blur-md rounded-full p-0.5 shadow-sm border border-border/60 ${singleConverterLayoutTokens.rateCard.rateTypeContainer}`}
@@ -78,7 +113,7 @@ export const RateSelector = ({
     >
       {bankRateOptions.map((option) => {
         const Icon = option.icon;
-        const isActive = rateSource === 'bank' && rateType === option.value;
+        const isActive = !cardSelected && rateSource === 'bank' && rateType === option.value;
         const isUnavailable = !rateTypeAvailability[option.value];
         const optionButton = (
           <motion.button
@@ -125,35 +160,22 @@ export const RateSelector = ({
         );
       })}
 
-      {hasExchangeShop && (
-        <motion.button
-          type="button"
-          onClick={() => onRateSourceChange('exchange-shop')}
-          whileHover={segmentedSwitch.item.whileHover}
-          whileTap={segmentedSwitch.item.whileTap}
-          className={`flex h-6 min-h-0 min-w-0 items-center justify-center gap-0.5 whitespace-nowrap leading-none ${singleConverterLayoutTokens.rateCard.rateTypeButton} rounded-full font-semibold relative ${
-            rateSource === 'exchange-shop' ? 'text-white' : 'text-text'
-          }`}
-          aria-pressed={rateSource === 'exchange-shop'}
-          aria-label={t('singleConverter.switchToExchangeShop')}
-        >
-          {renderIndicator(rateSource === 'exchange-shop')}
-          <motion.span
-            className="relative z-10 inline-flex"
-            animate={{
-              scale: rateSource === 'exchange-shop' ? segmentedSwitch.activeIconScale : 1,
-            }}
-          >
-            <Store
-              className={singleConverterLayoutTokens.rateCard.rateTypeIcon}
-              aria-hidden="true"
-            />
-          </motion.span>
-          <span className="relative z-10 leading-none">
-            {t('singleConverter.exchangeShopRate')}
-          </span>
-        </motion.button>
-      )}
+      {hasExchangeShop &&
+        renderSourceOption(
+          Store,
+          t('singleConverter.exchangeShopRate'),
+          t('singleConverter.switchToExchangeShop'),
+          !cardSelected && rateSource === 'exchange-shop',
+          () => onRateSourceChange('exchange-shop'),
+        )}
+      {onCardSelect &&
+        renderSourceOption(
+          CreditCard,
+          t('singleConverter.cardRate'),
+          t('singleConverter.cardRate'),
+          cardSelected,
+          onCardSelect,
+        )}
     </div>
   );
 };

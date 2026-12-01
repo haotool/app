@@ -60,6 +60,37 @@ beforeEach(() =>
   }),
 );
 describe('v3 direction quotes', () => {
+  it('uses the same card rate for either input and restores the bank rate on exit', async () => {
+    const { result, rerender } = renderHook(
+      ({ cardFeePercent }: { cardFeePercent?: number }) =>
+        useCurrencyConverter({
+          fxQuotes: quotes,
+          rateType: 'cash',
+          cardFeePercent,
+          details: {
+            USD: {
+              name: '美元',
+              cash: { buy: 30, sell: 32 },
+              spot: { buy: 28, sell: 30 },
+            },
+          },
+        }),
+      { initialProps: { cardFeePercent: 2 as number | undefined } },
+    );
+    expect(result.current.cardEstimate).toEqual({ rate: 1 / 30.6, basis: 'spot' });
+
+    act(() => result.current.handleToAmountChange('100'));
+    await waitFor(() => expect(result.current.fromAmount).toBe('3060.00'));
+
+    act(() => result.current.setFromCurrency('JPY'));
+    await waitFor(() => expect(result.current.fromAmount).toBe(''));
+    expect(result.current.cardEstimate).toBeNull();
+
+    act(() => result.current.setFromCurrency('TWD'));
+    rerender({ cardFeePercent: undefined });
+    await waitFor(() => expect(result.current.fromAmount).toBe('3200'));
+  });
+
   it('uses the selected provider quote for both amount input sides without legacy substitution', async () => {
     const { result } = renderHook(() =>
       useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),

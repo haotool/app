@@ -37,10 +37,12 @@ import {
   Play,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from '../components/SEOHelmet';
+import { CustomThemeEditor } from '../components/CustomThemeEditor';
+import { DEFAULT_CUSTOM_BACKGROUND, DEFAULT_CUSTOM_PRIMARY } from '../config/custom-theme';
 import { motion } from 'motion/react';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { STYLE_OPTIONS } from '../config/themes';
@@ -55,7 +57,13 @@ import { isSplashEnabled, setSplashEnabled, SPLASH_PREVIEW_EVENT } from '../util
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
-  const { style, setStyle, resetTheme, isLoaded } = useAppTheme();
+  const { config, style, setStyle, commitCustomTheme, resetTheme, isLoaded } = useAppTheme();
+  const [isThemeEditorOpen, setThemeEditorOpen] = useState(false);
+  const customButtonRef = useRef<HTMLButtonElement>(null);
+  const closeThemeEditor = () => {
+    setThemeEditorOpen(false);
+    customButtonRef.current?.focus();
+  };
   const pageSeo = APP_ONLY_PAGE_SEO.settings;
   const { rateMode, setRateMode } = useConverterStore();
 
@@ -131,7 +139,10 @@ export default function Settings() {
             {STYLE_OPTIONS.map((option) => (
               <motion.button
                 key={option.value}
-                onClick={() => setStyle(option.value)}
+                onClick={() => {
+                  setStyle(option.value);
+                  setThemeEditorOpen(false);
+                }}
                 disabled={!isLoaded}
                 whileHover={segmentedSwitch.item.whileHover}
                 whileTap={segmentedSwitch.item.whileTap}
@@ -185,34 +196,48 @@ export default function Settings() {
               </motion.button>
             ))}
 
-            {/* 自訂主題色 — 功能預告（尚未開放，僅呈現讓使用者預期） */}
             <button
+              ref={customButtonRef}
               type="button"
-              disabled
-              aria-disabled="true"
-              className="relative p-3 h-20 flex flex-col justify-end overflow-hidden rounded-xl shadow-sm border border-dashed opacity-50 cursor-not-allowed"
-              style={{
-                backgroundColor: 'rgb(var(--color-surface))',
-                color: 'rgb(var(--color-text))',
-                borderColor: 'rgb(var(--color-primary) / 0.35)',
-              }}
-              aria-label={`${t('styles.custom')} ${t('styles.customDesc')}`}
+              disabled={!isLoaded}
+              aria-expanded={isThemeEditorOpen}
+              aria-controls={isThemeEditorOpen ? 'custom-theme-editor' : undefined}
+              onClick={() => setThemeEditorOpen((open) => !open)}
+              className={`relative h-20 overflow-hidden rounded-xl border border-border bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
             >
-              <div
-                className="absolute top-0 right-0 w-16 h-16 opacity-20 -mr-4 -mt-4 rounded-full"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg, #F87171, #FBBF24, #34D399, #3182F6, #A78BFA, #F87171)',
-                }}
-              />
-              <div className="flex flex-col items-start w-full relative z-10">
-                <span className="font-bold text-sm leading-tight">{t('styles.custom')}</span>
-                <span className="text-[10px] opacity-60 leading-tight">
+              <div className="absolute right-2 top-2 flex items-center gap-1.5" aria-hidden="true">
+                <span
+                  className="size-4 rounded-full border border-border"
+                  style={{
+                    backgroundColor: config.customBackgroundTone ?? DEFAULT_CUSTOM_BACKGROUND,
+                  }}
+                />
+                <span
+                  className="size-4 rounded-full border border-border"
+                  style={{ backgroundColor: config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY }}
+                />
+                {style === 'custom' && <Check className="size-3.5 text-primary" />}
+              </div>
+              <span className="absolute inset-x-3 bottom-3 flex flex-col">
+                <span className="text-sm font-bold leading-tight">{t('styles.custom')}</span>
+                <span className="text-[10px] leading-tight text-text-muted">
                   {t('styles.customDesc')}
                 </span>
-              </div>
+              </span>
             </button>
           </div>
+          {isThemeEditorOpen && (
+            <CustomThemeEditor
+              id="custom-theme-editor"
+              primary={config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY}
+              background={config.customBackgroundTone ?? DEFAULT_CUSTOM_BACKGROUND}
+              onApply={(primary, background) => {
+                commitCustomTheme(primary, background);
+                closeThemeEditor();
+              }}
+              onCancel={closeThemeEditor}
+            />
+          )}
         </section>
 
         {/* 語言區塊 - SSOT 風格 */}
@@ -409,7 +434,10 @@ export default function Settings() {
 
           <div className="card overflow-hidden">
             <motion.button
-              onClick={resetTheme}
+              onClick={() => {
+                resetTheme();
+                setThemeEditorOpen(false);
+              }}
               disabled={!isLoaded}
               whileHover={segmentedSwitch.item.whileHover}
               whileTap={segmentedSwitch.item.whileTap}

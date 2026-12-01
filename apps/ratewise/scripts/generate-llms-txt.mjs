@@ -11,6 +11,7 @@ import {
   SITE_CONFIG,
 } from '../seo-paths.config.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
+import { FX_BANK_SOURCE_URL, FX_PROVIDER_METADATA } from '../../shared/fx/provider-metadata.mjs';
 import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
 import { AI_CRAWLER_TIERS, ALL_AI_CRAWLERS } from './lib/ai-crawlers.mjs';
 import { API_ATTRIBUTION } from '../src/config/seo-metadata/api-attribution.ts';
@@ -24,6 +25,7 @@ const ROOT = resolve(__dirname, '..');
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf-8'));
 const VERSION = pkg.version;
 const BASE_URL = SITE_CONFIG.url;
+const bankSourceHostname = new URL(FX_BANK_SOURCE_URL).hostname;
 const llmsPublisherText = API_ATTRIBUTION.publisher.requiredText;
 const constantsPath = resolve(ROOT, 'src/features/ratewise/constants.ts');
 const constantsContent = readFileSync(constantsPath, 'utf-8');
@@ -198,7 +200,7 @@ ${buildReverseRates()}
 ## Data Source
 
 - Source: 臺灣銀行牌告匯率（Bank of Taiwan）
-- Source URL: https://rate.bot.com.tw/xrt
+- Source URL: ${FX_BANK_SOURCE_URL}
 - Update: 約每 5 分鐘檢查更新（GitHub Actions）
 - Rate Types: 現金買入、現金賣出、即期買入、即期賣出
 - Currencies: ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD（共 ${SUPPORTED_CURRENCY_COUNT} 種：TWD, USD, JPY, EUR, GBP, HKD, CNY, KRW, AUD, CAD, SGD, THB, NZD, CHF, VND, PHP, IDR, MYR）
@@ -644,7 +646,7 @@ ${
 ## E-E-A-T Signals
 
 - **專業性**：匯率計算邏輯與格式化策略具完整測試覆蓋（Vitest）。
-- **權威性**：資料來源為臺灣銀行官方牌告匯率（rate.bot.com.tw），無第三方轉手。
+- **權威性**：資料來源為臺灣銀行官方牌告匯率（${bankSourceHostname}），無第三方轉手。
 - **可信度**：應用程式碼採 GPL-3.0（github.com/haotool/app），透明可驗證；臺灣銀行與 MoneyBox 資料的使用及再散布仍依各 provider 條款，不能由程式碼授權推定。
 - **經驗**：專為台灣用戶設計，依各國旅遊消費習慣提供常用金額按鈕（如韓元 10,000~300,000、日圓 1,000~30,000）。
 
@@ -653,7 +655,7 @@ ${
 ## Data Source
 
 - Source: 臺灣銀行牌告匯率（Bank of Taiwan）與 MoneyBox 換錢所 provider snapshot
-- Source URL: https://rate.bot.com.tw/xrt ; https://moneybox-exchange.com/zh-CHT/exchange/
+- Source URL: ${FX_BANK_SOURCE_URL} ; ${FX_PROVIDER_METADATA.moneybox.sourceUrl}
 - Update mechanism: GitHub Actions 自動排程，約每 5 分鐘檢查更新
 - CDN: jsDelivr（全球 CDN，99.9% uptime）
 ${

@@ -15,6 +15,7 @@ export interface ExchangeRatesState {
   error: Error | null;
   warning: Error | null;
   lastUpdate: string | null;
+  sourcePublishedAt: string | null;
   lastFetchedAt: string | null;
   source: string | null;
   isRefreshing: boolean;
@@ -46,6 +47,7 @@ const buildStateFromData = (
     error: null,
     warning: null,
     lastUpdate: data.updateTime?.trim() || null,
+    sourcePublishedAt: typeof data.sourcePublishedAt === 'string' ? data.sourcePublishedAt : null,
     lastFetchedAt: options.lastFetchedAt,
     source: data.source,
     isRefreshing: false,
@@ -59,6 +61,7 @@ const createEmptyState = (): ExchangeRatesState => ({
   error: null,
   warning: null,
   lastUpdate: null,
+  sourcePublishedAt: null,
   lastFetchedAt: null,
   source: null,
   isRefreshing: false,

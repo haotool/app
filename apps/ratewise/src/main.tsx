@@ -13,7 +13,7 @@ import './suppress-hydration-warning';
 import './trusted-types-bootstrap';
 
 // Initialize i18n (must be before any React rendering)
-import { getResolvedLanguage, normalizeLanguage } from './i18n';
+import './i18n';
 
 import { ViteReactSSG } from 'vite-react-ssg';
 import { routes } from './routes';
@@ -22,6 +22,7 @@ import { logger } from './utils/logger';
 import { initWebVitals } from './utils/webVitals';
 import { handleVersionUpdate } from './utils/versionManager';
 import { APP_VERSION, BUILD_TIME } from './config/version';
+import { applyTheme, loadThemeConfig, saveThemeConfig } from './config/themes';
 import { recoverFromChunkLoadError } from './utils/chunkLoadRecovery';
 import {
   classifyUnhandledRejection,
@@ -116,15 +117,6 @@ const resolveColdStartPrimeResult = async (
   }
 };
 
-// 已儲存的語系與 SSG 快照不同時，使用 SSG 原生 client render，保留使用者語系。
-if (
-  !import.meta.env.SSR &&
-  typeof document !== 'undefined' &&
-  getResolvedLanguage() !== normalizeLanguage(document.documentElement.lang)
-) {
-  document.querySelector('[data-server-rendered="true"]')?.removeAttribute('data-server-rendered');
-}
-
 // Vite React SSG Configuration
 export const createRoot = ViteReactSSG(
   {
@@ -138,6 +130,11 @@ export const createRoot = ViteReactSSG(
   ({ isClient }) => {
     // Client-side initialization
     if (isClient) {
+      const theme = loadThemeConfig();
+      if (theme.style === 'custom') {
+        applyTheme(theme);
+        saveThemeConfig(theme);
+      }
       clearPwaAppReadyMarker();
 
       // GA4 延後初始化：load 後再注入腳本，避免 152KB GA 腳本與 LCP 關鍵資源競爭頻寬。
