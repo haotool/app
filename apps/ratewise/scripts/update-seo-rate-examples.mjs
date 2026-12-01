@@ -60,22 +60,6 @@ export function getValidCashBuy(cashBuy, cashSell) {
     : undefined;
 }
 
-/**
- * 明洞換匯所（MoneyBox）TWD↔KRW 匯率靜態後備值。
- * 每日 CI 嘗試從 MoneyBox 取得最新匯率，失敗時用此值。
- * rate：1 TWD 可換多少 KRW（sell 方向，旅客持 TWD 換 KRW）。
- * rateBuy：換匯所買入 KRW 的匯率（旅客持 KRW 換 TWD，每 rateBuy KRW = 1 TWD）。
- */
-const MONEYBOX_FALLBACK = {
-  name: '明洞換匯所',
-  nameEn: 'Myeongdong Exchange',
-  rate: 46.0,
-  rateBuy: 46.7,
-  source: 'MoneyBox',
-  sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange',
-  note: '適用：現場持 TWD 現金換 KRW，需親自前往',
-};
-
 /** 支援的幣別列表（17 個） */
 const CURRENCIES = [
   'USD',
@@ -151,42 +135,46 @@ export function getBoardDate(sourcePublishedAt) {
   return null;
 }
 
-/**
- * 從 CDN 取得 MoneyBox 最新 TWD↔KRW 雙向匯率。
- * 資料由 GitHub Actions update-moneybox-rates.yml 每5分鐘更新至 data 分支。
- * CDN URL 由 RATES_API.moneyboxCdn 提供。
- *
- * sell：換匯所「賣出 KRW」給旅客（旅客持 TWD 換 KRW）的到手匯率。
- * buy：換匯所「買入 KRW」（旅客持 KRW 換 TWD）的匯率，即每 N KRW = 1 TWD。
- * 成功時回傳 { sell, buy }，失敗時回傳 null（觸發後備值）。
- */
-async function fetchMoneyBoxKrwRate() {
+/** 雙向比較使用同一筆來源牌告的買賣價與發布日期。 */
+export function getMoneyBoxExample(data) {
+  const { sell, buy } = data?.rates?.TWD ?? {};
+  const rateDate = getBoardDate(data?.sourcePublishedAt);
+  if (
+    !rateDate ||
+    typeof sell !== 'number' ||
+    typeof buy !== 'number' ||
+    !(sell > 30 && buy < 100 && sell <= buy)
+  ) {
+    return null;
+  }
+
+  return {
+    name: '明洞換匯所',
+    nameEn: 'Myeongdong Exchange',
+    rate: sell,
+    rateBuy: buy,
+    rateInverse: +(1 / sell).toFixed(6),
+    source: 'MoneyBox',
+    sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange',
+    rateDate,
+    note: '歷史牌告範例，現場匯率請向換匯所確認',
+  };
+}
+
+async function fetchMoneyBoxExample() {
   try {
     const res = await fetch(MONEYBOX_CDN_URL, {
       headers: { 'cache-control': 'no-cache' },
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    const sell = data?.rates?.TWD?.sell;
-    const buy = data?.rates?.TWD?.buy;
-
-    const sellValid = sell && typeof sell === 'number' && sell > 30 && sell < 100;
-    const buyValid = buy && typeof buy === 'number' && buy > 30 && buy < 100;
-
-    if (sellValid) {
-      console.log(
-        `[MoneyBox CDN] 成功取得 TWD↔KRW 匯率：sell=${sell}, buy=${buyValid ? buy : '無效'}（更新時間：${data.updateTime}）`,
-      );
-      return { sell, buy: buyValid ? buy : null };
+    const example = getMoneyBoxExample(await res.json());
+    if (!example) {
+      console.warn('[MoneyBox CDN] 缺少有效的雙向報價或來源發布日期，省略比較範例。');
     }
-    console.warn(`[MoneyBox CDN] 回應格式不符，使用後備值。rates.TWD.sell=${sell}`);
-    return null;
+    return example;
   } catch (e) {
-    console.warn(
-      `[MoneyBox CDN] 無法取得匯率（${e.message}），使用後備值 ${MONEYBOX_FALLBACK.rate}`,
-    );
+    console.warn(`[MoneyBox CDN] 無法取得匯率（${e.message}），省略比較範例。`);
     return null;
   }
 }
@@ -221,17 +209,7 @@ async function main() {
   console.log(`台灣銀行牌告時間：${updateTime}`);
   console.log(`open.er-api.com 更新時間：${erData.time_last_update_utc ?? 'unknown'}\n`);
 
-  // 嘗試取得 MoneyBox 最新 TWD↔KRW 雙向匯率（優雅降級：失敗用後備值）。
-  const moneyBoxRates = await fetchMoneyBoxKrwRate();
-  const sell = moneyBoxRates?.sell ?? MONEYBOX_FALLBACK.rate;
-  const buy = moneyBoxRates?.buy ?? MONEYBOX_FALLBACK.rateBuy;
-  const moneyBoxProvider = {
-    ...MONEYBOX_FALLBACK,
-    rate: sell,
-    rateBuy: buy,
-    rateInverse: +(1 / sell).toFixed(6),
-    rateDate: formatDateInTaipei(),
-  };
+  const moneyBoxProvider = await fetchMoneyBoxExample();
 
   const results = {};
   const errors = [];
@@ -423,7 +401,7 @@ async function main() {
     lines.push(`    bankMid: ${ex.bankMid ?? 'null'},`);
     lines.push(`    spotAvailable: ${ex.spotAvailable},`);
     // KRW：注入明洞換匯所替代管道資料
-    if (code === 'KRW') {
+    if (code === 'KRW' && moneyBoxProvider) {
       const p = moneyBoxProvider;
       lines.push(`    alternativeProviders: [`);
       lines.push(`      {`);

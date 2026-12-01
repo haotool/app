@@ -650,6 +650,12 @@ React Router v7 屬於跨 workspace 的 major 遷移，已由 `.github/dependabo
 5. **清理分支**：`git checkout main && git branch -D temp-rebase`
 6. **等待 CI 後合併**：`gh pr merge <NUMBER> --squash`（檢查通過後）
 
+### MoneyBox 上游中斷與復原
+
+- MoneyBox 抓取器只接受設定來源的有效 JSON 雙向牌告。上游轉址、HTML 或不完整的報價不可寫入既有資料序列。分店線上預約價與臨櫃牌告適用條件不同，不能互相替代。
+- 告警來源 URL 取自抓取器。維持既有 30 小時過期告警與事故節流，v2 發布流程成功後才關閉事故。
+- 韓元 SEO 雙向比較範例使用同一筆 MoneyBox 牌告的兩側報價與來源發布日期。缺少日期或任一側報價時省略比較。
+
 ### 排程匯率更新 workflow 收尾容錯（GitHub 5xx）
 
 **觸發條件**：`Commit and push changes` 已成功，但 `Refresh ... from remote data branch` 因 `git fetch origin data` 返回 GitHub `500` 失敗。

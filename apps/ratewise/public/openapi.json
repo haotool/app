@@ -4,7 +4,7 @@
   "info": {
     "title": "HaoRate 匯率 API",
     "version": "3.0.0",
-    "description": "方向明確的匯率 v3 靜態 JSON API，以不可變 release manifest、SHA-256 content-addressed objects 與 provider snapshot 為 canonical contract；legacy latest/history 端點僅作相容投影。\n\n**匯率類型說明：**\n- `cash_buy`（現金買入）：銀行以此價收購外幣現鈔（你拿外幣換台幣）\n- `cash_sell`（現金賣出）：銀行以此價賣出外幣現鈔（你拿台幣換外幣現金）\n- `spot_buy`（即期買入）：電匯/帳戶轉入匯率（你匯款回台灣）\n- `spot_sell`（即期賣出）：電匯/帳戶轉出匯率（你從台灣匯款出去）\n\n**v3 核心規則：** `rate` 永遠表示每 1 `fromCurrency` 可取得的 `toCurrency`；試算固定為 `received = sent × rate`。\n\n**App 匯率模式對應：**\n- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。\n- `sell`：來源與目標皆用 `{rateType}.sell`。\n- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。\n\n匯率僅供參考，實際交易請以金融機構公告為準。",
+    "description": "方向明確的匯率 v3 靜態 JSON API，以不可變 release manifest、SHA-256 content-addressed objects 與 provider snapshot 為 canonical contract；legacy latest/history 端點僅作相容投影。\n\n**匯率類型說明：**\n- `cash_buy`（現金買入）：銀行以此價收購外幣現鈔（你拿外幣換台幣）\n- `cash_sell`（現金賣出）：銀行以此價賣出外幣現鈔（你拿台幣換外幣現金）\n- `spot_buy`（即期買入）：電匯/帳戶轉入匯率（你匯款回台灣）\n- `spot_sell`（即期賣出）：電匯/帳戶轉出匯率（你從台灣匯款出去）\n\n**v3 核心規則：** toAmount = fromAmount × rate（rate 為每 1 fromCurrency 的 toCurrency）；EXACT_OUT 以來源原值計算 fromAmount = ceil_minor(toAmount × unitAmount ÷ providerPrice)；倒數 rate 保留 12 位小數 ROUND_HALF_EVEN；金額依 ISO 4217 minor unit 捨入。\n\n**v2 相容匯率模式對應：**\n- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。\n- `sell`：來源與目標皆用 `{rateType}.sell`。\n- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。\n\n匯率僅供參考，實際交易請以金融機構公告為準。",
     "contact": {
       "name": "haotool",
       "email": "haotool.org@gmail.com",
@@ -200,11 +200,11 @@
   "servers": [
     {
       "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
-      "description": "CDN（jsDelivr）— 建議端點，全球 PoP 節點加速，支援 ETag 條件式請求（If-None-Match）省流量。GitHub Actions 每次推送後自動呼叫 jsDelivr Purge API，CDN 快取立即失效，實際新鮮度約 5 分鐘。"
+      "description": "CDN（jsDelivr）— 建議端點，全球 PoP 節點加速。排程約每 5 分鐘檢查臺灣銀行；資料新鮮度取決於上游發布、排程執行與 CDN 快取。請檢查來源時間及 provider 狀態。"
     },
     {
       "url": "https://raw.githubusercontent.com/haotool/app/data",
-      "description": "GitHub Raw — 無快取端點，每次請求直接取得 data 分支最新版本（每 5 分鐘由 GitHub Actions 同步）。適合需要確保即時性的場景，但注意 GitHub 對未認證 IP 有速率限制（60 req/hr/IP）。"
+      "description": "GitHub Raw — data 分支的替代來源，仍可能命中快取。需核對資料版本時，請核對 v3 pointer、manifest 與 object 的雜湊。"
     }
   ],
   "paths": {
@@ -2321,13 +2321,18 @@
           "liveRateUrl": {
             "type": "string",
             "format": "uri",
-            "description": "即時匯率 JSON 來源（CDN）",
-            "example": "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json"
+            "description": "v2 相容欄位，指向 legacy latest.json；v3 用戶端請讀取 v3CurrentUrl。",
+            "example": "https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json"
           },
           "rateFieldPath": {
             "type": "string",
-            "description": "在 liveRateUrl 回應中定位此幣別資料的路徑",
+            "description": "在 legacy liveRateUrl 回應中定位此幣別的 details 路徑。",
             "example": "details.USD"
+          },
+          "legacyRateUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "v2 相容報價 JSON，與 liveRateUrl 指向同一端點。"
           },
           "v3CurrentUrl": {
             "type": "string",
@@ -2346,7 +2351,7 @@
           },
           "rateModes": {
             "type": "object",
-            "description": "App 匯率模式對應的欄位選擇策略；用於依使用者模式取正確 buy/sell/mid 欄位。",
+            "description": "v2 相容匯率模式欄位對照，適用於 legacy buy/sell/mid。",
             "example": {
               "auto": {
                 "label": "自動方向",
@@ -2573,7 +2578,7 @@
   "x-fx-v3-contract": {
     "schemaVersion": "3.0",
     "schemaUrl": "https://app.haotool.org/ratewise/api/v3/contract.schema.json",
-    "canonicalRate": "published canonical rate; decimal string; 34 significant digits; HALF_EVEN",
+    "canonicalRate": "每 1 fromCurrency 可取得的 toCurrency；來源直接值保留原始位數，倒數保留 12 位小數 ROUND_HALF_EVEN",
     "estimateModes": [
       "EXACT_IN",
       "EXACT_OUT"

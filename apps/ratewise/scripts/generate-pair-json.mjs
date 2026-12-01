@@ -14,6 +14,10 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CURRENCY_SEO_PATHS, SITE_CONFIG, RAW_DATA_BASE } from '../seo-paths.config.mjs';
+import {
+  FX_BANK_SOURCE_URL,
+  FX_PROVIDER_OPEN_DATA_NAMES,
+} from '../../shared/fx/provider-metadata.mjs';
 import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
 import { FX_PUBLISHER } from '../../shared/fx/publisher-metadata.mjs';
 import {
@@ -84,8 +88,8 @@ for (const path of CURRENCY_SEO_PATHS) {
         }
       : {}),
     rateFieldPath: `details.${fromCode}`,
-    source: '臺灣銀行牌告匯率',
-    sourceUrl: 'https://rate.bot.com.tw/xrt',
+    source: FX_PROVIDER_OPEN_DATA_NAMES.bot,
+    sourceUrl: FX_BANK_SOURCE_URL,
     updateFrequency: 'every 5 minutes',
     rateTypes: RATE_TYPE_DESCRIPTIONS,
     rateModes: RATE_MODE_STRATEGIES,

@@ -1,3 +1,4 @@
+import { calculateCardAmount, getCardEstimate } from '../cardEstimate';
 /**
  * v2 legacy 換算 hook（origin/main 行為凍結副本）。
  * FX_V3_PUBLIC=false 時 App 以此維持與 main 等價的換算、換錢所與趨勢行為；
@@ -91,6 +92,7 @@ interface UseCurrencyConverterOptions {
   rateType?: RateType;
   rateSource?: RateSource;
   mode?: ConverterMode;
+  cardFeePercent?: number;
 }
 
 export function resolveEffectiveRateSourceForConversion({
@@ -123,6 +125,7 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
     rateType = DEFAULT_RATE_TYPE,
     rateSource,
     mode: requestedMode,
+    cardFeePercent,
   } = options;
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -148,6 +151,12 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
     addToHistory: storeAddToHistory,
     clearHistory: storeClearHistory,
   } = useConverterStore();
+
+  const cardEstimate =
+    requestedMode !== 'multi' && cardFeePercent !== undefined
+      ? getCardEstimate(fromCurrency, toCurrency, details, cardFeePercent)
+      : undefined;
+  const cardRate = cardEstimate === null ? null : cardEstimate?.rate;
 
   const [fromAmount, setFromAmount] = useState<string>(DEFAULT_CONVERTER_AMOUNT);
   const [toAmount, setToAmount] = useState<string>('');
@@ -369,6 +378,11 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
   );
 
   const calculateFromAmount = useCallback(() => {
+    if (cardRate !== undefined) {
+      setToAmount(calculateCardAmount(fromAmount, cardRate, toCurrency, 'from'));
+      return;
+    }
+
     const amount = parseFloat(fromAmount);
     if (Number.isNaN(amount)) {
       setToAmount('');
@@ -379,9 +393,14 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
 
     const decimals = CURRENCY_DEFINITIONS[toCurrency].decimals;
     setToAmount(converted ? converted.toFixed(decimals) : '0'.padEnd(decimals + 2, '0'));
-  }, [fromAmount, fromCurrency, toCurrency, convertAmount]);
+  }, [fromAmount, fromCurrency, toCurrency, cardRate, convertAmount]);
 
   const calculateToAmount = useCallback(() => {
+    if (cardRate !== undefined) {
+      setFromAmount(calculateCardAmount(toAmount, cardRate, fromCurrency, 'to'));
+      return;
+    }
+
     const amount = parseFloat(toAmount);
     if (Number.isNaN(amount)) {
       setFromAmount('');
@@ -393,7 +412,7 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
 
     const decimals = CURRENCY_DEFINITIONS[fromCurrency].decimals;
     setFromAmount(converted ? converted.toFixed(decimals) : '0'.padEnd(decimals + 2, '0'));
-  }, [toAmount, fromCurrency, toCurrency, getResolvedUnitRate]);
+  }, [toAmount, fromCurrency, toCurrency, cardRate, getResolvedUnitRate]);
 
   // 單幣別換算效果（路由決定顯示，無需依賴 mode 狀態）
   useEffect(() => {
@@ -608,6 +627,7 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
   }, [favorites]);
 
   return {
+    cardEstimate,
     // State
     mode,
     rateMode,

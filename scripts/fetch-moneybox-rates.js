@@ -24,6 +24,7 @@ const OUTPUT_FILE = join(OUTPUT_DIR, 'providers', 'moneybox', 'latest.json');
 const MAX_RETRIES = 3;
 const BASE_DELAY_MS = 1000;
 const MAX_DELAY_MS = 5000;
+const FETCH_TIMEOUT_MS = 10000;
 const RATE_QUOTE_FIELDS = ['base', 'buy', 'sell', 'spbuy', 'spsell'];
 
 // 數值熔斷：MoneyBox 正常回傳十餘種幣別；低於 5 視為來源資料異常。
@@ -43,10 +44,9 @@ const PUBLISHED_AT_RESPONSE_TIME_MS = 5 * 1000;
 const PUBLISHED_AT_BACKWARD_TOLERANCE_MS = 60 * 1000;
 
 class AbortError extends Error {
-  constructor(message, status) {
+  constructor(message) {
     super(message);
     this.name = 'AbortError';
-    this.status = status;
   }
 }
 
@@ -55,7 +55,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // MoneyBox 公開 API。
 // 2026-08 上游遷移：官網已完全改打自有 endpoint，舊 cems.moneybox.or.kr 雖仍回 200
 // 但 18/20 幣別的 sell 恆為 0（半殘）。以瀏覽器攔截官網請求確認新端點（PRD 049 §2.1）。
-const MONEYBOX_API_URL = 'https://moneybox-exchange.com/api/rates';
+export const MONEYBOX_API_URL = 'https://moneybox-exchange.com/api/rates';
 
 // 新舊 API 的 buy/sell 語意**相反**：新 buyRate ≡ 舊 sell、新 sellRate ≡ 舊 buy。
 // 以官網買入/賣出欄位對照與價差方向三重驗證（PRD 049 §2.2）。
@@ -95,18 +95,12 @@ export function guardPublishedAt(value, fetchedAt, previousAcceptedAt = null) {
  * 判斷錯誤是否可重試
  */
 function isRetryableError(error) {
-  if (error instanceof TypeError) {
+  if (error instanceof TypeError || error.name === 'TimeoutError') {
     return true;
   }
 
   const retryableStatusCodes = [408, 429, 500, 502, 503, 504];
-  const statusMatch = error.message.match(/HTTP (\d+):/);
-  if (statusMatch) {
-    const status = parseInt(statusMatch[1], 10);
-    return retryableStatusCodes.includes(status);
-  }
-
-  return false;
+  return retryableStatusCodes.includes(error.status);
 }
 
 /**
@@ -231,6 +225,8 @@ async function fetchMoneyBoxRates() {
       }
 
       const response = await fetch(MONEYBOX_API_URL, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         headers: {
           'User-Agent': 'RateWise-Bot/1.0',
           Accept: 'application/json',
@@ -238,21 +234,33 @@ async function fetchMoneyBoxRates() {
         },
       });
 
+      if (response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
+        throw new AbortError(`MoneyBox quote feed redirected (HTTP ${response.status})`);
+      }
+
       if (!response.ok) {
         const error = new Error(`HTTP ${response.status}: ${response.statusText}`);
         error.status = response.status;
-
-        const isClientError = response.status >= 400 && response.status < 500;
-        const retryableClientError = response.status === 408 || response.status === 429;
-
-        if (isClientError && !retryableClientError) {
-          throw new AbortError(error.message, response.status);
-        }
-
+        await response.body?.cancel();
         throw error;
       }
 
-      const data = parseSourceJson(await response.text());
+      const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+      if (!contentType || (contentType !== 'application/json' && !contentType.endsWith('+json'))) {
+        await response.body?.cancel();
+        throw new AbortError(
+          `MoneyBox quote feed returned ${contentType || 'no type'} instead of JSON`,
+        );
+      }
+
+      const body = await response.text();
+      let data;
+      try {
+        data = parseSourceJson(body);
+      } catch {
+        throw new AbortError('MoneyBox quote feed returned malformed JSON');
+      }
       const upstreamRows = data?.data?.rates;
 
       if (data?.success !== true || !Array.isArray(upstreamRows) || upstreamRows.length === 0) {
@@ -358,7 +366,7 @@ function assertMoneyBoxRatesIntegrity(
     throw new AbortError(
       `Upstream sell-quote outage: only ${quotedSellCount}/${currencyCount} currencies carry a positive sell rate ` +
         `(upstream returns "0.0000"); this is a source-side outage, not a per-currency anomaly. ` +
-        `Verify https://moneybox-exchange.com/api/rates before touching sanity thresholds; refusing to write suspicious data`,
+        `Verify ${MONEYBOX_API_URL} before touching sanity thresholds; refusing to write suspicious data`,
     );
   }
 
@@ -582,7 +590,7 @@ async function main() {
     console.error(`Stack: ${error.stack}`);
     console.error('');
     console.error('💡 Troubleshooting:');
-    console.error('  1. Check MoneyBox API status: https://moneybox-exchange.com/api/rates');
+    console.error(`  1. Check MoneyBox quote feed: ${MONEYBOX_API_URL}`);
     console.error('  2. Verify network connectivity');
     console.error('  3. Check API response format changes');
     process.exit(1);

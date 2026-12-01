@@ -1,4 +1,6 @@
 // fetch-moneybox-rates.js 型別宣告（#900）：實作以 .js 為 SSOT，本檔僅描述既有 export 形狀。
+export const MONEYBOX_API_URL: string;
+
 export interface MoneyBoxRateQuote {
   currency?: string;
   sell?: number | null;

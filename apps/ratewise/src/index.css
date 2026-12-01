@@ -37,7 +37,7 @@
 
 .brand-wordmark-accent {
   /* 主色深階：18px bold 屬 WCAG 一般文字，需 4.5:1（primary #3182F6 於淺底僅 3.54）。 */
-  color: rgb(var(--color-primary-strong, var(--color-primary)));
+  color: rgb(var(--color-primary-on-surface, var(--color-primary-strong, var(--color-primary))));
 }
 
 /* 中文副標：對齊 showcase wordmark-zh 的寬字距處理。 */
@@ -205,6 +205,73 @@
 
     /* Accessibility */
     --nav-touch-target-min: 44px;
+  }
+
+  /* 主題工作室覆寫色彩角色；其他語意（上漲、警告等）繼承內建淺／深底座。 */
+  [data-custom-theme][data-style] {
+    --color-background: var(--rw-theme-background);
+    --color-surface: var(--rw-theme-surface);
+    --color-surface-elevated: var(--rw-theme-elevated);
+    --color-surface-sunken: var(--rw-theme-sunken);
+    --color-text: var(--rw-theme-ink);
+    --color-text-muted: var(--rw-theme-muted);
+    --color-border: var(--rw-theme-border);
+    --color-neutral-light: var(--rw-theme-sunken);
+    --color-neutral: var(--rw-theme-sunken);
+    --color-neutral-dark: var(--rw-theme-border);
+    --color-neutral-darker: var(--rw-theme-muted);
+    --color-primary: var(--rw-theme-button);
+    --color-primary-strong: var(--rw-theme-button);
+    --color-primary-on-surface: var(--rw-theme-accent);
+    --color-primary-bg: var(--rw-theme-tint);
+    --color-primary-light: var(--rw-theme-tint);
+    --color-primary-hover: var(--rw-theme-hover);
+    --color-primary-active: var(--rw-theme-active);
+    --color-primary-dark: var(--rw-theme-hover);
+    --color-primary-darker: var(--rw-theme-active);
+    --color-primary-ring: var(--rw-theme-accent);
+    --color-nav-active-bg: rgb(var(--rw-theme-tint));
+    --color-nav-active-text: var(--rw-theme-operator);
+    --color-primary-text: var(--rw-theme-accent);
+    --color-primary-text-light: var(--rw-theme-accent);
+    --color-accent: var(--rw-theme-accent);
+    --color-secondary: var(--rw-theme-accent);
+    --color-chart-line: var(--rw-theme-accent);
+    --color-chart-area-top: var(--rw-theme-accent);
+    --color-chart-area-bottom: var(--rw-theme-accent);
+    --color-brand-text: var(--rw-theme-accent);
+    --color-brand-text-dark: var(--rw-theme-accent);
+    --color-brand-button-from: var(--rw-theme-button);
+    --color-brand-button-to: var(--rw-theme-hover);
+    --color-brand-button-hover-from: var(--rw-theme-hover);
+    --color-brand-button-hover-to: var(--rw-theme-active);
+    --color-brand-from: var(--rw-theme-background);
+    --color-brand-via: var(--rw-theme-elevated);
+    --color-brand-to: var(--rw-theme-surface);
+    --color-brand-border: var(--rw-theme-border);
+    --color-brand-decoration: var(--rw-theme-tint);
+    --color-brand-icon-from: var(--rw-theme-tint);
+    --color-brand-icon-to: var(--rw-theme-tint);
+    --color-brand-shadow: var(--rw-theme-tint);
+    --color-page-gradient-from: var(--rw-theme-background);
+    --color-page-gradient-via: var(--rw-theme-elevated);
+    --color-page-gradient-to: var(--rw-theme-surface);
+    --color-calc-number: var(--rw-theme-elevated);
+    --color-calc-number-text: var(--rw-theme-ink);
+    --color-calc-number-hover: var(--rw-theme-surface);
+    --color-calc-number-active: var(--rw-theme-sunken);
+    --color-calc-function: var(--rw-theme-elevated);
+    --color-calc-function-text: var(--rw-theme-ink);
+    --color-calc-function-hover: var(--rw-theme-surface);
+    --color-calc-function-active: var(--rw-theme-sunken);
+    --color-calc-operator: var(--rw-theme-tint);
+    --color-calc-operator-text: var(--rw-theme-operator);
+    --color-calc-operator-hover: var(--rw-theme-tint);
+    --color-calc-operator-active: var(--rw-theme-tint);
+    --color-calc-equals: var(--rw-theme-button);
+    --color-calc-equals-text: 255 255 255;
+    --color-calc-equals-hover: var(--rw-theme-hover);
+    --color-calc-equals-active: var(--rw-theme-active);
   }
 
   /* ========================================

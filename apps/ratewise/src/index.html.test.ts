@@ -3,6 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
+import { deriveCustomTheme } from './config/custom-theme';
 
 describe('index.html - Static Template (SEOHelmet Architecture)', () => {
   const indexHtmlPath = resolve(__dirname, '..', 'index.html');
@@ -168,6 +170,23 @@ describe('index.html - Static Template (SEOHelmet Architecture)', () => {
 
   describe('🟢 Security: Theme Initialization Script', () => {
     // 壓縮後以行為驗證，不依賴變數名稱（ALLOWED_STYLES→A、getValidatedStyle→v 等）。
+
+    it('restores the derived custom theme before the application loads', () => {
+      const script = /<!-- Theme Initialization [^>]*-->\s*<script>([\s\S]*?)<\/script>/.exec(
+        indexHtmlContent,
+      )?.[1];
+      const paint = deriveCustomTheme('#F5F5F0', '#000000');
+      const element = document.createElement('html');
+      runInNewContext(script ?? '', {
+        document: { documentElement: element },
+        localStorage: { getItem: () => JSON.stringify({ style: 'custom', paint }) },
+      });
+      expect(element.dataset).toMatchObject({ style: 'nitro', customTheme: '' });
+      expect(Array.from(element.style)).toHaveLength(Object.keys(paint.colors).length);
+      for (const [name, value] of Object.entries(paint.colors)) {
+        expect(element.style.getPropertyValue(name)).toBe(value);
+      }
+    });
 
     it('should have theme whitelist for security', () => {
       // [2026-01-29] 白名單防注入，壓縮後仍含完整主題名稱陣列。

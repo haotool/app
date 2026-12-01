@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { getBoardDate, getValidCashBuy } from '../update-seo-rate-examples.mjs';
+import { getBoardDate, getMoneyBoxExample, getValidCashBuy } from '../update-seo-rate-examples.mjs';
+
+describe('getMoneyBoxExample', () => {
+  const snapshot = {
+    timestamp: '2026-12-01T07:00:00Z',
+    sourcePublishedAt: '2026-11-26T05:12:03.708Z',
+    rates: { TWD: { sell: 40.8, buy: 41.1 } },
+  };
+
+  it('保留來源日期與原始雙向牌告', () => {
+    expect(getMoneyBoxExample(snapshot)).toMatchObject({
+      rateDate: '2026-11-26',
+      rate: 40.8,
+      rateBuy: 41.1,
+      rateInverse: 0.02451,
+    });
+  });
+
+  it('缺少來源發布日期時省略範例', () => {
+    expect(getMoneyBoxExample({ ...snapshot, sourcePublishedAt: undefined })).toBeNull();
+  });
+
+  it('拒絕缺漏或反向的買賣價', () => {
+    expect(getMoneyBoxExample({ ...snapshot, rates: { TWD: { sell: 40.8 } } })).toBeNull();
+    expect(
+      getMoneyBoxExample({ ...snapshot, rates: { TWD: { sell: 41.1, buy: 40.8 } } }),
+    ).toBeNull();
+  });
+});
 
 describe('getBoardDate', () => {
   it('uses the Taipei date from an ISO timestamp with +08:00', () => {

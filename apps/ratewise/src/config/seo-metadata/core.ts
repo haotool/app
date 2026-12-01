@@ -5,6 +5,7 @@ import {
 import { APP_INFO, AUTHOR_PERSON, SEO_SOCIAL_LINKS } from '../app-info';
 import { DEFAULT_TITLE, GUIDE_PAGE_TITLE } from '../seo-static';
 import {
+  SEO_RATE_EXAMPLES_BOARD_DATE,
   SEO_RATE_EXAMPLES_DATE,
   type RateExample,
   type AlternativeProvider,
@@ -785,7 +786,7 @@ export function buildAlternativeProviderFaq(
       const providerTWD = Math.floor(exampleKRW / rateBuy);
       return {
         question: `帶韓元回台灣，可以在${provider.name}先換好台幣嗎？`,
-        answer: `${provider.name}（${provider.nameEn}）同時提供韓元換台幣的現場換匯服務。以 ${exampleKRW.toLocaleString()} 韓元為例，現場換匯約可換 ${providerTWD.toLocaleString()} 台幣（匯率 ${rateBuy.toFixed(1)} KRW/TWD）。返台前在首爾兌換通常比回台灣再換更划算，需現場持韓元現鈔親自前往（資料來源：${provider.source}，更新日期 ${provider.rateDate}）。`,
+        answer: `按 ${provider.source} 於 ${provider.rateDate} 的歷史牌告，${exampleKRW.toLocaleString()} 韓元在 ${provider.name}（${provider.nameEn}）約可兌換 ${providerTWD.toLocaleString()} 台幣（匯率 ${rateBuy.toFixed(1)} KRW/TWD）。請向門市確認當日現場牌價與服務。`,
       };
     }
 
@@ -793,11 +794,10 @@ export function buildAlternativeProviderFaq(
     const exampleTWD = example.exampleTWD;
     const taiwanBankKRW = example.foreignAtCash;
     const providerKRW = Math.floor(exampleTWD * provider.rate);
-    const diffKRW = providerKRW - taiwanBankKRW;
-    const diffPct = ((diffKRW / taiwanBankKRW) * 100).toFixed(1);
+    const bankDate = SEO_RATE_EXAMPLES_BOARD_DATE ? ` ${SEO_RATE_EXAMPLES_BOARD_DATE} 的` : '的';
     return {
-      question: `去首爾前，換韓元可以去${provider.name}嗎？比台銀划算多少？`,
-      answer: `${provider.name}（${provider.nameEn}）提供現場現金換匯服務。以 ${exampleTWD.toLocaleString()} 元新台幣為例：台銀現金賣出約可換 ${taiwanBankKRW.toLocaleString()} 韓元，而在明洞現場換匯約可換 ${providerKRW.toLocaleString()} 韓元，多換約 ${diffKRW.toLocaleString()} 韓元（約多 ${diffPct}%）。需注意需現場親自前往，建議出發前確認最新匯率（資料來源：${provider.source}，更新日期 ${provider.rateDate}）。`,
+      question: `去首爾前，怎麼比較${provider.name}和台銀的韓元牌價？`,
+      answer: `以 ${exampleTWD.toLocaleString()} 元新台幣為例，台銀${bankDate}現金賣出價約可兌換 ${taiwanBankKRW.toLocaleString()} 韓元，${provider.name}（${provider.nameEn}）依 ${provider.source} 於 ${provider.rateDate} 的歷史牌告約可兌換 ${providerKRW.toLocaleString()} 韓元。比較當日費用時，請向銀行與門市確認同一天的現場牌價。`,
     };
   });
 }
@@ -1054,7 +1054,7 @@ export const FAQ_PAGE_ENTRIES = [
   },
   {
     question: '刷卡匯率怎麼計算？',
-    answer: `海外刷卡的實際費用由三個部分組成：① 卡組織清算匯率（Visa 或 Mastercard 每日公告，通常接近市場中間價）；② 發卡銀行海外交易手續費（台灣多數銀行約 1.5%，部分免手續費卡例外）；③ 若選擇 DCC（動態貨幣轉換），商家再加收約 3～18% 的匯差。公式：實際費用 ≈ 消費金額 × 卡組織匯率 × (1 + 手續費%)，選 DCC 則再乘上商家加碼匯率。台銀牌告匯率與此為不同體系，${APP_INFO.shortName} 提供的是台銀牌告用於換現鈔，而非刷卡估算。`,
+    answer: `以外幣結帳時，可以用消費金額乘上卡組織適用匯率，再加計發卡行海外交易手續費。選擇 DCC 時，商家或收單機構會提供以帳單幣別結帳的匯率，發卡行仍可能收取跨境費用。${APP_INFO.shortName} 首頁的「刷卡估算」以臺灣銀行即期賣出價加上可調手續費試算新臺幣帳單，缺即期時會標示採用現金賣出價。實際入帳依卡組織與發卡行。`,
   },
   {
     question: '現金匯率為什麼比即期匯率差？',
@@ -1669,14 +1669,14 @@ export const CARD_RATE_GUIDE_PAGE = {
     },
     {
       question: `${APP_INFO.shortName} 在刷卡情境中的正確用途是什麼？`,
-      answer: `${APP_INFO.shortName} 顯示的是臺灣銀行牌告匯率，不能直接等同最終刷卡扣款，但可作為估算海外消費成本與比較 DCC 是否偏貴的基準參考。`,
+      answer: `在 ${APP_INFO.shortName} 首頁選「刷卡估算」並調整海外交易手續費，即可用臺灣銀行牌告試算新臺幣帳單或外幣預算。實際入帳以卡組織與發卡行適用的匯率與費用為準。`,
     },
   ],
   sections: [
     {
       title: '刷卡金額通常由三段成本構成',
       paragraphs: [
-        '第一段是 Visa、Mastercard 等卡組織在清算日時套用的匯率；第二段是發卡銀行加收的海外交易手續費；第三段若選擇 DCC，還會多一層商家或收單機構的匯差。',
+        '以當地貨幣結帳時，卡組織按授權或處理時間套用匯率，發卡行也可能收取海外交易手續費。若使用 DCC，匯率改由商家或收單機構提供，可能另含轉換加價。',
         '這也是為什麼同樣一筆海外消費，刷卡金額與銀行牌告現金賣出價不會完全一致，但兩者仍能形成很有用的比較基準。',
       ],
     },
@@ -1690,8 +1690,8 @@ export const CARD_RATE_GUIDE_PAGE = {
     {
       title: `${APP_INFO.shortName} 在刷卡情境中的正確用法`,
       paragraphs: [
-        `${APP_INFO.shortName} 目前顯示的是臺灣銀行牌告匯率，因此更適合臨櫃換鈔、外幣帳戶換匯與匯款前估算。`,
-        '若你要估刷卡成本，可把台銀賣出價當成保守基準，額外再加上發卡銀行海外手續費，並避免 DCC。這樣通常比只看中間價更接近真實支出。',
+        `在 ${APP_INFO.shortName} 首頁選「刷卡估算」，可以用外幣消費額估算新臺幣帳單，也可以反向估算新臺幣預算可支付多少外幣。`,
+        '估算以臺灣銀行即期賣出價為基準，沒有即期牌告的幣別則會標示採用現金賣出價。海外交易手續費預設為 1.5%，請依自己的信用卡調整。',
       ],
     },
   ],
@@ -1703,7 +1703,7 @@ export const CARD_RATE_GUIDE_PAGE = {
     },
     {
       question: `${APP_INFO.shortName} 可以直接算出刷卡最終扣款金額嗎？`,
-      answer: `${APP_INFO.shortName} 目前提供的是臺灣銀行牌告匯率，無法直接反映各銀行卡片的清算日期與海外手續費，但可作為估算與比較基準。`,
+      answer: `${APP_INFO.shortName} 可用臺灣銀行牌告及你選的手續費估算新臺幣帳單。最終扣款依卡組織適用匯率及發卡行的計費方式決定。`,
     },
     {
       question: '為什麼刷卡匯率和銀行現金賣出價不一樣？',
@@ -1711,9 +1711,8 @@ export const CARD_RATE_GUIDE_PAGE = {
         '因為兩者是不同體系。刷卡走卡組織清算與銀行手續費，現金賣出價則是銀行對外販售現鈔的牌告價格。',
     },
   ],
-  ctaTitle: '先用牌告賣出價估算，再留意刷卡費用',
-  ctaDescription:
-    '回到首頁輸入金額，可先用台銀牌告價格抓基準，再把發卡銀行海外手續費納入最終預算判斷。',
+  ctaTitle: '試算海外刷卡費用',
+  ctaDescription: '回到首頁輸入金額，選擇「刷卡估算」並調整發卡行手續費。',
   relatedCurrencies: RELATED_CURRENCIES,
   relatedGuides: [GUIDE_LINK_SELL_RATE_VS_MID_RATE, GUIDE_LINK_CASH_VS_SPOT_RATE],
   jsonLd: [
