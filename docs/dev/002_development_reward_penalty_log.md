@@ -46,7 +46,7 @@
 - 日期：2026-12-01
 - ID：reward-ratewise-card-budget-public-contract
 - 原因：刷卡估算未進正式分支，OpenAPI 的 v3 捨入與 v2 相容欄位說明也偏離現行報價契約。
-- 解法：用臺灣銀行賣出牌告與可調費率試算新臺幣刷卡帳單，讓 OpenAPI 與 LLM 文件共用來源網址及 v3 契約定義。
+- 解法：用臺灣銀行賣出牌告與可調費率試算新臺幣刷卡帳單，收斂 API 文件與來源網址，並記錄共用匯率套件的發版變更。
 
 - 日期：2026-10-29
 - ID：reward-cicd-accessibility-workflow-repair
