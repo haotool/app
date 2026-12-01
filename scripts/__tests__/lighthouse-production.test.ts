@@ -8,6 +8,7 @@ import {
   compareDirection,
   DRIFT_ABSOLUTE_TOLERANCE,
   isHardThresholdBreached,
+  readLighthouseTbt,
 } from '../lighthouse-drift.mjs';
 
 const ROOT_DIR = resolve(fileURLToPath(import.meta.url), '..', '..', '..');
@@ -70,32 +71,87 @@ describe('lighthouse-production SSOT controls', () => {
     const driftSource = readFileSync(join(ROOT_DIR, 'scripts/lighthouse-drift.mjs'), 'utf8');
 
     expect(productionSource).toContain("from './lighthouse-drift.mjs'");
-    expect(productionSource).toContain('driftAbsoluteTolerance: DRIFT_ABSOLUTE_TOLERANCE.inpMs');
+    expect(productionSource).toContain('driftAbsoluteTolerance: DRIFT_ABSOLUTE_TOLERANCE.tbtMs');
     expect(productionSource).toContain('actual: current');
     expect(driftSource).toContain('absoluteChanged > absoluteTolerance');
-    expect(driftSource).toContain('inpMs: 30');
+    expect(driftSource).toContain('tbtMs: 30');
   });
 });
 
 describe('compareDirection behavioral drift checks', () => {
-  const inpTolerance = DRIFT_ABSOLUTE_TOLERANCE.inpMs;
+  const tbtTolerance = DRIFT_ABSOLUTE_TOLERANCE.tbtMs;
 
-  it('passes INP lab noise within 30ms absolute tolerance (34→60)', () => {
-    const result = compareDirection(60, 34, 'lowerBetter', inpTolerance);
+  it('passes TBT variability within 30ms absolute tolerance (34→60)', () => {
+    const result = compareDirection(60, 34, 'lowerBetter', tbtTolerance);
     expect(result.absoluteChanged).toBe(26);
     expect(result.exceed).toBe(false);
   });
 
-  it('fails INP drift when absolute change exceeds 30ms (34→66)', () => {
-    const result = compareDirection(66, 34, 'lowerBetter', inpTolerance);
+  it('fails TBT drift when absolute change exceeds 30ms (34→66)', () => {
+    const result = compareDirection(66, 34, 'lowerBetter', tbtTolerance);
     expect(result.absoluteChanged).toBe(32);
     expect(result.exceed).toBe(true);
   });
 
-  it('flags large INP drift and hard threshold breach (34→250)', () => {
-    const drift = compareDirection(250, 34, 'lowerBetter', inpTolerance);
+  it('uses the absolute drift limit when desktop TBT starts at zero', () => {
+    expect(
+      compareDirection(30, 0, 'lowerBetter', tbtTolerance, 5, { compareZeroBaseline: true }),
+    ).toEqual({
+      changed: null,
+      absoluteChanged: 30,
+      exceed: false,
+    });
+    expect(
+      compareDirection(31, 0, 'lowerBetter', tbtTolerance, 5, { compareZeroBaseline: true }),
+    ).toEqual({
+      changed: null,
+      absoluteChanged: 31,
+      exceed: true,
+    });
+  });
+
+  it('preserves the default rule for other metrics when their baselines are zero', () => {
+    expect(compareDirection(0.02, 0, 'lowerBetter', DRIFT_ABSOLUTE_TOLERANCE.cls).exceed).toBe(
+      false,
+    );
+  });
+
+  it('flags TBT drift and a desktop hard threshold breach (34→151)', () => {
+    const drift = compareDirection(151, 34, 'lowerBetter', tbtTolerance);
     expect(drift.exceed).toBe(true);
-    expect(isHardThresholdBreached(250, { direction: 'lowerBetter', threshold: 200 })).toBe(true);
+    expect(isHardThresholdBreached(151, { direction: 'lowerBetter', threshold: 150 })).toBe(true);
+  });
+});
+
+describe('Lighthouse 導覽量測的 TBT', () => {
+  it('takes real zero TBT even when the same report has other timing audits', () => {
+    expect(
+      readLighthouseTbt({
+        audits: {
+          'total-blocking-time': { numericValue: 0 },
+          'max-potential-fid': { numericValue: 50 },
+          'interaction-to-next-paint': { numericValue: 200 },
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it('rejects reports missing a valid TBT instead of substituting FID or INP', () => {
+    expect(
+      readLighthouseTbt({
+        audits: {
+          'max-potential-fid': { numericValue: 50 },
+          'experimental-interaction-to-next-paint': { numericValue: 200 },
+        },
+      }),
+    ).toBeNull();
+    expect(
+      readLighthouseTbt({
+        audits: {
+          'total-blocking-time': { numericValue: -1 },
+        },
+      }),
+    ).toBeNull();
   });
 });
 

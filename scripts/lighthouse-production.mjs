@@ -22,7 +22,12 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import { APP_CONFIG } from '../apps/ratewise/app.config.mjs';
-import { compareDirection, DRIFT_ABSOLUTE_TOLERANCE } from './lighthouse-drift.mjs';
+import {
+  compareDirection,
+  DRIFT_ABSOLUTE_TOLERANCE,
+  isHardThresholdBreached,
+  readLighthouseTbt,
+} from './lighthouse-drift.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(SCRIPT_DIR, '..');
@@ -49,13 +54,12 @@ const PATHS = Array.isArray(APP_CONFIG.lighthouseSmokePaths)
 const BASELINE_ASSERT = {
   performanceScore: 0.9,
   lcpMs: 2500,
-  inpMs: 200,
+  tbtMs: 150,
   cls: 0.1,
 };
 
 const METRIC_AUDIT_IDS = {
   lcp: 'largest-contentful-paint',
-  inp: ['interaction-to-next-paint', 'experimental-interaction-to-next-paint', 'max-potential-fid'],
   cls: 'cumulative-layout-shift',
 };
 
@@ -84,11 +88,12 @@ const THRESHOLD_CHECKS = [
     unit: 'ms',
   },
   {
-    title: 'INP',
-    path: 'inpMs',
+    title: 'TBT',
+    path: 'tbtMs',
     compareDirection: 'lowerBetter',
-    threshold: BASELINE_ASSERT.inpMs,
-    driftAbsoluteTolerance: DRIFT_ABSOLUTE_TOLERANCE.inpMs,
+    threshold: BASELINE_ASSERT.tbtMs,
+    driftAbsoluteTolerance: DRIFT_ABSOLUTE_TOLERANCE.tbtMs,
+    compareZeroBaseline: true,
     unit: 'ms',
   },
   {
@@ -172,14 +177,6 @@ function pickReportNumber(report, key) {
   if (key === 'lcpMs') {
     const value = report?.audits?.[METRIC_AUDIT_IDS.lcp]?.numericValue;
     return Number.isFinite(value) ? value : null;
-  }
-
-  if (key === 'inpMs') {
-    for (const auditId of METRIC_AUDIT_IDS.inp) {
-      const value = report?.audits?.[auditId]?.numericValue;
-      if (Number.isFinite(value)) return value;
-    }
-    return null;
   }
 
   if (key === 'cls') {
@@ -278,7 +275,6 @@ function main() {
   };
   const baseline = readBaseline();
   const hasUsableBaseline = isUsableBaseline(baseline);
-  const enforceHardThreshold = !!hasUsableBaseline;
 
   console.log('🚀 啟動 Production Lighthouse baseline 檢核');
   console.log(`🔗 Base URL: ${PRODUCTION_URL}`);
@@ -302,16 +298,21 @@ function main() {
     const collected = {
       performanceScore: [],
       lcpMs: [],
-      inpMs: [],
+      tbtMs: [],
       cls: [],
     };
 
     for (let index = 0; index < RUNS; index++) {
       const reportPath = join(REPORT_DIR, `${pathKey}-run-${index + 1}.report.json`);
       let lhr;
+      let tbtMs;
 
       try {
         lhr = runLighthouse(url, reportPath);
+        tbtMs = safeRound(readLighthouseTbt(lhr), 2);
+        if (tbtMs === null) {
+          throw new Error('Lighthouse 報告缺少有效的 Total Blocking Time');
+        }
       } catch (error) {
         summary.overall.passed = false;
         const message = error instanceof Error ? error.message : String(error);
@@ -327,7 +328,7 @@ function main() {
         run: index + 1,
         performanceScore: safeRound(pickReportNumber(lhr, 'performanceScore'), 2),
         lcpMs: safeRound(pickReportNumber(lhr, 'lcpMs'), 2),
-        inpMs: safeRound(pickReportNumber(lhr, 'inpMs'), 2),
+        tbtMs,
         cls: safeRound(pickReportNumber(lhr, 'cls'), 3),
         lighthouseScore: {
           performance: lhr?.categories?.[CATEGORY_KEYS.performance]?.score ?? null,
@@ -351,7 +352,7 @@ function main() {
       median: {
         performanceScore: median(collected.performanceScore),
         lcpMs: median(collected.lcpMs),
-        inpMs: median(collected.inpMs),
+        tbtMs: median(collected.tbtMs),
         cls: median(collected.cls),
       },
       runs: stats.runs,
@@ -364,25 +365,17 @@ function main() {
 
     for (const check of THRESHOLD_CHECKS) {
       const value = pathSummary.median[check.path];
-      if (value === null) {
+      if (!hasUsableBaseline && check.path !== 'tbtMs') {
         continue;
       }
-      if (!enforceHardThreshold) {
-        continue;
-      }
-      if (check.compareDirection === 'higherBetter' && value < check.threshold) {
+      if (
+        isHardThresholdBreached(value, {
+          direction: check.compareDirection,
+          threshold: check.threshold,
+        })
+      ) {
         summary.overall.passed = false;
-        summary.overall.checks[`${normalizedPath}-${check.path}`] = {
-          type: 'hard_fail',
-          expected: check.threshold,
-          actual: value,
-          unit: check.unit,
-        };
-      }
-
-      if (check.compareDirection === 'lowerBetter' && value > check.threshold) {
-        summary.overall.passed = false;
-        summary.overall.checks[`${normalizedPath}-${check.path}`] = {
+        summary.overall.checks[`${pathKey}-${check.path}`] = {
           type: 'hard_fail',
           expected: check.threshold,
           actual: value,
@@ -412,13 +405,13 @@ function main() {
           check.compareDirection,
           check.driftAbsoluteTolerance,
           DRIFT_PERCENT,
+          { compareZeroBaseline: check.compareZeroBaseline },
         );
         summary.overall.drift[`${pathKey}:${check.path}`] = drift;
         if (drift.exceed) {
           summary.overall.passed = false;
-          errors.push(
-            `${check.title} 退化超過 ${DRIFT_PERCENT}%：${pathKey} ${previous} -> ${current} (${drift.changed}%)`,
-          );
+          const driftDisplay = drift.changed === null ? '' : ` (${drift.changed}%)`;
+          errors.push(`${check.title} 退化：${pathKey} ${previous} -> ${current}${driftDisplay}`);
           summary.overall.checks[`${pathKey}-${check.path}`] = {
             ...summary.overall.checks[`${pathKey}-${check.path}`],
             type: summary.overall.checks[`${pathKey}-${check.path}`] ? 'hard_fail' : 'regression',
@@ -446,34 +439,19 @@ function main() {
     paths: summary.paths,
   };
 
-  if (!baseline) {
-    console.log('📌 Baseline 不存在，將以本次結果初始化。');
-    writeFileSync(
-      BASELINE_PATH,
-      JSON.stringify(
-        {
-          version: 1,
-          updatedAt: timestamp,
-          generatedBy: 'scripts/lighthouse-production.mjs',
-          status: 'active',
-          runs: RUNS,
-          targetUrl: PRODUCTION_URL,
-          driftTolerancePercent: DRIFT_PERCENT,
-          paths: summary.paths,
-        },
-        null,
-        2,
-      ),
-    );
-  } else {
+  if (summary.overall.passed) {
+    if (!baseline) {
+      console.log('📌 Baseline 不存在，將以本次結果初始化。');
+    }
     writeFileSync(
       BASELINE_PATH,
       JSON.stringify(
         {
           ...baseline,
+          version: 2,
           updatedAt: timestamp,
           generatedBy: 'scripts/lighthouse-production.mjs',
-          status: summary.overall.passed ? 'active' : 'degraded',
+          status: 'active',
           runs: RUNS,
           targetUrl: PRODUCTION_URL,
           driftTolerancePercent: DRIFT_PERCENT,
@@ -494,8 +472,9 @@ function main() {
       const relation = `expected ${check.expected}${check.unit} / actual ${check.actual}${check.unit}`;
       console.log(`❌ ${name}: ${relation}`);
     } else if (check.type === 'regression') {
+      const driftDisplay = check.drift === null ? '' : ` +${check.drift}%`;
       console.log(
-        `⚠️ ${name}: baseline drift +${check.drift}% (${check.baseline} -> ${check.actual}, abs ${check.absoluteDrift})`,
+        `⚠️ ${name}: baseline drift${driftDisplay} (${check.baseline} -> ${check.actual}, abs ${check.absoluteDrift})`,
       );
     } else if (check.type === 'runtime_error') {
       console.log(`❌ ${name}: ${check.message}`);

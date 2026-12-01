@@ -103,10 +103,11 @@ jobs:
                 const baselineValue = check.baseline ?? 'N/A';
                 const actualValue = check.actual ?? 'N/A';
                 const unit = check.unit ?? '';
+                const driftDisplay = check.drift == null ? '' : `，drift +${check.drift}%`;
                 const absDrift = check.absoluteDrift ?? 'N/A';
                 const absTol = check.absoluteTolerance ?? 'N/A';
                 lines.push(
-                  `- ⚠️ ${name}: baseline ${baselineValue} -> ${actualValue}，drift +${check.drift}% (absolute +${absDrift}${unit} / tol ${absTol}${unit})`,
+                  `- ⚠️ ${name}: baseline ${baselineValue} -> ${actualValue}${driftDisplay} (absolute +${absDrift}${unit} / tol ${absTol}${unit})`,
                 );
               }
             }
@@ -161,7 +162,6 @@ jobs:
                   readFileSync("lighthouse-reports/production/summary.json", "utf8"),
                 );
                 const checks = summary.checks || {};
-                const drift = summary.drift || {};
                 const baselineEntries = Object.entries(checks).filter(([, check]) => check?.type === "regression");
                 const hardFailEntries = Object.entries(checks).filter(([, check]) => check?.type === "hard_fail");
                 const details = [
@@ -189,13 +189,13 @@ jobs:
                     continue;
                   }
                   if (check?.type === "regression") {
-                    const driftValue = check.drift ?? drift[name];
+                    const driftDisplay = check.drift == null ? "" : `, +${check.drift}%`;
                     const baselineValue = check.baseline ?? "N/A";
                     const unit = check.unit ?? "";
                     const absDrift = check.absoluteDrift ?? "N/A";
                     const absTol = check.absoluteTolerance ?? "N/A";
                     lines.push(
-                      `- ⚠️ ${name}: baseline ${baselineValue} -> ${check.actual} (${driftValue}%, absolute +${absDrift}${unit} / tol ${absTol}${unit})`,
+                      `- ⚠️ ${name}: baseline ${baselineValue} -> ${check.actual}${driftDisplay} (absolute +${absDrift}${unit} / tol ${absTol}${unit})`,
                     );
                   }
                 }

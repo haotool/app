@@ -2,9 +2,11 @@
 export const DRIFT_ABSOLUTE_TOLERANCE: {
   performanceScore: number;
   lcpMs: number;
-  inpMs: number;
+  tbtMs: number;
   cls: number;
 };
+
+export function readLighthouseTbt(report: unknown): number | null;
 
 export type DriftDirection = 'higherBetter' | 'lowerBetter';
 
@@ -20,6 +22,7 @@ export function compareDirection(
   direction: DriftDirection,
   absoluteTolerance?: number,
   driftPercent?: number,
+  options?: { compareZeroBaseline?: boolean },
 ): DriftComparison;
 
 export function isHardThresholdBreached(

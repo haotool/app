@@ -202,6 +202,9 @@ Production Lighthouse 排程量測通過後，以 `chore/lighthouse-production-b
 提出 baseline 更新 PR；需審查量測結果、確認必要 checks 並合併後才會更新 main。
 工作流程優先使用 `RELEASE_PAT`，否則使用 `GITHUB_TOKEN`；後者建立的 PR 可能需要
 人工核准或重新觸發原生 CI。量測失敗時不提出 baseline 更新 PR。
+Desktop 導覽量測使用 Total Blocking Time（TBT）且上限為 150 ms。
+舊基準首次遷移時，以硬門檻驗收 TBT，保留其他指標的基準比較。
+真實使用者的 INP 由現場 Core Web Vitals 資料判讀。
 
 正式站由 GitHub Actions `Deploy Cloudflare Pages` 在 main push 時自動部署至 Cloudflare Pages
 `haotool-static`，並經 `security-headers` Worker 的 `STATIC_ORIGIN` 對外提供。合併一般 PR 後若會再合併
