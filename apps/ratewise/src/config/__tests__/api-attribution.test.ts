@@ -38,11 +38,6 @@ describe('RateWise API attribution SSOT', () => {
       projectRoot: ROOT,
       distRoot: resolve(ROOT, 'dist'),
       requiredPaths: [homePath, ...currencyPaths],
-      sourcePaths: [
-        resolve(ROOT, 'src/components/CurrencyLandingPage.tsx'),
-        resolve(ROOT, 'src/components/HomepageSEOSection.tsx'),
-        resolve(ROOT, 'src/components/ExchangeRateApiAttribution.tsx'),
-      ],
     });
 
     const provider = FX_ATTRIBUTION_METADATA.exchangeRateApi;
@@ -140,10 +135,6 @@ describe('RateWise API attribution SSOT', () => {
       projectRoot: ROOT,
       distRoot: resolve(PUBLIC, '../dist'),
       requiredPaths: [openDataHtmlPath],
-      sourcePaths: [
-        resolve(ROOT, 'src/pages/OpenData.tsx'),
-        resolve(ROOT, 'src/config/seo-metadata/core.ts'),
-      ],
     });
     const html = readFileSync(openDataHtmlPath, 'utf8');
     const apiTerms = /<section id="api-terms"[\s\S]*?<\/section>/.exec(html)?.[0];
@@ -180,7 +171,6 @@ describe('RateWise API attribution SSOT', () => {
       projectRoot: ROOT,
       distRoot: resolve(ROOT, 'dist'),
       requiredPaths: [openDataHtmlPath],
-      sourcePaths: [resolve(ROOT, 'src/pages/OpenData.tsx')],
     });
     expect(API_ATTRIBUTION.terms.join('\n')).not.toMatch(noRateCopyright);
     const apiTerms = /<section id="api-terms"[\s\S]*?<\/section>/.exec(

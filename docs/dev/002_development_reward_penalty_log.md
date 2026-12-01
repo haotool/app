@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+438
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+439
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-02
+- ID：reward-ratewise-prerender-dist-readiness
+- 原因：平行測試見到初始首頁便開始讀取預渲染結果，未等到其他路由與 loader manifest 寫完。
+- 解法：讓各測試共用建置完成與新鮮度的判準，並拒絕失敗建置留下的半成品。
 
 - 日期：2026-12-02
 - ID：reward-ratewise-lighthouse-navigation-tbt
