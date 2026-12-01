@@ -499,9 +499,7 @@ const pairInfoSchema = {
     liveRateUrl: {
       type: 'string',
       format: 'uri',
-      description: FX_V3_PUBLIC
-        ? 'v2 相容欄位，指向 legacy latest.json；v3 用戶端請讀取 v3CurrentUrl。'
-        : '即時匯率 JSON 來源（CDN）',
+      description: '臺灣銀行牌告 latest.json，提供 v2 buy/sell 相容欄位。',
       example: `${RAW_DATA_BASE}/public/rates/latest.json`,
     },
     rateFieldPath: {
@@ -664,7 +662,7 @@ const openApiSpec = {
             '買入（buy）= 銀行收你外幣的價格 = 你拿外幣換台幣看此價。',
           ]),
       '',
-      FX_V3_PUBLIC ? '**v2 相容匯率模式對應：**' : '**App 匯率模式對應：**',
+      '**v2 相容匯率模式對應：**',
       '- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。',
       '- `sell`：來源與目標皆用 `{rateType}.sell`。',
       '- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。',

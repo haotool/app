@@ -2321,7 +2321,7 @@
           "liveRateUrl": {
             "type": "string",
             "format": "uri",
-            "description": "v2 相容欄位，指向 legacy latest.json；v3 用戶端請讀取 v3CurrentUrl。",
+            "description": "臺灣銀行牌告 latest.json，提供 v2 buy/sell 相容欄位。",
             "example": "https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json"
           },
           "rateFieldPath": {
