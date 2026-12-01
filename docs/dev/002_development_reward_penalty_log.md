@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+436
+> 本次分數變化：+0（reward 0、penalty 0、neutral 1）｜累計總分：+436
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-01
+- ID：neutral-moneybox-feed-export-declaration
+- 原因：MoneyBox 端點匯出新增後，根腳本測試的 JavaScript 模組宣告缺少同名欄位。
+- 解法：同步端點型別宣告並重跑根腳本型別檢查。
 
 - 日期：2026-12-01
 - ID：reward-ratewise-release-contract-regressions
