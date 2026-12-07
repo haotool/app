@@ -124,6 +124,162 @@ describe('security-headers worker', () => {
     }
   });
 
+  describe('匯率 API v3 canonical 交付', () => {
+    const sha256Hex = async (text: string) =>
+      Array.from(
+        new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))),
+        (byte) => byte.toString(16).padStart(2, '0'),
+      ).join('');
+    const v3Url = (path: string, host = 'app.haotool.org') =>
+      `https://${host}/ratewise/api/v3/${path}`;
+    const RAW_BASE = 'https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/';
+    const pointerBody = (releaseId: string) =>
+      JSON.stringify({
+        schemaVersion: '3.0',
+        releaseId,
+        manifest: { path: `releases/${releaseId}.json`, sha256: releaseId },
+      });
+    const RELEASE_ID = 'b'.repeat(64);
+
+    it('current.json 驗證結構後代理，回短 TTL、強 ETag 與 CORS', async () => {
+      const body = pointerBody(RELEASE_ID);
+      const upstream = vi.fn().mockResolvedValue(new Response(body, { status: 200 }));
+      globalThis.fetch = upstream;
+
+      const response = await worker.fetch(new Request(v3Url('current.json')));
+
+      expect(upstream).toHaveBeenCalledWith(
+        `${RAW_BASE}current.json`,
+        expect.objectContaining({ redirect: 'manual', cf: { cacheTtl: -1 } }),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(body);
+      expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8');
+      expect(response.headers.get('cache-control')).toBe('public, max-age=30, s-maxage=60');
+      expect(response.headers.get('etag')).toBe(`"${await sha256Hex(body)}"`);
+      expect(response.headers.get('access-control-allow-origin')).toBe('*');
+      expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    });
+
+    it('結構不完整或 manifest 不一致的 pointer 回 502 no-store', async () => {
+      for (const body of [
+        '{"schemaVersion":"3.0"}',
+        JSON.stringify({ ...JSON.parse(pointerBody(RELEASE_ID)), releaseId: 'c'.repeat(64) }),
+        'not json',
+      ]) {
+        globalThis.fetch = vi.fn().mockResolvedValue(new Response(body));
+        const response = await worker.fetch(new Request(v3Url('current.json')));
+        expect(response.status, body).toBe(502);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+      }
+    });
+
+    it('內容定址物件 sha256 相符時回 immutable；不符時回 502 且不快取', async () => {
+      const body = '{"providerId":"bot"}';
+      const sha = await sha256Hex(body);
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response(body));
+
+      const ok = await worker.fetch(new Request(v3Url(`objects/${sha}.json`)));
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response('{"tampered":true}'));
+      const tampered = await worker.fetch(new Request(v3Url(`releases/${sha}.json`)));
+      expect(tampered.status).toBe(502);
+      expect(tampered.headers.get('cache-control')).toBe('no-store');
+    });
+
+    it('If-None-Match 採弱比較並支援清單與 *；HEAD 無 body', async () => {
+      const body = pointerBody(RELEASE_ID);
+      const etag = `"${await sha256Hex(body)}"`;
+      for (const header of [etag, `W/${etag}`, `"x", ${etag}`, '*']) {
+        globalThis.fetch = vi.fn().mockResolvedValue(new Response(body));
+        const response = await worker.fetch(
+          new Request(v3Url('current.json'), { headers: { 'If-None-Match': header } }),
+        );
+        expect(response.status, header).toBe(304);
+        expect(response.headers.get('etag')).toBe(etag);
+      }
+
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response(body));
+      const head = await worker.fetch(new Request(v3Url('current.json'), { method: 'HEAD' }));
+      expect(head.status).toBe(200);
+      expect(await head.text()).toBe('');
+    });
+
+    it('API 前綴內未列名路徑回 404，不代理；contract schema 與非 canonical host 交給 Pages', async () => {
+      const upstream = vi.fn().mockResolvedValue(new Response('{}'));
+      globalThis.fetch = upstream;
+
+      for (const path of ['..%2Flatest.json', 'objects/abc.json', 'history-index.json']) {
+        const response = await worker.fetch(new Request(v3Url(path)));
+        expect(response.status, path).toBe(404);
+      }
+      await worker.fetch(new Request(v3Url('contract.schema.json')));
+      await worker.fetch(new Request(v3Url('current.json', 'haotool.org')));
+
+      expect(upstream.mock.calls.every(([url]) => !String(url).startsWith(RAW_BASE))).toBe(true);
+    });
+
+    it('上游 404 回 404 不快取；3xx/格式錯誤 502；5xx/逾時 503；寫入方法 405', async () => {
+      const objectUrl = v3Url(`objects/${'a'.repeat(64)}.json`);
+      const cases: [() => Promise<Response>, number][] = [
+        [() => Promise.resolve(new Response('Not Found', { status: 404 })), 404],
+        [() => Promise.resolve(new Response(null, { status: 301 })), 502],
+        [() => Promise.resolve(new Response('', { status: 500 })), 503],
+        [() => Promise.reject(new DOMException('timeout', 'TimeoutError')), 503],
+        [
+          () =>
+            Promise.resolve(
+              new Response(
+                new ReadableStream({
+                  pull: (controller) =>
+                    controller.error(new DOMException('timeout', 'TimeoutError')),
+                }),
+              ),
+            ),
+          503,
+        ],
+      ];
+      for (const [impl, status] of cases) {
+        globalThis.fetch = vi.fn().mockImplementation(impl);
+        const response = await worker.fetch(new Request(objectUrl));
+        expect(response.status).toBe(status);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        if (status === 503) expect(response.headers.get('retry-after')).toBe('60');
+      }
+
+      const post = await worker.fetch(new Request(v3Url('current.json'), { method: 'POST' }));
+      expect(post.status).toBe(405);
+    });
+
+    it('邊緣快取僅存驗證通過的回應，命中時不再請求上游', async () => {
+      const store = new Map<string, Response>();
+      vi.stubGlobal('caches', {
+        default: {
+          match: (req: Request) => Promise.resolve(store.get(req.url)?.clone()),
+          put: (req: Request, res: Response) => {
+            store.set(req.url, res);
+            return Promise.resolve();
+          },
+        },
+      });
+      const body = pointerBody(RELEASE_ID);
+      const upstream = vi.fn().mockResolvedValue(new Response(body));
+      globalThis.fetch = upstream;
+
+      await worker.fetch(new Request(v3Url('current.json?bust=1')));
+      const cached = await worker.fetch(new Request(v3Url('current.json')));
+
+      expect(upstream).toHaveBeenCalledOnce();
+      expect(await cached.text()).toBe(body);
+
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response('{"tampered":true}'));
+      await worker.fetch(new Request(v3Url(`objects/${'d'.repeat(64)}.json`)));
+      expect([...store.keys()]).toEqual([v3Url('current.json')]);
+    });
+  });
+
   it('CSP report 端點只接受 POST 且限制媒體型別', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const getResponse = await worker.fetch(
