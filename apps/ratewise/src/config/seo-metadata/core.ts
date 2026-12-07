@@ -590,12 +590,15 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
       url: buildCanonicalUrl('/open-data/'),
     },
     distribution: [
-      {
-        '@type': 'DataDownload',
-        name: '匯率 API v3 發版指標（current pointer）',
-        contentUrl: RATES_API.v3Current,
-        encodingFormat: 'application/json',
-      },
+      // v3 宣告由 FX_V3_PUBLIC 統一控制；不用三元式，避免 markdown 鏡像守門誤判非字串分支。
+      ...[
+        {
+          '@type': 'DataDownload',
+          name: '匯率 API v3 發版指標（current pointer）',
+          contentUrl: RATES_API.v3Current,
+          encodingFormat: 'application/json',
+        },
+      ].filter(() => FX_V3_PUBLIC),
       {
         '@type': 'DataDownload',
         name: '最新匯率 JSON',
