@@ -1,5 +1,13 @@
 # @app/ratewise
 
+## 2.31.5
+
+### Patch Changes
+
+- df84f3a: 恢復明洞換匯所（MoneyBox）匯率更新：改接官方新網站的臨櫃牌價並更新來源連結；分店改用官方代碼，已儲存的「明洞」選擇會自動沿用。
+- Updated dependencies [df84f3a]
+  - @app/shared@0.1.3
+
 ## 2.31.4
 
 ### Patch Changes
