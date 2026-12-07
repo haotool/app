@@ -28,8 +28,9 @@
   },
   "dependencies": {
     "@app/shared": "workspace:^",
-    "@tsparticles/confetti": "^3.9.1",
-    "@tsparticles/fireworks": "^3.9.1",
+    "@tsparticles/confetti": "^4.6.0",
+    "@tsparticles/fireworks": "^4.6.0",
+    "@tsparticles/plugin-interactivity": "^4.6.0",
     "lucide-react": "^0.563.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

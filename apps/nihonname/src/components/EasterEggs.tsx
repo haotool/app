@@ -110,6 +110,18 @@ const SakuraStorm = () => {
   );
 };
 
+// tsParticles v4 共用全域 engine：首次載入後即關閉 plugin 註冊，煙火與彩紙須在任一動畫啟動前一起註冊。
+const importParticleBundles = async () => {
+  const [{ fireworks }, { confetti }] = await Promise.all([
+    import('@tsparticles/fireworks'),
+    import('@tsparticles/confetti'),
+  ]);
+  await Promise.all([fireworks.init(), confetti.init()]);
+  return { fireworks, confetti };
+};
+let particleBundles: ReturnType<typeof importParticleBundles> | null = null;
+const loadParticleBundles = () => (particleBundles ??= importParticleBundles());
+
 /**
  * 花火大會 - 使用 tsParticles Fireworks 全屏煙火 + 簡易音效
  * 持續 12 秒，使用主題紅/琥珀/玫瑰色彩
@@ -151,7 +163,7 @@ const Fireworks = () => {
     void (async () => {
       if (!isMounted) return;
       try {
-        const { fireworks } = await import('@tsparticles/fireworks');
+        const { fireworks } = await loadParticleBundles();
         if (!isMounted) return; // 檢查組件是否已卸載
 
         // [context7:/tsparticles/tsparticles:fireworks] 使用官方推薦模式
@@ -213,7 +225,7 @@ const Fireworks = () => {
     void (async () => {
       if (!isMounted) return;
       try {
-        const { confetti } = await import('@tsparticles/confetti');
+        const { confetti } = await loadParticleBundles();
         if (!isMounted) return;
 
         const burst = async (palette: string[]) => {

@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const particleMocks = vi.hoisted(() => ({
-  confetti: vi.fn(),
-  fireworks: vi.fn(),
+  confetti: Object.assign(vi.fn(), { init: vi.fn(() => Promise.resolve()) }),
+  fireworks: Object.assign(vi.fn(), { init: vi.fn(() => Promise.resolve()) }),
 }));
 
 vi.mock('@tsparticles/fireworks', () => ({
@@ -59,6 +59,15 @@ describe('EasterEggs', () => {
     it('should render fireworks container when activeEgg is "fireworks"', () => {
       const { container } = render(<EasterEggs activeEgg="fireworks" />);
       expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
+    });
+
+    it('registers fireworks and confetti plugins before either animation starts', async () => {
+      render(<EasterEggs activeEgg="fireworks" />);
+      await vi.waitFor(() => expect(particleMocks.fireworks).toHaveBeenCalled());
+      // tsParticles v4 首次載入後即拒絕註冊；兩邊 init 都必須早於任何動畫啟動。
+      const firstStart = particleMocks.fireworks.mock.invocationCallOrder[0]!;
+      expect(particleMocks.fireworks.init.mock.invocationCallOrder[0]).toBeLessThan(firstStart);
+      expect(particleMocks.confetti.init.mock.invocationCallOrder[0]).toBeLessThan(firstStart);
     });
 
     it('should render zen when activeEgg is "zen"', () => {
