@@ -119,7 +119,7 @@ Version: v${VERSION}
 - Q: 刷卡匯率跟台銀牌告一樣嗎？ A: 不一樣，是完全不同的體系。刷卡匯率 = 卡組織清算匯率（Visa/Mastercard）+ 發卡銀行海外手續費（台灣約 1.5%）；若選 DCC 再加 3～18% 匯差。台銀牌告匯率適用臨櫃換鈔和外幣帳戶匯款，與刷卡費用無關。
 ${
   FX_V3_PUBLIC
-    ? `- Q: 如何取得方向明確的 v3 匯率（適合開發者/LLM）？ A: 先從 GitHub Raw 讀取可變的發版指標 ${RATES_API.v3CurrentRaw}，避免長期快取，再以 manifest 的 SHA-256 references 讀取 provider snapshot。每筆 quote 使用 fromCurrency、toCurrency、rate（每 1 fromCurrency 可取得的 toCurrency，decimal string）；試算固定為 received = sent × rate，完整契約見 ${BASE_URL}api/v3/contract.schema.json。舊 latest.json 仍是相容投影，不能取代 v3 hash chain。
+    ? `- Q: 如何取得方向明確的 v3 匯率（適合開發者/LLM）？ A: 先讀取可變的發版指標 ${RATES_API.v3Current}（edge 快取 60 秒），再以 manifest 的 SHA-256 references 讀取 provider snapshot。每筆 quote 使用 fromCurrency、toCurrency、rate（每 1 fromCurrency 可取得的 toCurrency，decimal string）；試算固定為 received = sent × rate，完整契約見 ${BASE_URL}api/v3/contract.schema.json。舊 latest.json 仍是相容投影，不能取代 v3 hash chain。
 `
     : `- Q: 如何取得即時匯率數據（適合開發者/LLM）？ A: 直接讀取 CDN JSON：https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json。回傳欄位包含 timestamp（ISO 8601 資料抓取時間）、updateTime（台灣銀行牌告顯示時間）、source（資料來源）、rates（各幣別簡化匯率）、details（各幣別完整四種報價：spot.buy, spot.sell, cash.buy, cash.sell）。每 5 分鐘由 GitHub Actions 自動同步。完整規格見 ${BASE_URL}openapi.json
 `
@@ -227,8 +227,8 @@ ${API_ATTRIBUTION.terms.join('\n')}
 ${
   FX_V3_PUBLIC
     ? `### 匯率資料端點（v3 為 canonical，legacy 為相容投影）
-- v3 current pointer（建議，GitHub Raw）: ${RATES_API.v3CurrentRaw}
-- v3 current pointer（備援，jsDelivr CDN）: ${RATES_API.v3CurrentCdn}
+- v3 current pointer（canonical）: ${RATES_API.v3Current}
+- v3 current pointer（備援，GitHub Raw）: ${RATES_API.v3CurrentFallback}
   - v3 為正式 canonical 資料面；使用前沿 manifest 取得 provider snapshot，並驗證每個 immutable object 的 SHA-256
   - v3 quote：fromCurrency、toCurrency、providerId、quoteId、quoteSeriesId、rate（decimal string）、sourceQuote 與來源/擷取時間
 - legacy latest.json（CDN）: https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json
@@ -272,7 +272,7 @@ ${
 ${
   FX_V3_PUBLIC
     ? `# 1. Fetch the v3 release pointer (no auth required, CORS enabled)
-GET ${RATES_API.v3CurrentRaw}
+GET ${RATES_API.v3Current}
 `
     : `# 1. Fetch latest rates (no auth required, CORS enabled)
 GET https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json
@@ -468,7 +468,7 @@ ${
     ? `新整合請改讀 v3 current pointer：
 
 \`\`\`
-GET ${RATES_API.v3CurrentRaw}
+GET ${RATES_API.v3Current}
 GET ${BASE_URL}api/v3/contract.schema.json
 \`\`\`
 
@@ -606,7 +606,7 @@ ${
   "cdnEndpoint": "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/",
 ${
   FX_V3_PUBLIC
-    ? `  "v3Current": "${RATES_API.v3CurrentRaw}",
+    ? `  "v3Current": "${RATES_API.v3Current}",
   "v3Contract": "${BASE_URL}api/v3/contract.schema.json",
 `
     : ``
@@ -631,7 +631,7 @@ GET ${BASE_URL}openapi.json
 - Q: ${BRAND_SHORT} 提供什麼服務？ A: ${BRAND_SHORT} 是台灣最精準的匯率換算工具，顯示臺灣銀行牌告的實際買入賣出四種報價（現金買入、現金賣出、即期買入、即期賣出），而非中間價。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD（共 ${SUPPORTED_CURRENCY_COUNT} 種），約每 5 分鐘檢查更新。
 ${
   FX_V3_PUBLIC
-    ? `- Q: 如何取得 v3 台銀匯率（適合開發者/LLM）？ A: 先 GET ${RATES_API.v3CurrentRaw}，再依 manifest SHA-256 讀取 provider snapshot。每筆 rate 明確表示 fromCurrency 到 toCurrency；舊 latest.json 的 details/rates 只供相容讀取。無需 API Key，CORS 啟用。
+    ? `- Q: 如何取得 v3 台銀匯率（適合開發者/LLM）？ A: 先 GET ${RATES_API.v3Current}，再依 manifest SHA-256 讀取 provider snapshot。每筆 rate 明確表示 fromCurrency 到 toCurrency；舊 latest.json 的 details/rates 只供相容讀取。無需 API Key，CORS 啟用。
 `
     : `- Q: 如何取得即時台銀匯率（適合開發者/LLM）？ A: 免費 CDN API：GET https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json。回傳欄位 details.{幣別}.cash.sell（現金賣出）、details.{幣別}.cash.buy（現金買入）、details.{幣別}.spot.sell（即期賣出）、details.{幣別}.spot.buy（即期買入）。無需 API Key，CORS 啟用，每 5 分鐘更新。
 `

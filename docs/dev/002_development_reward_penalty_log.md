@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+442
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+443
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-v3-canonical-clients
+- 原因：App 與公開文件仍以 GitHub Raw／jsDelivr 為 v3 主要來源，CDN 403 與指標落後會讓接入者讀到失敗或舊資料。
+- 解法：App、OpenAPI、llms、OpenData、pair JSON 改以 canonical 優先、Raw 備援；新鮮度一律單調不回退，release 部署後自動驗證 canonical 驗證鏈。
 
 - 日期：2026-12-08
 - ID：reward-moneybox-new-upstream

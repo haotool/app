@@ -1,20 +1,19 @@
 import { validateCurrentRelease, validateReleaseManifest } from './validators.js';
-import { validateQuoteSnapshot, validateProviderSnapshot } from './index';
+import { validateQuoteSnapshot, validateProviderSnapshot } from './index.ts';
+import { FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from './publisher-metadata.mjs';
 import type { ObjectReference, CurrentRelease, ReleaseManifest, ProviderSnapshot } from './types';
 
-export const FX_BASE_URLS = [
-  'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/',
-  'https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/',
-] as const;
+/** canonical 優先、raw 備援；SSOT 見 publisher-metadata.mjs。 */
+export const FX_BASE_URLS = [FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL] as const;
 export const ACTIVE_RELEASE_KEY = 'ratewise.fx.v3.active';
 export type FxReleaseErrorKind = 'unpublished' | 'transport' | 'integrity';
+// 不用 TS 參數屬性，維持可被 Node 型別剝除直接執行（scripts/verify-fx-v3-canonical.mjs）。
 export class FxReleaseError extends Error {
-  constructor(
-    public readonly kind: FxReleaseErrorKind,
-    message: string,
-  ) {
+  readonly kind: FxReleaseErrorKind;
+  constructor(kind: FxReleaseErrorKind, message: string) {
     super(message);
     this.name = 'FxReleaseError';
+    this.kind = kind;
   }
 }
 export async function hashBytes(text: string): Promise<string> {
@@ -43,7 +42,7 @@ export async function fetchVerifiedText(
       JSON.parse(text);
       return text;
     } catch {
-      /* 一次 CDN、一次同路徑 raw；不推進未驗證快照。 */
+      /* 一次 canonical、一次同路徑 raw；不推進未驗證快照。 */
     }
   }
   throw new Error(`Unavailable verified object: ${ref.path}`);

@@ -1042,7 +1042,7 @@ describe('ratewise build scripts', () => {
     // v3 公開前 openapi 維持 2.1.0；FX_V3_PUBLIC 翻轉時才升為 3.0.0。
     expect(openApiGenerator).toContain("const API_VERSION = FX_V3_PUBLIC ? '3.0.0' : '2.1.0'");
     expect(openApiGenerator).toContain("schemaVersion: '3.0'");
-    expect(openApiGenerator).toContain("'/public/rates/v3/current.json'");
+    expect(openApiGenerator).toContain("'/ratewise/api/v3/current.json'");
     expect(openApiGenerator).toContain('ExchangeShopRateV2');
     expect(openApiGenerator).toContain("timestamp: {\n      type: 'string'");
     expect(openApiGenerator).not.toContain("description: 'Unix 時間戳（毫秒）'");

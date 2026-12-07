@@ -449,7 +449,8 @@ registerRoute(new NavigationRoute(handleNavigationRequest));
 if (FX_V3_PUBLIC) {
   // v3 完整性由 release client 驗 hash 後管理；SW 不把未驗證回應放入 legacy cache。
   registerRoute(
-    ({ url }: { url: URL }) => url.pathname.includes('/public/rates/v3/'),
+    ({ url }: { url: URL }) =>
+      url.pathname.includes('/public/rates/v3/') || url.pathname.startsWith('/ratewise/api/v3/'),
     new NetworkOnly(),
   );
 

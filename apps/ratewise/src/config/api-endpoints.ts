@@ -6,6 +6,10 @@
  */
 
 import { APP_INFO } from './app-info.ts';
+import {
+  FX_V3_CANONICAL_BASE_URL,
+  FX_V3_RAW_BASE_URL,
+} from '../../../shared/fx/publisher-metadata.mjs';
 
 // 資料倉庫常數（從 APP_INFO 解析）
 const GITHUB_REPO_PATH = APP_INFO.github.replace('https://github.com/', ''); // 'haotool/app'
@@ -23,7 +27,6 @@ export { FX_V3_PUBLIC, isFxV3Public } from '../../../shared/fx/public.ts';
 /** 匯率 JSON 相對路徑 */
 const RATES_LATEST_PATH = '/public/rates/latest.json';
 const RATES_HISTORY_PATH = (date: string) => `/public/rates/history/${date}.json`;
-const FX_V3_CURRENT_PATH = '/public/rates/v3/current.json';
 const FX_V3_CONTRACT_URL = 'https://app.haotool.org/ratewise/api/v3/contract.schema.json';
 export const FX_V3_AVAILABILITY_NOTE =
   'v3 current 是目前啟用的 canonical API；legacy latest/history 僅供相容讀取，已棄用。';
@@ -64,9 +67,10 @@ export const RATES_API = {
 
   moneyboxHistoryRawExample: `${RAW_DATA_BASE}${MONEYBOX_HISTORY_PATH(EXAMPLE_DATE)}`,
 
-  /** v3 current pointer；使用前須依 manifest 驗證 SHA-256 objects。 */
-  v3CurrentCdn: `${CDN_DATA_BASE}${FX_V3_CURRENT_PATH}`,
-  v3CurrentRaw: `${RAW_DATA_BASE}${FX_V3_CURRENT_PATH}`,
+  /** v3 current pointer（canonical）；使用前須依 manifest 驗證 SHA-256 objects。 */
+  v3Current: `${FX_V3_CANONICAL_BASE_URL}current.json`,
+  /** v3 current pointer 備援（GitHub Raw，同一 data 分支路徑）。 */
+  v3CurrentFallback: `${FX_V3_RAW_BASE_URL}current.json`,
   v3Contract: FX_V3_CONTRACT_URL,
   v3AvailabilityNote: FX_V3_AVAILABILITY_NOTE,
 

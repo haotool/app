@@ -21,32 +21,10 @@ import { fileURLToPath } from 'node:url';
 import { SITE_CONFIG } from '../seo-paths.config.mjs';
 import { ALL_AI_CRAWLERS } from './lib/ai-crawlers.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
-import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
+import { CDN_DATA_BASE, FX_V3_PUBLIC, RATES_API } from '../src/config/api-endpoints.ts';
 import { resolveFxV3Ternaries } from './lib/fx-v3-ternary.mjs';
 import { API_ATTRIBUTION } from '../src/config/seo-metadata/api-attribution.ts';
 import { FX_ATTRIBUTION_METADATA } from '../../shared/fx/provider-metadata.mjs';
-
-/**
- * RATES_API 端點重建（與 src/config/api-endpoints.ts 同構）。
- * Node 22 strip-types 不追蹤深層 .ts import，故在此以 APP_INFO 為 SSOT 原地組合；
- * 若 api-endpoints.ts 端點規則變更，請同步更新此處並由 markdown-mirror.test.ts 驗證。
- */
-const GITHUB_REPO_PATH = APP_INFO.github.replace('https://github.com/', '');
-const CDN_DATA_BASE = `https://cdn.jsdelivr.net/gh/${GITHUB_REPO_PATH}@data`;
-const RAW_DATA_BASE = `https://raw.githubusercontent.com/${GITHUB_REPO_PATH}/data`;
-const RATES_LATEST_PATH = '/public/rates/latest.json';
-const RATES_HISTORY_EXAMPLE_DATE = '2026-03-19';
-const FX_V3_CURRENT_PATH = '/public/rates/v3/current.json';
-const RATES_API = {
-  latestCdn: `${CDN_DATA_BASE}${RATES_LATEST_PATH}`,
-  latestRaw: `${RAW_DATA_BASE}${RATES_LATEST_PATH}`,
-  historyCdnExample: `${CDN_DATA_BASE}/public/rates/history/${RATES_HISTORY_EXAMPLE_DATE}.json`,
-  historyRawExample: `${RAW_DATA_BASE}/public/rates/history/${RATES_HISTORY_EXAMPLE_DATE}.json`,
-  v3CurrentCdn: `${CDN_DATA_BASE}${FX_V3_CURRENT_PATH}`,
-  v3CurrentRaw: `${RAW_DATA_BASE}${FX_V3_CURRENT_PATH}`,
-  v3Contract: `${SITE_CONFIG.url}api/v3/contract.schema.json`,
-  actionsUrl: `${APP_INFO.github}/actions`,
-};
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -417,8 +395,8 @@ function buildOpenDataMd() {
 |------|-----|
 ${
   FX_V3_PUBLIC
-    ? `| v3 current pointer（建議，GitHub Raw） | \`${RATES_API.v3CurrentRaw}\` |
-| v3 current pointer（備援，jsDelivr CDN） | \`${RATES_API.v3CurrentCdn}\` |
+    ? `| v3 current pointer（canonical） | \`${RATES_API.v3Current}\` |
+| v3 current pointer（備援，GitHub Raw） | \`${RATES_API.v3CurrentFallback}\` |
 `
     : ``
 }| 最新匯率（主要，jsDelivr CDN） | \`${RATES_API.latestCdn}\` |
@@ -468,7 +446,7 @@ ${
     ? `### curl（v3 pointer）
 
 \`\`\`bash
-curl -s ${RATES_API.v3CurrentRaw} | jq .
+curl -s ${RATES_API.v3Current} | jq .
 \`\`\`
 
 ### curl（legacy adapter）
@@ -485,7 +463,7 @@ curl -s ${RATES_API.latestCdn} | jq '.details.USD'
 \`\`\`javascript
 ${
   FX_V3_PUBLIC
-    ? `const res = await fetch('${RATES_API.v3CurrentRaw}');
+    ? `const res = await fetch('${RATES_API.v3Current}');
 const current = await res.json();
 // 依 current.manifest 讀取並驗證 manifest/object SHA-256，再使用 snapshot.quotes。
 console.log(current.releaseId);
@@ -503,7 +481,7 @@ console.log('USD 即期賣出：', data.details.USD.spot.sell);
 import urllib.request, json
 ${
   FX_V3_PUBLIC
-    ? `url = '${RATES_API.v3CurrentRaw}'
+    ? `url = '${RATES_API.v3Current}'
 `
     : `url = '${RATES_API.latestCdn}'
 `

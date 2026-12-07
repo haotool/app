@@ -163,15 +163,13 @@ export async function readActiveRelease(): Promise<ActiveRelease | null> {
   }
 }
 export async function refreshActiveRelease(): Promise<ActiveRelease> {
-  const [cdn, raw] = FX_BASE_URLS;
-  // 可變指標優先走短快取的 Raw；內容雜湊物件仍由 CDN 優先提供。
-  const release = await loadRelease(FX_BASE_URLS, undefined, { currentPointerBases: [raw, cdn] });
-  if (release.pointerBase === cdn) {
-    // CDN 備援可能落後，只有 Raw 的指標能讓已驗證的本機發布回到更早的版本。
-    await readActiveRelease();
-    const previous = memoryRelease;
-    if (previous && publishedAt(previous) > publishedAt(release)) return previous;
-  }
+  // 指標與內容雜湊物件皆以 canonical（edge 短快取）優先，raw 為備援。
+  const release = await loadRelease(FX_BASE_URLS);
+  // 任一來源的快取都可能落後；新鮮度不由 host 決定，已驗證的較新發布一律保留。
+  // 正式回滾須以新的 generatedAt 重新發布舊物件。
+  await readActiveRelease();
+  const previous = memoryRelease;
+  if (previous && publishedAt(previous) > publishedAt(release)) return previous;
   memoryRelease = release;
   // 只有整個 latest atomic unit 通過結構、語意與 hash 驗證才持久化。
   try {

@@ -29,7 +29,12 @@ import {
   refreshActiveRelease,
 } from '../fxSnapshotService';
 
-const release = { current: { releaseId: 'current' }, snapshots: [], manifest: { providers: [] } };
+const release = {
+  current: { releaseId: 'current' },
+  pointerBase: FX_BASE_URLS[0],
+  snapshots: [],
+  manifest: { providers: [] },
+};
 const keys = () =>
   Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(
     (key): key is string => key !== null,
@@ -47,79 +52,78 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('checks the short-cache GitHub Raw pointer before CDN while prioritizing CDN for immutable files', async () => {
-  const [cdn, raw] = FX_BASE_URLS;
+it('loads pointer and immutable objects from the canonical base before the raw fallback', async () => {
   await refreshActiveRelease();
-  expect(loadRelease).toHaveBeenLastCalledWith(FX_BASE_URLS, undefined, {
-    currentPointerBases: [raw, cdn],
-  });
+  expect(loadRelease).toHaveBeenLastCalledWith(FX_BASE_URLS);
 });
 
 describe('FX v3 current pointer fallback', () => {
-  const [cdn, raw] = FX_BASE_URLS;
+  const [canonical, fallback] = FX_BASE_URLS;
   const newerStored = {
     ...release,
     current: { releaseId: 'newer' },
     manifest: { generatedAt: '2026-12-01T09:00:00Z' },
   };
-  const newerRaw = { ...newerStored, pointerBase: raw };
-  const olderCdn = {
+  const newerCanonical = { ...newerStored, pointerBase: canonical };
+  const olderFallback = {
     ...release,
     current: { releaseId: 'older' },
     manifest: { generatedAt: '2026-12-01T08:00:00Z' },
-    pointerBase: cdn,
+    pointerBase: fallback,
   };
 
-  it('keeps a newer verified in-memory release when the CDN pointer falls behind', async () => {
+  it('keeps a newer verified in-memory release when the fallback pointer falls behind', async () => {
     vi.mocked(loadRelease)
-      .mockResolvedValueOnce(newerRaw as never)
-      .mockResolvedValueOnce(olderCdn as never);
+      .mockResolvedValueOnce(newerCanonical as never)
+      .mockResolvedValueOnce(olderFallback as never);
     await refreshActiveRelease();
     localStorage.removeItem(ACTIVE_RELEASE_KEY);
 
-    await expect(refreshActiveRelease()).resolves.toBe(newerRaw);
+    await expect(refreshActiveRelease()).resolves.toBe(newerCanonical);
     expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBeNull();
   });
 
-  it('keeps a newer verified stored release on a cold start when the CDN pointer falls behind', async () => {
-    localStorage.setItem(ACTIVE_RELEASE_KEY, JSON.stringify(newerRaw));
-    vi.mocked(loadRelease).mockResolvedValueOnce(olderCdn as never);
+  it('keeps a newer verified stored release on a cold start when the fallback pointer falls behind', async () => {
+    localStorage.setItem(ACTIVE_RELEASE_KEY, JSON.stringify(newerCanonical));
+    vi.mocked(loadRelease).mockResolvedValueOnce(olderFallback as never);
     vi.mocked(restoreRelease).mockResolvedValueOnce(newerStored as never);
 
     await expect(refreshActiveRelease()).resolves.toBe(newerStored);
-    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerRaw));
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerCanonical));
   });
 
-  it('keeps a newer Raw refresh that completes while the CDN fallback restores local data', async () => {
-    localStorage.setItem(ACTIVE_RELEASE_KEY, JSON.stringify(olderCdn));
+  it('converges on the newer release when a fallback refresh races a canonical refresh', async () => {
+    localStorage.setItem(ACTIVE_RELEASE_KEY, JSON.stringify(olderFallback));
     let finishRestore: () => void = vi.fn<() => void>();
     const restoring = new Promise<FxReleaseModule.ActiveRelease | null>((resolve) => {
-      finishRestore = () => resolve(olderCdn as never);
+      finishRestore = () => resolve(olderFallback as never);
     });
     const previousRestoreCalls = vi.mocked(restoreRelease).mock.calls.length;
     vi.mocked(restoreRelease).mockReturnValueOnce(restoring);
     vi.mocked(loadRelease)
-      .mockResolvedValueOnce(olderCdn as never)
-      .mockResolvedValueOnce(newerRaw as never);
+      .mockResolvedValueOnce(olderFallback as never)
+      .mockResolvedValueOnce(newerCanonical as never);
 
-    const cdnRefresh = refreshActiveRelease();
+    const fallbackRefresh = refreshActiveRelease();
     await vi.waitFor(() => expect(restoreRelease).toHaveBeenCalledTimes(previousRestoreCalls + 1));
     finishRestore();
-    const rawRefresh = refreshActiveRelease();
+    const canonicalRefresh = refreshActiveRelease();
 
-    await expect(Promise.all([cdnRefresh, rawRefresh])).resolves.toEqual([newerRaw, newerRaw]);
-    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerRaw));
+    await Promise.all([fallbackRefresh, canonicalRefresh]);
+    // 兩者完成順序不定；不變式是最終 active release 為較新者且不被較舊者覆寫。
+    await expect(readActiveRelease()).resolves.toEqual(newerCanonical);
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerCanonical));
   });
 
-  it('honors an older pointer from GitHub Raw as an authoritative rollback', async () => {
-    const olderRaw = { ...olderCdn, pointerBase: raw };
+  it('does not roll back on an older pointer even from the canonical base (stale edge cache)', async () => {
+    const olderCanonical = { ...olderFallback, pointerBase: canonical };
     vi.mocked(loadRelease)
-      .mockResolvedValueOnce(newerRaw as never)
-      .mockResolvedValueOnce(olderRaw as never);
+      .mockResolvedValueOnce(newerCanonical as never)
+      .mockResolvedValueOnce(olderCanonical as never);
     await refreshActiveRelease();
 
-    await expect(refreshActiveRelease()).resolves.toBe(olderRaw);
-    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(olderRaw));
+    await expect(refreshActiveRelease()).resolves.toBe(newerCanonical);
+    expect(localStorage.getItem(ACTIVE_RELEASE_KEY)).toBe(JSON.stringify(newerCanonical));
   });
 });
 
@@ -181,6 +185,8 @@ describe('FX v3 storage retention', () => {
     const previous = JSON.stringify({ previous: true });
     localStorage.setItem('ratewise.fx.v3.active', previous);
     saveHistory('ratewise.fx.v3.history:old:series', 1);
+    // 舊值僅用於驗證 storage 未被覆寫；restoreRelease 驗證不通過時回 null。
+    vi.mocked(restoreRelease).mockResolvedValueOnce(null);
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('quota', 'QuotaExceededError');
     });

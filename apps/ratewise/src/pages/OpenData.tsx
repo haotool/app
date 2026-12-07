@@ -74,11 +74,11 @@ const DATA_SOURCES = [
 const V3_CURRENT_ENDPOINT = {
   method: 'GET',
   path: '/public/rates/v3/current.json',
-  cdnUrl: RATES_API.v3CurrentCdn,
-  rawUrl: RATES_API.v3CurrentRaw,
+  cdnUrl: RATES_API.v3Current,
+  rawUrl: RATES_API.v3CurrentFallback,
   description: 'v3 current release pointer',
   badge: 'SHA-256 驗證',
-  note: `先從 GitHub Raw 讀取發版指標，再沿 manifest 取得 provider snapshot。使用前必須驗證每個不可變物件的 SHA-256。${FX_V3_AVAILABILITY_NOTE}`,
+  note: `先讀取 canonical 發版指標，再沿 manifest 取得 provider snapshot。使用前必須驗證每個不可變物件的 SHA-256。${FX_V3_AVAILABILITY_NOTE}`,
 } as const;
 
 // FX_V3_PUBLIC=false 時不宣告 v3 端點，維持 v2 公開語意。
@@ -135,7 +135,7 @@ const CODE_EXAMPLES = [
     language: 'bash',
     code: FX_V3_PUBLIC
       ? `# v3 current pointer（使用前驗證 manifest/object SHA-256）
-curl -s "${RATES_API.v3CurrentRaw}" | python3 -m json.tool
+curl -s "${RATES_API.v3Current}" | python3 -m json.tool
 
 # legacy 相容投影
 curl -s "${RATES_API.latestCdn}" | python3 -m json.tool
@@ -153,7 +153,7 @@ curl -s "${RATES_API.historyCdnExample}"`,
     label: 'JavaScript',
     language: 'javascript',
     code: FX_V3_PUBLIC
-      ? `const currentUrl = "${RATES_API.v3CurrentRaw}";
+      ? `const currentUrl = "${RATES_API.v3Current}";
 const current = await fetch(currentUrl).then((res) => res.json());
 // 範例的發版指標與不可變物件都從 GitHub Raw 讀取。
 const base = new URL("./", currentUrl).toString();
@@ -202,7 +202,7 @@ console.log(data.details.USD.cash.sell, data.details.USD.cash.buy);`,
 import json
 import requests
 
-current_url = "${RATES_API.v3CurrentRaw}"
+current_url = "${RATES_API.v3Current}"
 current = requests.get(current_url).json()
 # 範例的發版指標與不可變物件都從 GitHub Raw 讀取。
 base = current_url.rsplit("/", 1)[0] + "/"
@@ -885,8 +885,12 @@ const OpenData = () => {
                   <div className="space-y-2">
                     {ep.path === V3_CURRENT_ENDPOINT.path ? (
                       <>
-                        <UrlCopyRow label="原始檔（GitHub Raw）" url={ep.rawUrl} recommended />
-                        <UrlCopyRow label="備援（jsDelivr CDN）" url={ep.cdnUrl} />
+                        <UrlCopyRow
+                          label="Canonical（app.haotool.org）"
+                          url={ep.cdnUrl}
+                          recommended
+                        />
+                        <UrlCopyRow label="備援（GitHub Raw）" url={ep.rawUrl} />
                       </>
                     ) : (
                       <>
