@@ -4,7 +4,7 @@
   "info": {
     "title": "HaoRate 匯率 API",
     "version": "3.0.0",
-    "description": "方向明確的匯率 v3 靜態 JSON API，以不可變 release manifest、SHA-256 content-addressed objects 與 provider snapshot 為 canonical contract；legacy latest/history 端點僅作相容投影。\n\n**匯率類型說明：**\n- `cash_buy`（現金買入）：銀行以此價收購外幣現鈔（你拿外幣換台幣）\n- `cash_sell`（現金賣出）：銀行以此價賣出外幣現鈔（你拿台幣換外幣現金）\n- `spot_buy`（即期買入）：電匯/帳戶轉入匯率（你匯款回台灣）\n- `spot_sell`（即期賣出）：電匯/帳戶轉出匯率（你從台灣匯款出去）\n\n**v3 核心規則：** toAmount = fromAmount × rate（rate 為每 1 fromCurrency 的 toCurrency）；EXACT_OUT 以來源原值計算 fromAmount = ceil_minor(toAmount × unitAmount ÷ providerPrice)；倒數 rate 保留 12 位小數 ROUND_HALF_EVEN；金額依 ISO 4217 minor unit 捨入。\n\n**v2 相容匯率模式對應：**\n- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。\n- `sell`：來源與目標皆用 `{rateType}.sell`。\n- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。\n\n匯率僅供參考，實際交易請以金融機構公告為準。",
+    "description": "方向明確的匯率 v3 靜態 JSON API，以不可變 release manifest、SHA-256 content-addressed objects 與 provider snapshot 為 canonical contract；legacy latest/history 端點僅作相容投影。\n\n**匯率類型說明：**\n- `cash_buy`（現金買入）：銀行以此價收購外幣現鈔（你拿外幣換台幣）\n- `cash_sell`（現金賣出）：銀行以此價賣出外幣現鈔（你拿台幣換外幣現金）\n- `spot_buy`（即期買入）：電匯/帳戶轉入匯率（你匯款回台灣）\n- `spot_sell`（即期賣出）：電匯/帳戶轉出匯率（你從台灣匯款出去）\n\n**v3 核心規則：** toAmount = fromAmount × rate（rate 為每 1 fromCurrency 的 toCurrency）；EXACT_OUT 以來源原值計算 fromAmount = ceil_minor(toAmount × unitAmount ÷ providerPrice)；倒數 rate 保留 12 位小數 ROUND_HALF_EVEN；金額依 ISO 4217 minor unit 捨入。\n\n**v2 相容匯率模式對應（已棄用，2027-01-07 臺北時間停止更新）：**\n- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。\n- `sell`：來源與目標皆用 `{rateType}.sell`。\n- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。\n\n匯率僅供參考，實際交易請以金融機構公告為準。",
     "contact": {
       "name": "haotool",
       "email": "haotool.org@gmail.com",
@@ -1711,12 +1711,12 @@
             "properties": {
               "buy": {
                 "type": "number",
-                "description": "@deprecated 2026-12-31 — 即期買入匯率（銀行視角）；請改用 customerSellForeignRate",
+                "description": "@deprecated 2027-01-07 — 即期買入匯率（銀行視角）；請改用 customerSellForeignRate",
                 "example": 32.015
               },
               "sell": {
                 "type": "number",
-                "description": "@deprecated 2026-12-31 — 即期賣出匯率（銀行視角）；請改用 customerBuyForeignRate",
+                "description": "@deprecated 2027-01-07 — 即期賣出匯率（銀行視角）；請改用 customerBuyForeignRate",
                 "example": 32.085
               },
               "customerBuyForeignRate": {
@@ -1760,12 +1760,12 @@
             "properties": {
               "buy": {
                 "type": "number",
-                "description": "@deprecated 2026-12-31 — 現金買入匯率（銀行視角）；請改用 customerSellForeignRate",
+                "description": "@deprecated 2027-01-07 — 現金買入匯率（銀行視角）；請改用 customerSellForeignRate",
                 "example": 31.73
               },
               "sell": {
                 "type": "number",
-                "description": "@deprecated 2026-12-31 — 現金賣出匯率（銀行視角）；請改用 customerBuyForeignRate",
+                "description": "@deprecated 2027-01-07 — 現金賣出匯率（銀行視角）；請改用 customerBuyForeignRate",
                 "example": 32.385
               },
               "customerBuyForeignRate": {
@@ -1812,7 +1812,7 @@
       },
       "CurrencyRateV2": {
         "type": "object",
-        "description": "v2 語意化匯率物件（customer-centric additive 欄位；spec §二十一）。legacy buy/sell 仍保留至 2026-12-31 文件 sunset。",
+        "description": "v2 語意化匯率物件（customer-centric additive 欄位；spec §二十一）。legacy buy/sell 仍保留至 2027-01-07 文件 sunset。",
         "properties": {
           "name": {
             "type": "string",
@@ -1827,7 +1827,7 @@
                   "number",
                   "null"
                 ],
-                "description": "@deprecated 2026-12-31 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）",
+                "description": "@deprecated 2027-01-07 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）",
                 "example": 32.015
               },
               "sell": {
@@ -1835,7 +1835,7 @@
                   "number",
                   "null"
                 ],
-                "description": "@deprecated 2026-12-31 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）",
+                "description": "@deprecated 2027-01-07 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）",
                 "example": 32.085
               },
               "customerBuyForeignRate": {
@@ -1903,7 +1903,7 @@
                   "number",
                   "null"
                 ],
-                "description": "@deprecated 2026-12-31 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）",
+                "description": "@deprecated 2027-01-07 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）",
                 "example": 32.015
               },
               "sell": {
@@ -1911,7 +1911,7 @@
                   "number",
                   "null"
                 ],
-                "description": "@deprecated 2026-12-31 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）",
+                "description": "@deprecated 2027-01-07 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）",
                 "example": 32.085
               },
               "customerBuyForeignRate": {
@@ -1986,7 +1986,7 @@
               "number",
               "null"
             ],
-            "description": "@deprecated 2026-12-31 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）",
+            "description": "@deprecated 2027-01-07 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）",
             "example": 32.015
           },
           "sell": {
@@ -1994,7 +1994,7 @@
               "number",
               "null"
             ],
-            "description": "@deprecated 2026-12-31 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）",
+            "description": "@deprecated 2027-01-07 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）",
             "example": 32.085
           },
           "customerBuyForeignRate": {
@@ -2074,7 +2074,7 @@
               "number",
               "null"
             ],
-            "description": "@deprecated 2026-12-31 — 換錢所買入價；請改用 customerSellForeignRate",
+            "description": "@deprecated 2027-01-07 — 換錢所買入價；請改用 customerSellForeignRate",
             "example": 45.1
           },
           "sell": {
@@ -2082,7 +2082,7 @@
               "number",
               "null"
             ],
-            "description": "@deprecated 2026-12-31 — 換錢所賣出價；請改用 customerBuyForeignRate",
+            "description": "@deprecated 2027-01-07 — 換錢所賣出價；請改用 customerBuyForeignRate",
             "example": 44.9
           },
           "spbuy": {

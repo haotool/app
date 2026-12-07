@@ -10,6 +10,7 @@ import {
   FX_V3_CANONICAL_BASE_URL,
   FX_V3_RAW_BASE_URL,
 } from '../../../shared/fx/publisher-metadata.mjs';
+export { FX_V2_SUNSET_DATE } from '../../../shared/fx/publisher-metadata.mjs';
 
 // 資料倉庫常數（從 APP_INFO 解析）
 const GITHUB_REPO_PATH = APP_INFO.github.replace('https://github.com/', ''); // 'haotool/app'

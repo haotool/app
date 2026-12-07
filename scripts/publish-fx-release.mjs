@@ -4,6 +4,10 @@ import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { HISTORY_WINDOW_DAYS } from '../apps/shared/fx/history.mjs';
 import { bytesHash, writeObject } from './lib/fx-release-objects.mjs';
+import {
+  FX_V2_DEPRECATION_ANNOUNCED_AT,
+  fxV2SunsetAt,
+} from '../apps/shared/fx/publisher-metadata.mjs';
 export { bytesHash, writeObject } from './lib/fx-release-objects.mjs';
 import { guardPublishedAt } from './fetch-moneybox-rates.js';
 import {
@@ -27,12 +31,7 @@ const PROVIDER_NORMALIZERS = {
 };
 export const FX_PROVIDERS = Object.freeze(Object.keys(PROVIDER_NORMALIZERS));
 
-export const sunsetAt = (activatedAt) =>
-  activatedAt === null
-    ? null
-    : new Date(
-        Math.max(Date.parse('2026-12-31T00:00:00Z'), Date.parse(activatedAt) + 30 * 86400000),
-      ).toISOString();
+export { fxV2SunsetAt as sunsetAt } from '../apps/shared/fx/publisher-metadata.mjs';
 function readPrevious(root) {
   if (!existsSync(resolve(root, 'current.json'))) return null;
   const current = JSON.parse(readFileSync(resolve(root, 'current.json'), 'utf8'));
@@ -253,25 +252,28 @@ export async function publishRelease(root, inputs, now = new Date().toISOString(
     a.providerId < b.providerId ? -1 : a.providerId > b.providerId ? 1 : 0,
   );
   const nextHistory = history ?? previous?.history ?? [];
+  // 已公告的棄用時間不得回改；首次公告以 SSOT 常數為準。
+  const activatedAt = previous?.deprecation.activatedAt ?? FX_V2_DEPRECATION_ANNOUNCED_AT;
+  const deprecation = {
+    activatedAt,
+    sunsetAt: fxV2SunsetAt(activatedAt),
+    replacement: 'https://app.haotool.org/ratewise/open-data/',
+  };
   if (
     previous &&
     JSON.stringify(nextProviders) === JSON.stringify(previous.providers.map(status)) &&
-    JSON.stringify(nextHistory) === JSON.stringify(previous.history)
+    JSON.stringify(nextHistory) === JSON.stringify(previous.history) &&
+    JSON.stringify(deprecation) === JSON.stringify(previous.deprecation)
   ) {
     const current = JSON.parse(readFileSync(resolve(root, 'current.json'), 'utf8'));
     persistMoneyboxWatermark();
     return { current, manifest: previous, snapshots, unchanged: true };
   }
-  const activatedAt = previous?.deprecation.activatedAt ?? null;
   const manifest = buildReleaseManifest({
     generatedAt: now,
     providers: nextProviders,
     history: nextHistory,
-    deprecation: {
-      activatedAt,
-      sunsetAt: sunsetAt(activatedAt),
-      replacement: 'https://app.haotool.org/ratewise/open-data/',
-    },
+    deprecation,
   });
   if (!validateProducerReleaseManifest(manifest) || !validManifest(manifest))
     throw new Error('Invalid release manifest');

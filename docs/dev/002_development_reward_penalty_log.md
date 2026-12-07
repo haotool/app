@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+443
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+444
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-v2-deprecation-notice
+- 原因：OpenAPI 寫死 @deprecated 2026-12-31，但 v3 manifest 的 deprecation 一直是 null，公開文件與機器可讀契約互相矛盾。
+- 解法：棄用公告日與停更日收斂為 publisher-metadata 單一常數，manifest、OpenAPI、llms、OpenData 同源；停更日 2027-01-07（臺北時間）。
 
 - 日期：2026-12-08
 - ID：reward-fx-v3-canonical-clients

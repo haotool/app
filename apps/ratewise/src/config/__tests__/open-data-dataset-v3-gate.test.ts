@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+import type * as ApiEndpoints from '../api-endpoints';
 
 const gate = vi.hoisted(() => ({ v3Public: true }));
 vi.mock('../api-endpoints', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api-endpoints')>();
+  const actual = await importOriginal<typeof ApiEndpoints>();
   return {
     ...actual,
     get FX_V3_PUBLIC() {

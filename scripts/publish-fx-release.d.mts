@@ -13,6 +13,7 @@ export interface ReleaseProvider {
 export interface ReleaseManifest {
   providers: ReleaseProvider[];
   history: Array<{ providerId: string; date: string; snapshot: ObjectReference }>;
+  deprecation: { activatedAt: string | null; sunsetAt: string | null; replacement: string };
 }
 
 export interface PublicationResult {
