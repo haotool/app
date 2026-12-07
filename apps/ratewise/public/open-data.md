@@ -9,8 +9,8 @@
 
 | 類型 | URL |
 |------|-----|
-| v3 current pointer（建議，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json` |
-| v3 current pointer（備援，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json` |
+| v3 current pointer（canonical） | `https://app.haotool.org/ratewise/api/v3/current.json` |
+| v3 current pointer（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json` |
 | 最新匯率（主要，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json` |
 | 最新匯率（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json` |
 | 歷史匯率 | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/history/{YYYY-MM-DD}.json` |
@@ -53,7 +53,7 @@ Markdown：
 ### curl（v3 pointer）
 
 ```bash
-curl -s https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json | jq .
+curl -s https://app.haotool.org/ratewise/api/v3/current.json | jq .
 ```
 
 ### curl（legacy adapter）
@@ -65,7 +65,7 @@ curl -s https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json | 
 ### JavaScript / Node.js
 
 ```javascript
-const res = await fetch('https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json');
+const res = await fetch('https://app.haotool.org/ratewise/api/v3/current.json');
 const current = await res.json();
 // 依 current.manifest 讀取並驗證 manifest/object SHA-256，再使用 snapshot.quotes。
 console.log(current.releaseId);
@@ -75,7 +75,7 @@ console.log(current.releaseId);
 
 ```python
 import urllib.request, json
-url = 'https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json'
+url = 'https://app.haotool.org/ratewise/api/v3/current.json'
 with urllib.request.urlopen(url) as r:
     data = json.loads(r.read())
 print(data['releaseId'])
@@ -120,7 +120,7 @@ print(data['releaseId'])
 
 ### 1. 如何取得最新匯率資料？
 
-新整合請先 GET v3 current pointer（https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json 仍保留作 legacy adapter，不能取代 v3 hash chain。
+新整合請先 GET v3 current pointer（https://app.haotool.org/ratewise/api/v3/current.json），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json 仍保留作 legacy adapter，不能取代 v3 hash chain。
 
 ### 2. jsDelivr CDN 和 GitHub Raw 端點有何差異？
 
@@ -128,7 +128,7 @@ jsDelivr CDN 適合傳送不可變檔案。資料發布後會嘗試清除 CDN �
 
 ### 3. 有備援端點嗎？
 
-有。v3 發版指標優先讀取 GitHub Raw，失敗時切換到 jsDelivr。不可變 manifest 和報價檔案可優先讀取 jsDelivr，失敗時以同一路徑切換到 GitHub Raw，並在使用前驗證 SHA-256。legacy adapter 備援端點為 `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json`。
+有。v3 以 canonical（`https://app.haotool.org/ratewise/api/v3/current.json`）優先，失敗時以同一相對路徑切換到 GitHub Raw（`https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json`）；兩者的 manifest 與報價檔案都須在使用前驗證 SHA-256。legacy adapter 備援端點為 `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json`。
 
 ### 4. 如何查詢歷史匯率？
 

@@ -23,7 +23,11 @@ import {
 } from '../src/config/api-semantics-v2.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
 import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
-import { FX_PUBLISHER } from '../../shared/fx/publisher-metadata.mjs';
+import {
+  FX_PUBLISHER,
+  FX_V3_CANONICAL_BASE_URL,
+  FX_V3_RAW_BASE_URL,
+} from '../../shared/fx/publisher-metadata.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -58,11 +62,11 @@ function buildV3Descriptor() {
   return {
     contract: FX_V3_SCHEMA_URL,
     availability: FX_V3_AVAILABILITY,
-    current: `${DATA_BASE_URL}/v3/current.json`,
+    current: `${FX_V3_CANONICAL_BASE_URL}current.json`,
     currentDescription: 'current pointer；解析後指向 v3 release manifest，不是匯率資料本體。',
-    cdnCurrent: `${CDN_BASE_URL}/v3/current.json`,
-    releaseObjectTemplate: `${DATA_BASE_URL}/v3/objects/{sha256}.json`,
-    releaseManifestTemplate: `${DATA_BASE_URL}/v3/releases/{releaseId}.json`,
+    fallbackCurrent: `${FX_V3_RAW_BASE_URL}current.json`,
+    releaseObjectTemplate: `${FX_V3_CANONICAL_BASE_URL}objects/{sha256}.json`,
+    releaseManifestTemplate: `${FX_V3_CANONICAL_BASE_URL}releases/{releaseId}.json`,
     rateSemantics: 'fromCurrency -> toCurrency; rate is decimal string per 1 fromCurrency',
     estimateModes: ['EXACT_IN', 'EXACT_OUT'],
     hash: 'SHA-256 over final UTF-8 bytes',

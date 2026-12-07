@@ -555,7 +555,7 @@ const deprecateLegacy = (schemas) =>
     : schemas;
 
 const FX_V3_PATHS = {
-  '/public/rates/v3/current.json': {
+  '/ratewise/api/v3/current.json': {
     get: {
       summary: '取得 v3 已驗證發布指標',
       description:
@@ -563,8 +563,11 @@ const FX_V3_PATHS = {
       operationId: 'getFxV3CurrentRelease',
       tags: ['FX API v3'],
       servers: [
-        { url: RAW_DATA_BASE, description: 'GitHub Raw — 建議讀取可變發版指標。' },
-        { url: CDN_DATA_BASE, description: 'jsDelivr CDN — 發版指標備援。' },
+        {
+          url: 'https://app.haotool.org',
+          description:
+            'Canonical（edge 快取）；備援為 GitHub Raw data 分支同名路徑 public/rates/v3/。',
+        },
       ],
       responses: {
         200: {
@@ -580,11 +583,18 @@ const FX_V3_PATHS = {
       },
     },
   },
-  '/public/rates/v3/releases/{releaseId}.json': {
+  '/ratewise/api/v3/releases/{releaseId}.json': {
     get: {
       summary: '取得 v3 不可變 release manifest',
       operationId: 'getFxV3ReleaseManifest',
       tags: ['FX API v3'],
+      servers: [
+        {
+          url: 'https://app.haotool.org',
+          description:
+            'Canonical（edge 快取）；備援為 GitHub Raw data 分支同名路徑 public/rates/v3/。',
+        },
+      ],
       parameters: [
         {
           name: 'releaseId',
@@ -604,11 +614,18 @@ const FX_V3_PATHS = {
       },
     },
   },
-  '/public/rates/v3/objects/{objectId}.json': {
+  '/ratewise/api/v3/objects/{objectId}.json': {
     get: {
       summary: '取得 v3 內容定址資料物件',
       operationId: 'getFxV3Object',
       tags: ['FX API v3'],
+      servers: [
+        {
+          url: 'https://app.haotool.org',
+          description:
+            'Canonical（edge 快取）；備援為 GitHub Raw data 分支同名路徑 public/rates/v3/。',
+        },
+      ],
       parameters: [
         {
           name: 'objectId',
@@ -636,7 +653,7 @@ const FX_V3_CONTRACT_SUMMARY = {
   schemaUrl: FX_V3_CONTRACT.$id,
   canonicalRate: FX_V3_CONTRACT.$defs.QuoteSnapshot.properties.rate.description,
   estimateModes: ['EXACT_IN', 'EXACT_OUT'],
-  releasePointer: '/public/rates/v3/current.json',
+  releasePointer: 'https://app.haotool.org/ratewise/api/v3/current.json',
   hashAlgorithm: 'SHA-256 over final UTF-8 bytes',
 };
 

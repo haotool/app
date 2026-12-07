@@ -19,7 +19,7 @@ import {
   FX_PROVIDER_OPEN_DATA_NAMES,
 } from '../../shared/fx/provider-metadata.mjs';
 import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
-import { FX_PUBLISHER } from '../../shared/fx/publisher-metadata.mjs';
+import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL } from '../../shared/fx/publisher-metadata.mjs';
 import {
   API_SEMANTICS_DOC,
   API_SEMANTICS_SCHEMA_VERSION,
@@ -73,7 +73,7 @@ for (const path of CURRENCY_SEO_PATHS) {
     ...(FX_V3_PUBLIC ? { legacyRateUrl: `${CDN_BASE_URL}/latest.json` } : {}),
     ...(FX_V3_PUBLIC
       ? {
-          v3CurrentUrl: `${CDN_BASE_URL}/v3/current.json`,
+          v3CurrentUrl: `${FX_V3_CANONICAL_BASE_URL}current.json`,
           v3CurrentUrlDescription:
             'current pointer；解析後指向 v3 release manifest，不是匯率資料本體。',
           v3ContractUrl: 'https://app.haotool.org/ratewise/api/v3/contract.schema.json',

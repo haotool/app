@@ -18,7 +18,9 @@ describe.runIf(FX_V3_PUBLIC)('v3 public surface is enabled', () => {
     // contract 根層只有 $defs，站台 metadata 不得宣稱 $schema 驗證關係。
     expect(latest).not.toHaveProperty('$schema');
     expect(latest['legacySchemaVersion']).toBe('2.0');
-    expect(JSON.stringify(latest)).toContain('/rates/v3/current.json');
+    expect(JSON.stringify(latest)).toContain(
+      'https://app.haotool.org/ratewise/api/v3/current.json',
+    );
     const v3 = latest['v3'] as Record<string, unknown>;
     expect(v3['availability']).toContain('目前啟用');
     expect(v3['currentDescription']).toContain('release manifest');
@@ -49,7 +51,9 @@ describe.runIf(FX_V3_PUBLIC)('v3 public surface is enabled', () => {
     for (const file of readdirSync(resolve(PUBLIC, 'api/pairs'))) {
       const pair = JSON.parse(read(`api/pairs/${file}`)) as Record<string, unknown>;
       expect(pair['schemaVersion'], file).toBe('3.0');
-      expect(pair['v3CurrentUrl'], file).toContain('/rates/v3/current.json');
+      expect(pair['v3CurrentUrl'], file).toBe(
+        'https://app.haotool.org/ratewise/api/v3/current.json',
+      );
       expect(pair['liveRateUrl'], file).toMatch(/\/public\/rates\/latest\.json$/);
       expect(pair['liveRateUrl'], file).not.toContain('/v3/');
       expect(pair['v3CurrentUrlDescription'], file).toContain('release manifest');
@@ -59,7 +63,7 @@ describe.runIf(FX_V3_PUBLIC)('v3 public surface is enabled', () => {
   it.each(['llms.txt', 'llms-full.txt', 'open-data.md'])(
     '%s advertises v3 current as the canonical rate endpoint',
     (file) => {
-      expect(read(file)).toMatch(/rates\/v3\/current\.json/);
+      expect(read(file)).toContain('https://app.haotool.org/ratewise/api/v3/current.json');
     },
   );
 });

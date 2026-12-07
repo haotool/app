@@ -590,6 +590,15 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
       url: buildCanonicalUrl('/open-data/'),
     },
     distribution: [
+      // v3 宣告由 FX_V3_PUBLIC 統一控制；不用三元式，避免 markdown 鏡像守門誤判非字串分支。
+      ...[
+        {
+          '@type': 'DataDownload',
+          name: '匯率 API v3 發版指標（current pointer）',
+          contentUrl: RATES_API.v3Current,
+          encodingFormat: 'application/json',
+        },
+      ].filter(() => FX_V3_PUBLIC),
       {
         '@type': 'DataDownload',
         name: '最新匯率 JSON',
@@ -1223,7 +1232,7 @@ export const OPEN_DATA_PAGE_FAQ = [
   {
     question: '如何取得最新匯率資料？',
     answer: FX_V3_PUBLIC
-      ? `新整合請先 GET v3 current pointer（${RATES_API.v3CurrentRaw}），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。${RATES_API.latestCdn} 仍保留作 legacy adapter，不能取代 v3 hash chain。`
+      ? `新整合請先 GET v3 current pointer（${RATES_API.v3Current}），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。${RATES_API.latestCdn} 仍保留作 legacy adapter，不能取代 v3 hash chain。`
       : `直接 GET \`${RATES_API.latestCdn}\`，無需 API Key。回傳 JSON 包含 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣（共 ${SUPPORTED_CURRENCY_COUNT} 種）的現金買入、現金賣出、即期買入、即期賣出四種報價。建議 client 端自行快取 5 分鐘，與資料更新頻率一致，避免無意義重複請求。`,
   },
   {
@@ -1233,7 +1242,7 @@ export const OPEN_DATA_PAGE_FAQ = [
   {
     question: '有備援端點嗎？',
     answer: FX_V3_PUBLIC
-      ? `有。v3 發版指標優先讀取 GitHub Raw，失敗時切換到 jsDelivr。不可變 manifest 和報價檔案可優先讀取 jsDelivr，失敗時以同一路徑切換到 GitHub Raw，並在使用前驗證 SHA-256。legacy adapter 備援端點為 \`${RATES_API.latestRaw}\`。`
+      ? `有。v3 以 canonical（\`${RATES_API.v3Current}\`）優先，失敗時以同一相對路徑切換到 GitHub Raw（\`${RATES_API.v3CurrentFallback}\`）；兩者的 manifest 與報價檔案都須在使用前驗證 SHA-256。legacy adapter 備援端點為 \`${RATES_API.latestRaw}\`。`
       : `有。jsDelivr CDN 不可用時會自動切換至 GitHub Raw 端點 \`${RATES_API.latestRaw}\`，GitHub Raw 仍有短期快取，建議避免高頻輪詢。`,
   },
   {
@@ -1258,7 +1267,7 @@ export const OPEN_DATA_PAGE_SEO = {
     {
       question: '要串接最新台銀牌告匯率，應該用哪個端點？',
       answer: FX_V3_PUBLIC
-        ? `新整合應讀取 v3 current pointer：${RATES_API.v3CurrentRaw}，再沿 manifest 取得台銀 provider snapshot 並驗證 SHA-256；legacy latest.json 僅供相容讀取。`
+        ? `新整合應讀取 v3 current pointer：${RATES_API.v3Current}，再沿 manifest 取得台銀 provider snapshot 並驗證 SHA-256；legacy latest.json 僅供相容讀取。`
         : `最新台銀牌告匯率建議直接讀取 latest.json：${RATES_API.latestCdn}。這是免 API Key 的主要 CDN 端點，適合正式環境。`,
     },
     {
@@ -1278,14 +1287,14 @@ export const OPEN_DATA_PAGE_SEO = {
         position: 1,
         name: '選擇端點',
         text: FX_V3_PUBLIC
-          ? `先讀取 ${RATES_API.v3CurrentRaw}；GitHub Raw 失敗時改用 jsDelivr 發版指標。取得指標後須沿 manifest 驗證 SHA-256。`
+          ? `先讀取 ${RATES_API.v3Current}；GitHub Raw 失敗時改用 jsDelivr 發版指標。取得指標後須沿 manifest 驗證 SHA-256。`
           : '建議使用 jsDelivr CDN 主要端點，全球加速，適合生產環境。GitHub Raw 為備援。',
       },
       {
         position: 2,
         name: '呼叫最新匯率',
         text: FX_V3_PUBLIC
-          ? `使用 curl 或任何 HTTP 客戶端 GET ${RATES_API.v3CurrentRaw}，無需 API Key，再依 manifest 讀取 provider snapshot。`
+          ? `使用 curl 或任何 HTTP 客戶端 GET ${RATES_API.v3Current}，無需 API Key，再依 manifest 讀取 provider snapshot。`
           : `使用 curl 或任何 HTTP 客戶端，GET ${RATES_API.latestCdn}，無需 API Key。`,
       },
       {

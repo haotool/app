@@ -91,11 +91,11 @@
   "v3": {
     "contract": "https://app.haotool.org/ratewise/api/v3/contract.schema.json",
     "availability": "v3 current 是目前啟用的 canonical API；legacy latest/history 僅供相容讀取，已棄用。",
-    "current": "https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json",
+    "current": "https://app.haotool.org/ratewise/api/v3/current.json",
     "currentDescription": "current pointer；解析後指向 v3 release manifest，不是匯率資料本體。",
-    "cdnCurrent": "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/v3/current.json",
-    "releaseObjectTemplate": "https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/objects/{sha256}.json",
-    "releaseManifestTemplate": "https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/releases/{releaseId}.json",
+    "fallbackCurrent": "https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json",
+    "releaseObjectTemplate": "https://app.haotool.org/ratewise/api/v3/objects/{sha256}.json",
+    "releaseManifestTemplate": "https://app.haotool.org/ratewise/api/v3/releases/{releaseId}.json",
     "rateSemantics": "fromCurrency -> toCurrency; rate is decimal string per 1 fromCurrency",
     "estimateModes": [
       "EXACT_IN",
