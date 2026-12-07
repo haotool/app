@@ -47162,19 +47162,19 @@
       "path": "public/rates/providers/moneybox/history/2026-12-08.json",
       "date": "2026-12-08",
       "providerId": "moneybox",
-      "sourceHash": "a30e422ab3398f4bfcf039615f0e0038a53c38abacb302a420b90df3389ad248",
+      "sourceHash": "4311cf80a678b2156191b8d9dabd2f6c82309571e8193761a39c365f27e2ca52",
       "sourceVersion": "legacy",
       "methodVersion": "1",
       "status": "converted",
       "reason": null,
       "evidence": {
-        "path": "evidence/bfb58b13bdaccba859d571b81d40e88ed3d04f34438d859e9f2bbc726ad455ed.json",
-        "sha256": "bfb58b13bdaccba859d571b81d40e88ed3d04f34438d859e9f2bbc726ad455ed"
+        "path": "evidence/aac00d346b32489354e9499198ca7e567e9893a02fce9f6cb6463619d5a17f89.json",
+        "sha256": "aac00d346b32489354e9499198ca7e567e9893a02fce9f6cb6463619d5a17f89"
       },
-      "outputHash": "f5112b57991c63190f72f20812aaf646f1e33de0d340dc69567f4e901fc98418",
+      "outputHash": "560d1232b5e24ff0c44f87431c4332b97ecff08ddf97fa50e7b9ac2e5e4b5f48",
       "snapshot": {
-        "path": "objects/f5112b57991c63190f72f20812aaf646f1e33de0d340dc69567f4e901fc98418.json",
-        "sha256": "f5112b57991c63190f72f20812aaf646f1e33de0d340dc69567f4e901fc98418"
+        "path": "objects/560d1232b5e24ff0c44f87431c4332b97ecff08ddf97fa50e7b9ac2e5e4b5f48.json",
+        "sha256": "560d1232b5e24ff0c44f87431c4332b97ecff08ddf97fa50e7b9ac2e5e4b5f48"
       },
       "coverage": [
         "USD->KRW:cash",
