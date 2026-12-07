@@ -12,7 +12,7 @@ import {
 } from '../seo-paths.config.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
 import { FX_BANK_SOURCE_URL, FX_PROVIDER_METADATA } from '../../shared/fx/provider-metadata.mjs';
-import { FX_V3_PUBLIC, RATES_API } from '../src/config/api-endpoints.ts';
+import { FX_V2_SUNSET_DATE, FX_V3_PUBLIC, RATES_API } from '../src/config/api-endpoints.ts';
 import { AI_CRAWLER_TIERS, ALL_AI_CRAWLERS } from './lib/ai-crawlers.mjs';
 import { API_ATTRIBUTION } from '../src/config/seo-metadata/api-attribution.ts';
 
@@ -345,7 +345,7 @@ Compact index: ${BASE_URL}llms.txt
 
 ${
   FX_V3_PUBLIC
-    ? `${BRAND_SHORT} 提供公開讀取的 v3 current pointer 與 legacy 相容 JSON（無需 API Key，CORS 已啟用）。v3 使用前必須驗證 manifest 與每個 object 的 SHA-256；以下金額計算區塊明確使用 legacy adapter。
+    ? `${BRAND_SHORT} 提供公開讀取的 v3 current pointer 與 legacy 相容 JSON（無需 API Key，CORS 已啟用）。v3 使用前必須驗證 manifest 與每個 object 的 SHA-256；以下金額計算區塊明確使用 legacy adapter，該端點已棄用，將於 ${FX_V2_SUNSET_DATE}（臺北時間）停止更新、檔案凍結保留。
 `
     : `${BRAND_SHORT} 提供免費的即時台銀匯率 JSON API（無需 API Key，CORS 已啟用）。
 `

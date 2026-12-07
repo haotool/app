@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FX_V3_PUBLIC } from '../api-endpoints';
+import { FX_V2_SUNSET_DATE, FX_V3_PUBLIC } from '../api-endpoints';
 
 const PUBLIC = resolve(__dirname, '../../../public');
 const read = (path: string) => readFileSync(resolve(PUBLIC, path), 'utf8');
@@ -59,6 +59,14 @@ describe.runIf(FX_V3_PUBLIC)('v3 public surface is enabled', () => {
       expect(pair['v3CurrentUrlDescription'], file).toContain('release manifest');
     }
   });
+
+  it.each(['llms-full.txt', 'open-data.md', 'openapi.json'])(
+    '%s announces the v2 sunset date from the publisher SSOT',
+    (file) => {
+      expect(read(file)).toContain(FX_V2_SUNSET_DATE);
+      expect(read(file)).not.toContain('2026-12-31');
+    },
+  );
 
   it.each(['llms.txt', 'llms-full.txt', 'open-data.md'])(
     '%s advertises v3 current as the canonical rate endpoint',

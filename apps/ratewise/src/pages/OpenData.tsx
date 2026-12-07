@@ -10,6 +10,7 @@ import { API_ATTRIBUTION } from '../config/seo-metadata/api-attribution';
 import { APP_INFO } from '../config/app-info';
 import {
   CDN_DATA_BASE,
+  FX_V2_SUNSET_DATE,
   FX_V3_AVAILABILITY_NOTE,
   FX_V3_PUBLIC,
   PROVIDER_RATES_PATH,
@@ -92,7 +93,7 @@ const API_ENDPOINTS = [
     description: '最新匯率',
     badge: '每 5 分鐘更新',
     note: FX_V3_PUBLIC
-      ? 'legacy 相容投影；新整合請使用 v3 current pointer，以 fromCurrency → toCurrency 與 decimal string rate 為準。'
+      ? `legacy 相容投影，已棄用並將於 ${FX_V2_SUNSET_DATE}（臺北時間）停止更新；新整合請使用 v3 current pointer，以 fromCurrency → toCurrency 與 decimal string rate 為準。`
       : '包含 17 種外幣的現金與即期四種報價，TWD 為基準幣；App 匯率模式請依 rateModeStrategies 選取 buy / sell / mid 欄位。',
   },
   {

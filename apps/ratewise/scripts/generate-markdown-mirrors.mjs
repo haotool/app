@@ -21,7 +21,12 @@ import { fileURLToPath } from 'node:url';
 import { SITE_CONFIG } from '../seo-paths.config.mjs';
 import { ALL_AI_CRAWLERS } from './lib/ai-crawlers.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
-import { CDN_DATA_BASE, FX_V3_PUBLIC, RATES_API } from '../src/config/api-endpoints.ts';
+import {
+  CDN_DATA_BASE,
+  FX_V2_SUNSET_DATE,
+  FX_V3_PUBLIC,
+  RATES_API,
+} from '../src/config/api-endpoints.ts';
 import { resolveFxV3Ternaries } from './lib/fx-v3-ternary.mjs';
 import { API_ATTRIBUTION } from '../src/config/seo-metadata/api-attribution.ts';
 import { FX_ATTRIBUTION_METADATA } from '../../shared/fx/provider-metadata.mjs';
@@ -430,7 +435,7 @@ ${API_ATTRIBUTION.markdownSnippet}
 ${
   FX_V3_PUBLIC
     ? `- **免 API Key**、**公開讀取**、**CORS 已啟用**；資料使用與再散布依各 provider 條款。
-- v3 為正式 canonical 資料面；legacy adapter 僅為已棄用的相容讀取路徑，新整合請改用 v3 current pointer。
+- v3 為正式 canonical 資料面；legacy adapter 僅為已棄用的相容讀取路徑，將於 ${FX_V2_SUNSET_DATE}（臺北時間）停止更新、檔案凍結保留，新整合請改用 v3 current pointer。
 - 更新頻率：約每 5 分鐘檢查 provider；canonical v3 release 以 manifest 與 SHA-256 objects 綁定。
 - v3 quote 使用 fromCurrency → toCurrency 與 decimal string rate；legacy latest/history 僅作相容投影。
 `

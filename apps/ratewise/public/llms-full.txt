@@ -9,7 +9,7 @@ Compact index: https://app.haotool.org/ratewise/llms.txt
 
 ## 快速入門 (Quick Start for AI Agents)
 
-HaoRate 提供公開讀取的 v3 current pointer 與 legacy 相容 JSON（無需 API Key，CORS 已啟用）。v3 使用前必須驗證 manifest 與每個 object 的 SHA-256；以下金額計算區塊明確使用 legacy adapter。
+HaoRate 提供公開讀取的 v3 current pointer 與 legacy 相容 JSON（無需 API Key，CORS 已啟用）。v3 使用前必須驗證 manifest 與每個 object 的 SHA-256；以下金額計算區塊明確使用 legacy adapter，該端點已棄用，將於 2027-01-07（臺北時間）停止更新、檔案凍結保留。
 
 ### Step 1 — 取得即時匯率
 

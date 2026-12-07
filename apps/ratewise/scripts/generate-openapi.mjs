@@ -7,7 +7,7 @@ import { FX_BANK_SOURCE_URL, FX_PROVIDER_METADATA } from '../../shared/fx/provid
 import { API_SEMANTICS_DOC, API_SEMANTICS_SCHEMA_VERSION } from '../src/config/api-semantics-v2.ts';
 import { FX_V3_PUBLIC, PROVIDER_RATES_PATH } from '../src/config/api-endpoints.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
-import { FX_PUBLISHER } from '../../shared/fx/publisher-metadata.mjs';
+import { FX_PUBLISHER, FX_V2_SUNSET_DATE } from '../../shared/fx/publisher-metadata.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -143,14 +143,12 @@ const semanticRateTypeBlockSchema = {
   properties: {
     buy: {
       type: ['number', 'null'],
-      description:
-        '@deprecated 2026-12-31 — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）',
+      description: `@deprecated ${FX_V2_SUNSET_DATE} — 銀行視角買入價；請改用 customerSellForeignRate（客戶賣外幣回 TWD）`,
       example: 32.015,
     },
     sell: {
       type: ['number', 'null'],
-      description:
-        '@deprecated 2026-12-31 — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）',
+      description: `@deprecated ${FX_V2_SUNSET_DATE} — 銀行視角賣出價；請改用 customerBuyForeignRate（客戶用 TWD 買外幣）`,
       example: 32.085,
     },
     customerBuyForeignRate: {
@@ -205,14 +203,12 @@ const currencyRateDetailSchema = {
       properties: {
         buy: {
           type: 'number',
-          description:
-            '@deprecated 2026-12-31 — 即期買入匯率（銀行視角）；請改用 customerSellForeignRate',
+          description: `@deprecated ${FX_V2_SUNSET_DATE} — 即期買入匯率（銀行視角）；請改用 customerSellForeignRate`,
           example: 32.015,
         },
         sell: {
           type: 'number',
-          description:
-            '@deprecated 2026-12-31 — 即期賣出匯率（銀行視角）；請改用 customerBuyForeignRate',
+          description: `@deprecated ${FX_V2_SUNSET_DATE} — 即期賣出匯率（銀行視角）；請改用 customerBuyForeignRate`,
           example: 32.085,
         },
         customerBuyForeignRate: {
@@ -238,14 +234,12 @@ const currencyRateDetailSchema = {
       properties: {
         buy: {
           type: 'number',
-          description:
-            '@deprecated 2026-12-31 — 現金買入匯率（銀行視角）；請改用 customerSellForeignRate',
+          description: `@deprecated ${FX_V2_SUNSET_DATE} — 現金買入匯率（銀行視角）；請改用 customerSellForeignRate`,
           example: 31.73,
         },
         sell: {
           type: 'number',
-          description:
-            '@deprecated 2026-12-31 — 現金賣出匯率（銀行視角）；請改用 customerBuyForeignRate',
+          description: `@deprecated ${FX_V2_SUNSET_DATE} — 現金賣出匯率（銀行視角）；請改用 customerBuyForeignRate`,
           example: 32.385,
         },
         customerBuyForeignRate: {
@@ -271,8 +265,7 @@ const currencyRateDetailSchema = {
 
 const currencyRateV2Schema = {
   type: 'object',
-  description:
-    'v2 語意化匯率物件（customer-centric additive 欄位；spec §二十一）。legacy buy/sell 仍保留至 2026-12-31 文件 sunset。',
+  description: `v2 語意化匯率物件（customer-centric additive 欄位；spec §二十一）。legacy buy/sell 仍保留至 ${FX_V2_SUNSET_DATE} 文件 sunset。`,
   properties: {
     name: { type: 'string', example: '美金' },
     spot: semanticRateTypeBlockSchema,
@@ -344,12 +337,12 @@ const exchangeShopRateBlockSchema = {
     base: { type: ['number', 'null'], example: 44.9 },
     buy: {
       type: ['number', 'null'],
-      description: '@deprecated 2026-12-31 — 換錢所買入價；請改用 customerSellForeignRate',
+      description: `@deprecated ${FX_V2_SUNSET_DATE} — 換錢所買入價；請改用 customerSellForeignRate`,
       example: 45.1,
     },
     sell: {
       type: ['number', 'null'],
-      description: '@deprecated 2026-12-31 — 換錢所賣出價；請改用 customerBuyForeignRate',
+      description: `@deprecated ${FX_V2_SUNSET_DATE} — 換錢所賣出價；請改用 customerBuyForeignRate`,
       example: 44.9,
     },
     spbuy: { type: ['number', 'null'], example: 45.2 },
@@ -683,7 +676,7 @@ const openApiSpec = {
             '買入（buy）= 銀行收你外幣的價格 = 你拿外幣換台幣看此價。',
           ]),
       '',
-      '**v2 相容匯率模式對應：**',
+      `**v2 相容匯率模式對應（已棄用，${FX_V2_SUNSET_DATE} 臺北時間停止更新）：**`,
       '- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。',
       '- `sell`：來源與目標皆用 `{rateType}.sell`。',
       '- `mid`：來源與目標皆用 `({rateType}.buy + {rateType}.sell) / 2`。',

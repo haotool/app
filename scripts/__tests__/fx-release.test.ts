@@ -9,7 +9,11 @@ import {
   sunsetAt,
 } from '../publish-fx-release.mjs';
 import { parseRequiredProviders, verifyDataRoot } from '../verify-fx-v3-release.mjs';
-import { FX_PUBLISHER } from '../../apps/shared/fx/publisher-metadata.mjs';
+import {
+  FX_PUBLISHER,
+  FX_V2_DEPRECATION_ANNOUNCED_AT,
+  FX_V2_SUNSET_AT,
+} from '../../apps/shared/fx/publisher-metadata.mjs';
 
 describe('v3 publication', () => {
   it('reads and validates the MoneyBox watermark only for MoneyBox publication', async () => {
@@ -177,6 +181,33 @@ describe('v3 publication', () => {
       expect(failed.unchanged).toBeUndefined();
       const stillFailed = await publishRelease(dir, { bot: null }, '2026-09-21T01:15:00Z');
       expect(stillFailed.unchanged).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('announces the v2 sunset in the manifest and keeps it stable across releases', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fx-release-deprecation-'));
+    const time = '2026-12-08T01:00:00Z';
+    const bot = (sell: string) => ({
+      timestamp: time,
+      sourcePublishedAt: time,
+      details: { USD: { cash: { buy: '31', sell } } },
+    });
+    try {
+      const first = await publishRelease(dir, { bot: bot('32') }, time);
+      expect(first.manifest.deprecation).toEqual({
+        activatedAt: FX_V2_DEPRECATION_ANNOUNCED_AT,
+        sunsetAt: FX_V2_SUNSET_AT,
+        replacement: 'https://app.haotool.org/ratewise/open-data/',
+      });
+      // 停更日不早於 2026-12-31，且距公告至少 30 日。
+      expect(
+        Date.parse(FX_V2_SUNSET_AT) - Date.parse(FX_V2_DEPRECATION_ANNOUNCED_AT),
+      ).toBeGreaterThanOrEqual(30 * 86400000);
+
+      const next = await publishRelease(dir, { bot: bot('33') }, '2026-12-09T01:00:00Z');
+      expect(next.manifest.deprecation).toEqual(first.manifest.deprecation);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
