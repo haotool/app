@@ -228,6 +228,18 @@ describe('security-headers worker', () => {
         [() => Promise.resolve(new Response(null, { status: 301 })), 502],
         [() => Promise.resolve(new Response('', { status: 500 })), 503],
         [() => Promise.reject(new DOMException('timeout', 'TimeoutError')), 503],
+        [
+          () =>
+            Promise.resolve(
+              new Response(
+                new ReadableStream({
+                  pull: (controller) =>
+                    controller.error(new DOMException('timeout', 'TimeoutError')),
+                }),
+              ),
+            ),
+          503,
+        ],
       ];
       for (const [impl, status] of cases) {
         globalThis.fetch = vi.fn().mockImplementation(impl);

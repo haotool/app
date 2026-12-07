@@ -877,7 +877,13 @@ async function fetchVerifiedFxV3(route) {
 
 	const declaredLength = Number(upstream.headers.get('content-length'));
 	if (declaredLength > FX_V3_MAX_BYTES) return { status: 502 };
-	const bytes = new Uint8Array(await upstream.arrayBuffer());
+	let bytes;
+	try {
+		// 本文下載途中的逾時或斷線與連線失敗同屬上游暫時不可用。
+		bytes = new Uint8Array(await upstream.arrayBuffer());
+	} catch {
+		return { status: 503 };
+	}
 	if (bytes.byteLength > FX_V3_MAX_BYTES) return { status: 502 };
 
 	const sha256 = await sha256Hex(bytes);
