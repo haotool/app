@@ -1,5 +1,8 @@
 // fetch-moneybox-rates.js 型別宣告（#900）：實作以 .js 為 SSOT，本檔僅描述既有 export 形狀。
+export const MONEYBOX_BRANCH_ID: string;
 export const MONEYBOX_API_URL: string;
+/** 取出臨櫃牌價列；excludedFrom* 任一為 true 時兩側價格清為 null。 */
+export function counterRows(payload: unknown): unknown;
 
 export interface MoneyBoxRateQuote {
   currency?: string;

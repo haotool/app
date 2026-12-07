@@ -155,7 +155,7 @@ export function getMoneyBoxExample(data) {
     rateBuy: buy,
     rateInverse: +(1 / sell).toFixed(6),
     source: 'MoneyBox',
-    sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange',
+    sourceUrl: 'https://m-box.com/branch/myeongdong-main',
     rateDate,
     note: '歷史牌告範例，現場匯率請向換匯所確認',
   };

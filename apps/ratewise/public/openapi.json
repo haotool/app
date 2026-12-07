@@ -114,7 +114,7 @@
           ],
           "currentEndpoint": "/public/rates/providers/moneybox/latest.json",
           "historyEndpoint": "/public/rates/providers/moneybox/history/{date}.json",
-          "sourceUrl": "https://moneybox-exchange.com/zh-CHT/exchange/",
+          "sourceUrl": "https://m-box.com/branch/myeongdong-main",
           "termsUrl": null,
           "redistributionStatus": "unknown",
           "attribution": "資料來源：MoneyBox 明洞換匯所"
@@ -2188,7 +2188,7 @@
           "sourceUrl": {
             "type": "string",
             "format": "uri",
-            "example": "https://moneybox-exchange.com/zh-CHT/exchange"
+            "example": "https://m-box.com/branch/myeongdong-main"
           },
           "base": {
             "type": "string",
@@ -2578,7 +2578,7 @@
         ],
         "currentEndpoint": "/public/rates/providers/moneybox/latest.json",
         "historyEndpoint": "/public/rates/providers/moneybox/history/{date}.json",
-        "sourceUrl": "https://moneybox-exchange.com/zh-CHT/exchange/",
+        "sourceUrl": "https://m-box.com/branch/myeongdong-main",
         "termsUrl": null,
         "redistributionStatus": "unknown",
         "attribution": "資料來源：MoneyBox 明洞換匯所"

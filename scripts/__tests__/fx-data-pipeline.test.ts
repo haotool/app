@@ -577,12 +577,14 @@ describe('fetch scripts', () => {
         JSON.stringify({
           success: true,
           data: {
-            publishedAt: '2026-09-21T10:00:00Z',
-            rates: ['TWD', 'USD', 'JPY', 'EUR', 'HKD', 'CNY'].map((currencyCode, index) => ({
-              currencyCode,
-              buyRate: currencyCode === 'TWD' ? sell : String(1000 + index),
-              sellRate: currencyCode === 'TWD' ? '42.3' : String(1010 + index),
-            })),
+            code: 'myeongdong-main',
+            exchangeRates: ['TWD', 'USD', 'JPY', 'EUR', 'HKD', 'CNY'].map(
+              (currencyCode, index) => ({
+                currencyCode,
+                buyRate: currencyCode === 'TWD' ? sell : String(1000 + index),
+                sellRate: currencyCode === 'TWD' ? '42.3' : String(1010 + index),
+              }),
+            ),
           },
         }),
       ),

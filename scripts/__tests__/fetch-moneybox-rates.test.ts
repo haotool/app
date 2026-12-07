@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   assertMoneyBoxRatesIntegrity,
+  counterRows,
   guardPublishedAt,
   deriveMidpoint,
   mapUpstreamRow,
@@ -13,23 +16,46 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('保留來源發布時間與原始 per-1 十進位文字', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          '{"success":true,"data":{"publishedAt":"2026-09-21T10:00:00Z","rates":[{"currencyCode":"TWD","buyRate":42.15000000000000001,"sellRate":42.3}]}}',
-          { headers: { 'content-type': 'application/json' } },
-        ),
-      ),
-  );
+const jsonResponse = (body: unknown) =>
+  new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  });
+const fixture = JSON.parse(
+  readFileSync(join(__dirname, 'fixtures/moneybox-assets-myeongdong-main.json'), 'utf8'),
+) as { data: Record<string, unknown> };
+const assets = (exchangeRates: unknown[], code = 'myeongdong-main') => ({
+  success: true,
+  data: { ...fixture.data, code, exchangeRates },
+});
+
+it('golden：明洞本店 assets 只取臨櫃 exchangeRates，保留 per-1 原文且發布時間為 null', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(fixture)));
   const result = await fetchMoneyBoxRates();
-  expect(result.sourcePublishedAt).toBe('2026-09-21T10:00:00.000Z');
-  expect(result.fetchedAt).not.toBe(result.sourcePublishedAt);
-  expect(Object.keys(result)).not.toContain('v3SourcePublishedAt');
-  expect(result.sourceQuotes['TWD']!.buy).toBe('42.15000000000000001');
+
+  expect(result.sourcePublishedAt).toBeNull();
+  expect(result.sourceUrl).toBe('https://m-box.com/branch/myeongdong-main');
+  // 官網今日匯率牌價 = exchangeRates.buyRate（業者買入外幣）；線上價 35.88 不得混入。
+  expect(result.sourceQuotes['TWD']).toEqual({ buy: '39.1436', sell: '40.2', unitAmount: '1' });
+  expect(result.rates['TWD']).toMatchObject({ sell: 39.1436, buy: 40.2 });
+  // 上游 per-1；legacy v2 投影才換算為 per-100。
+  expect(result.sourceQuotes['JPY']).toMatchObject({ buy: '8.1593', unitAmount: '1' });
+  expect(result.rates['JPY']).toMatchObject({ sell: 815.93 });
+});
+
+it('分店代碼不符時拒寫，不把其他分店報價當成明洞本店', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(assets([], 'hongdae'))));
+  await expect(fetchMoneyBoxRates()).rejects.toThrow('branch mismatch');
+});
+
+it('excludedFrom* 任一為 true 時兩側皆視為未報價', () => {
+  const rows = counterRows(
+    assets([
+      { currencyCode: 'USD', buyRate: 1309, sellRate: 1324, excludedFromPurchase: true },
+      { currencyCode: 'TWD', buyRate: 39.1, sellRate: 40.2, excludedFromSale: false },
+    ]),
+  ) as { buyRate: unknown; sellRate: unknown }[];
+  expect(rows[0]).toMatchObject({ buyRate: null, sellRate: null });
+  expect(rows[1]).toMatchObject({ buyRate: 39.1, sellRate: 40.2 });
 });
 
 it.each([
@@ -82,25 +108,18 @@ it.each(['1junk', '-1', 'Infinity', 'N/A'])(
   },
 );
 
-it('未映射幣別、壞欄位與無時區 publishedAt 只跳過該列，不中止 v2', async () => {
+it('未映射幣別與壞欄位只跳過該列，不中止 v2', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          success: true,
-          data: {
-            publishedAt: '2026-09-21 10:00:00',
-            rates: [
-              { currencyCode: 'TWD', buyRate: '42.15', sellRate: '42.3' },
-              { currencyCode: 'AED', buyRate: '370', sellRate: '380' },
-              { currencyCode: 'EUR', buyRate: 'N/A', sellRate: '1500' },
-              { currencyCode: 'xx9', buyRate: '1', sellRate: '2' },
-            ],
-          },
-        }),
-        { headers: { 'content-type': 'application/json' } },
+      jsonResponse(
+        assets([
+          { currencyCode: 'TWD', buyRate: '42.15', sellRate: '42.3' },
+          { currencyCode: 'AED', buyRate: '370', sellRate: '380' },
+          { currencyCode: 'EUR', buyRate: 'N/A', sellRate: '1500' },
+          { currencyCode: 'xx9', buyRate: '1', sellRate: '2' },
+        ]),
       ),
     ),
   );

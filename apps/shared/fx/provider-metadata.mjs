@@ -35,7 +35,7 @@ export const FX_PROVIDER_METADATA = Object.freeze({
   moneybox: Object.freeze({
     name: 'MoneyBox 明洞換匯所',
     kind: 'exchange_shop',
-    sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange/',
+    sourceUrl: 'https://m-box.com/branch/myeongdong-main',
     termsUrl: null,
     redistributionStatus: 'unknown',
     attribution: '資料來源：MoneyBox 明洞換匯所',

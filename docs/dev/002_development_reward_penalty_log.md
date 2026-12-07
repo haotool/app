@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+441
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+442
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-moneybox-new-upstream
+- 原因：MoneyBox 換網域，舊 moneybox-exchange.com/api/rates 全站 301，抓取器拒絕轉址後牌價停更。
+- 解法：改讀官網分店頁使用的 assets 端點，只發布經取證的臨櫃 exchangeRates，分店 ID 改用官方 slug 並遷移既有偏好。
 
 - 日期：2026-12-08
 - ID：reward-ratewise-card-estimate-spot-mid

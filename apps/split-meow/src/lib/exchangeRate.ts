@@ -1,10 +1,19 @@
-import { FxReleaseError, loadRelease, FX_BASE_URLS } from '@app/shared/fx/release';
-import { freshness, normalizeMoneyboxSnapshot } from '@app/shared/fx';
+import { FxReleaseError, loadRelease } from '@app/shared/fx/release';
+import {
+  canonicalBranchId,
+  freshness,
+  MONEYBOX_DEFAULT_BRANCH_ID,
+  normalizeMoneyboxSnapshot,
+} from '@app/shared/fx';
 import { isFxV3Public } from '@app/shared/fx/public';
 
 /** v3 未公開時沿用 main 的 v2 CDN 端點與行為（不請求 v3 current、不顯示參考值提示）。 */
 const LEGACY_RATE_URL =
   'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/providers/moneybox/latest.json';
+const LEGACY_RATE_URLS = [
+  LEGACY_RATE_URL,
+  'https://raw.githubusercontent.com/haotool/app/data/public/rates/providers/moneybox/latest.json',
+] as const;
 
 /** 匯率快照有效期：6 小時。 */
 export const RATE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -57,9 +66,9 @@ export async function fetchMoneyboxRate(now = new Date().toISOString()): Promise
     // 只有 v3 current 明確尚未發布（兩個端點均 404）才沿用舊端點作明示參考。
     let value: unknown = null;
     let lastError: Error | null = null;
-    for (const base of FX_BASE_URLS) {
+    for (const url of LEGACY_RATE_URLS) {
       try {
-        const response = await fetch(new URL('../providers/moneybox/latest.json', base), {
+        const response = await fetch(url, {
           signal: AbortSignal.timeout(8000),
         });
         if (!response.ok) {
@@ -98,7 +107,8 @@ export async function fetchMoneyboxRate(now = new Date().toISOString()): Promise
         quote.fromCurrency === 'TWD' &&
         quote.toCurrency === 'KRW' &&
         quote.sourceQuote.deliveryMethod === 'cash' &&
-        quote.sourceQuote.branchId === 'myeongdong',
+        quote.sourceQuote.channel === 'branch' &&
+        canonicalBranchId(quote.sourceQuote.branchId) === MONEYBOX_DEFAULT_BRANCH_ID,
     );
   const publishedAt = quote?.sourceQuote.sourcePublishedAt ?? null;
   const quoteFreshness = quote?.rate ? freshness(quote, now) : null;

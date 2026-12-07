@@ -364,7 +364,7 @@ RateWise Cache Storage 清理（含 hydration 前 bootstrap 與冷啟動逾時�
 
 **MoneyBox `sell` 欄位全面回 0（上游停供）**：`cems.moneybox.or.kr` 自 2026-08-22 起對多數幣別回傳 `"sell": "0.0000"`（`parseFloat(...) || null` 會轉成 `null`）。腳本先判「上游停供」再判 TWD 個別數值，錯誤訊息為 `Upstream sell-quote outage: only N/M currencies carry a positive sell rate`；**不得**為了讓 CI 變綠而放寬 `TWD_SELL_MIN/MAX` 或由 `spbuy`／`spsell` 推導 `sell`——那等於對使用者輸出捏造的匯率。
 
-**MoneyBox 牌告端點轉址**：MoneyBox 自 2026 年 11 月起把 `moneybox-exchange.com/api/rates` 轉往國際預約站。抓取器遇到轉址或 HTML 即拒絕發布。官方分店線上預約價與臨櫃牌告適用條件不同，必須維持獨立報價序列。告警 URL 取自抓取器。韓元 SEO 比較使用同一筆來源牌告的兩側報價與發布日期，缺少其中一項便省略比較。
+**MoneyBox 換網域（2026-12）**：`moneybox-exchange.com` 全站 301 至 `global.m-box.com`。抓取器改讀官網分店頁自身使用的 `user-api.m-box.com/api/user/assets/myeongdong-main`，只發布 `exchangeRates`（等於官網今日匯率牌價、per-1 單位）；`onlineExchangeRates` 是線上申請價，維持不發布。上游無發布時間，`sourcePublishedAt` 必為 `null`。遇到轉址、HTML 或分店代碼不符即拒絕發布。分店 ID 後端用官方 slug，UI 顯示「明洞」，舊 `myeongdong` 經 `canonicalBranchId()` 遷移。
 
 **排程資料 workflow 的持續中斷升級節流（SSOT）**：高頻排程（MoneyBox 每 5 分鐘、288 次/日）在持續中斷時若每次都 fail，會產生同質失敗通知洪水而降低事故可見度。標準做法是**以 GitHub issue 作為持久信號**：MoneyBox 首次偵測建立同時帶 `outage:moneybox`、`severity:p1`、`bug` 的 issue，body 必須包含 `## 摘要`、`## 背景／證據`、`## 影響`、`## 範圍`、`## 驗收標準` 五段並 fail；其後每 `ESCALATION_INTERVAL_HOURS` 才留言＋fail 一次，節流視窗內輸出 `::warning::` 並 `exit 0`；抓取與 v2 發布流程完成後由 workflow 自動關閉該 issue。**此節流不等於綠燈掩蓋**——中斷期間必須同時存在常駐 open issue 與週期性紅燈，兩者缺一即回到原本「每次都 fail」的行為。所有 issue 查詢失敗一律 fallback 到 `exit 1`（fail-safe 只能更常失敗，不能更少）。恢復時未關閉 issue 會使下一次中斷從第一次執行就被節流，失去首次曝光，故自動關閉是必要環節而非優化。
 

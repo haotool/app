@@ -434,6 +434,16 @@ describe('converterStore', () => {
 
   // ── hydrated state schema validation ─────────────────────────────────────
   describe('hydrated state schema validation (__validateAndSanitize)', () => {
+    it('將舊分店 ID myeongdong 遷移為官方 slug，其他值原樣保留', () => {
+      useConverterStore.setState({ branchId: 'myeongdong' });
+      useConverterStore.getState().__validateAndSanitize();
+      expect(useConverterStore.getState().branchId).toBe('myeongdong-main');
+
+      useConverterStore.setState({ branchId: 'hongdae' });
+      useConverterStore.getState().__validateAndSanitize();
+      expect(useConverterStore.getState().branchId).toBe('hongdae');
+    });
+
     it('過濾 favorites 中不合法的貨幣代碼（舊 CurrencyPair 物件格式）', () => {
       // 模擬舊版 favorites 為 CurrencyPair[]（物件陣列）被 hydrate 進 store
       useConverterStore.setState({

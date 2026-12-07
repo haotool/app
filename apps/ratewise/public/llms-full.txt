@@ -315,7 +315,7 @@ GET https://app.haotool.org/ratewise/openapi.json
 ## Data Source
 
 - Source: 臺灣銀行牌告匯率（Bank of Taiwan）與 MoneyBox 換錢所 provider snapshot
-- Source URL: https://rate.bot.com.tw/xrt ; https://moneybox-exchange.com/zh-CHT/exchange/
+- Source URL: https://rate.bot.com.tw/xrt ; https://m-box.com/branch/myeongdong-main
 - Update mechanism: GitHub Actions 自動排程，約每 5 分鐘檢查更新
 - CDN: jsDelivr（全球 CDN，99.9% uptime）
 - Canonical contract: fromCurrency → toCurrency、rate 為每 1 fromCurrency 的 toCurrency decimal string；現金/即期與通路仍是 sourceQuote 的適用條件
