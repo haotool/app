@@ -83,8 +83,8 @@ const en = {
     switchToExchangeShop: 'Switch to exchange shop rate',
     cardRate: 'Card estimate',
     cardFee: 'Foreign transaction fee',
-    cardSpotBasis: 'Based on the Bank of Taiwan spot sell rate',
-    cardCashBasis: 'Based on the Bank of Taiwan cash sell rate for this currency',
+    cardSpotBasis: 'Based on the Bank of Taiwan spot mid rate',
+    cardCashBasis: 'No spot quote for this currency; based on the Bank of Taiwan cash mid rate',
     cardDisclosure:
       'For TWD billing, including your selected fee. Final charges depend on the network and issuer.',
     cardFallback: 'Fallback rates',
