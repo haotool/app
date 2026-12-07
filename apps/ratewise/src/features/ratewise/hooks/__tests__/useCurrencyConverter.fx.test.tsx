@@ -77,10 +77,11 @@ describe('v3 direction quotes', () => {
         }),
       { initialProps: { cardFeePercent: 2 as number | undefined } },
     );
-    expect(result.current.cardEstimate).toEqual({ rate: 1 / 30.6, basis: 'spot' });
+    // 即期中間價 (28 + 30) / 2 = 29，加 2% 手續費 = 29.58
+    expect(result.current.cardEstimate).toEqual({ rate: 1 / 29.58, basis: 'spot' });
 
     act(() => result.current.handleToAmountChange('100'));
-    await waitFor(() => expect(result.current.fromAmount).toBe('3060.00'));
+    await waitFor(() => expect(result.current.fromAmount).toBe('2958.00'));
 
     act(() => result.current.setFromCurrency('JPY'));
     await waitFor(() => expect(result.current.fromAmount).toBe(''));

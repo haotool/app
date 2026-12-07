@@ -21,13 +21,22 @@ export function getCardEstimate(
     return null;
   }
 
+  // 過渡期：卡組織匯率尚無合規來源，以臺銀牌告中間價近似卡組織批發匯率（docs/dev/050 §3.5）。
+  // 即期兩側齊全時用即期中間價，否則退回現金中間價並標示依據。
   const board = details?.[from === 'TWD' ? to : from];
-  const spot = board?.spot?.sell ?? 0;
-  const basis = Number.isFinite(spot) && spot > 0 ? 'spot' : 'cash';
-  const sell = board?.[basis]?.sell ?? 0;
-  if (!Number.isFinite(sell) || sell <= 0) return null;
+  const midpoint = (basis: RateType) => {
+    const buy = board?.[basis]?.buy ?? 0;
+    const sell = board?.[basis]?.sell ?? 0;
+    return Number.isFinite(buy) && Number.isFinite(sell) && buy > 0 && sell > 0
+      ? (buy + sell) / 2
+      : null;
+  };
+  const spotMid = midpoint('spot');
+  const basis: RateType = spotMid === null ? 'cash' : 'spot';
+  const mid = spotMid ?? midpoint('cash');
+  if (mid === null) return null;
 
-  const costInTwd = sell * (1 + feePercent / 100);
+  const costInTwd = mid * (1 + feePercent / 100);
   return { rate: from === 'TWD' ? 1 / costInTwd : costInTwd, basis };
 }
 

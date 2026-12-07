@@ -83,8 +83,8 @@ const ja = {
     switchToExchangeShop: '両替所レートに切替',
     cardRate: 'カード試算',
     cardFee: '海外利用手数料',
-    cardSpotBasis: '台湾銀行の直物売値を基に試算',
-    cardCashBasis: 'この通貨は台湾銀行の現金売値を基に試算',
+    cardSpotBasis: '台湾銀行の直物仲値を基に試算',
+    cardCashBasis: 'この通貨は直物相場がないため台湾銀行の現金仲値を基に試算',
     cardDisclosure:
       '台湾ドル建ての概算で、選択した手数料を含みます。請求額はカードブランドと発行会社により異なります。',
     cardFallback: '予備レート',

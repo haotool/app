@@ -7,16 +7,20 @@ const details = {
 };
 
 describe('card estimate', () => {
-  it('uses the spot sell side in both directions for a TWD bill', () => {
+  it('uses the spot midpoint plus fee in both directions for a TWD bill', () => {
     const purchase = getCardEstimate('USD', 'TWD', details, 1.5);
     const budget = getCardEstimate('TWD', 'USD', details, 1.5);
     expect(purchase?.basis).toBe('spot');
-    expect(purchase?.rate).toBeCloseTo(30.45);
-    expect(budget?.rate).toBeCloseTo(1 / 30.45);
+    // (29 + 30) / 2 × 1.015
+    expect(purchase?.rate).toBeCloseTo(29.9425);
+    expect(budget?.rate).toBeCloseTo(1 / 29.9425);
   });
 
-  it('uses cash sell when spot is missing and reports that basis', () => {
-    expect(getCardEstimate('KRW', 'TWD', details, 0)).toEqual({ rate: 0.025, basis: 'cash' });
+  it('falls back to the cash midpoint when either spot side is missing and reports that basis', () => {
+    expect(getCardEstimate('KRW', 'TWD', details, 0)?.rate).toBeCloseTo(0.023);
+    expect(getCardEstimate('KRW', 'TWD', details, 0)?.basis).toBe('cash');
+    const oneSided = { USD: { ...details.USD, spot: { buy: null, sell: 30 } } };
+    expect(getCardEstimate('USD', 'TWD', oneSided, 0)).toEqual({ rate: 30.5, basis: 'cash' });
   });
 
   it('rejects missing prices, unsupported pairs and out-of-range fees', () => {

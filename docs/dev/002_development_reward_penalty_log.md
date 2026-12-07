@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+440
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+441
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-ratewise-card-estimate-spot-mid
+- 原因：刷卡估算以臺銀即期賣出價近似卡組織匯率，系統性高估約半個買賣價差。
+- 解法：過渡期改用臺銀即期中間價加手續費，缺即期時退回現金中間價並標示依據。
 
 - 日期：2026-12-08
 - ID：reward-fx-v3-canonical-worker
