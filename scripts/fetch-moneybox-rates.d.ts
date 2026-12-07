@@ -49,6 +49,8 @@ export interface MoneyBoxFetchResult extends MoneyBoxSnapshot {
   sourceQuotes: Record<string, MoneyBoxSourceQuote>;
   sourcePublishedAt: string | null;
   fetchedAt: string;
+  sourceUrl: string;
+  apiUrl: string;
 }
 
 export interface RefreshDecision {
