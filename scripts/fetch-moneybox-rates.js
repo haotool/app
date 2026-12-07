@@ -1,6 +1,6 @@
 /**
  * 明洞換匯所（MoneyBox）匯率抓取腳本
- * 資料來源: https://moneybox-exchange.com/api/rates（2026-08 上游遷移，見 PRD 049 §2.1）
+ * 資料來源: https://user-api.m-box.com/api/user/assets/{branch}（2026-12 換網域，見 docs/dev/050 §10 R3）
  * 更新頻率: 每5分鐘（由 GitHub Actions cron 觸發，見 .github/workflows/update-moneybox-rates.yml）
  */
 
@@ -52,10 +52,17 @@ class AbortError extends Error {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// MoneyBox 公開 API。
-// 2026-08 上游遷移：官網已完全改打自有 endpoint，舊 cems.moneybox.or.kr 雖仍回 200
-// 但 18/20 幣別的 sell 恆為 0（半殘）。以瀏覽器攔截官網請求確認新端點（PRD 049 §2.1）。
-export const MONEYBOX_API_URL = 'https://moneybox-exchange.com/api/rates';
+// MoneyBox 公開 API（官網分店頁自身使用的端點）。
+// 2026-12 換網域：moneybox-exchange.com 全站 301 至 global.m-box.com，報價改由分店 assets 端點提供。
+// 分店 ID 用官方 slug，須與 apps/shared/fx 的 MONEYBOX_DEFAULT_BRANCH_ID 一致。
+export const MONEYBOX_BRANCH_ID = 'myeongdong-main';
+export const MONEYBOX_API_URL = `https://user-api.m-box.com/api/user/assets/${MONEYBOX_BRANCH_ID}`;
+const MONEYBOX_SOURCE_URL = `https://m-box.com/branch/${MONEYBOX_BRANCH_ID}`;
+
+// assets 有三組報價，只發布 exchangeRates（docs/dev/050 §10 R3 取證）：
+// - exchangeRates：等於官網「今日匯率」牌價，reservationExchangeRates 與其逐值相同 → 臨櫃現金牌價
+// - onlineExchangeRates：分店頁註明「線上申請匯率，可能與現場不同」→ 另一方案，暫不發布
+const COUNTER_RATE_SET = 'exchangeRates';
 
 // 新舊 API 的 buy/sell 語意**相反**：新 buyRate ≡ 舊 sell、新 sellRate ≡ 舊 buy。
 // 以官網買入/賣出欄位對照與價差方向三重驗證（PRD 049 §2.2）。
@@ -173,6 +180,26 @@ function mapUpstreamRow(item) {
 }
 
 /**
+ * 取出臨櫃牌價列。excludedFrom* 的買賣視角未經驗證，任一為 true 時兩側皆視為未報價，
+ * 寧可缺值也不發布方向可能錯誤的報價。sameDayPickupUnavailable 是取現限制，不影響價格。
+ */
+export function counterRows(payload) {
+  const branch = payload?.data;
+  if (branch?.code !== MONEYBOX_BRANCH_ID) {
+    throw new AbortError(
+      `MoneyBox branch mismatch: expected ${MONEYBOX_BRANCH_ID}, got ${branch?.code}`,
+    );
+  }
+  const rows = branch[COUNTER_RATE_SET];
+  if (!Array.isArray(rows)) return rows;
+  return rows.map((row) =>
+    row?.excludedFromPurchase === true || row?.excludedFromSale === true
+      ? { ...row, buyRate: null, sellRate: null }
+      : row,
+  );
+}
+
+/**
  * v3 來源原文（sourceQuotes）：幣別代碼非 ISO 三碼或欄位不可解析時只跳過該列並警示，
  * 不得中止 v2 latest 更新（與 main 的逐列容錯一致）。
  */
@@ -205,7 +232,8 @@ function safeSourcePublishedAt(value) {
 
 /**
  * 從 MoneyBox API 抓取所有貨幣匯率（帶重試機制）
- * 回應格式：{ success: true, data: { publishedAt, rates: [{ currencyCode, buyRate, sellRate }] } }
+ * 回應格式：{ success: true, data: { code, exchangeRates: [{ currencyCode, buyRate, sellRate, excludedFrom* }] } }
+ * 上游不提供牌價發布時間，sourcePublishedAt 一律 null（新鮮度標 unknown，不以擷取時間冒充）。
  *
  * 欄位對應（**語意相反，勿照字面對接**）：
  * - legacy `sell` ← 上游 `buyRate`（換匯所買入外幣＝旅客持外幣換 KRW 的到手匯率）
@@ -261,7 +289,7 @@ async function fetchMoneyBoxRates() {
       } catch {
         throw new AbortError('MoneyBox quote feed returned malformed JSON');
       }
-      const upstreamRows = data?.data?.rates;
+      const upstreamRows = counterRows(data);
 
       if (data?.success !== true || !Array.isArray(upstreamRows) || upstreamRows.length === 0) {
         throw new AbortError(
@@ -289,7 +317,7 @@ async function fetchMoneyBoxRates() {
       return {
         timestamp: fetchedAt,
         fetchedAt,
-        sourcePublishedAt: safeSourcePublishedAt(data.data.publishedAt),
+        sourcePublishedAt: null,
         sourceQuotes,
         updateTime: new Date().toLocaleString('zh-TW', {
           timeZone: 'Asia/Seoul',
@@ -302,7 +330,7 @@ async function fetchMoneyBoxRates() {
           hour12: false,
         }),
         source: 'MoneyBox (明洞換匯所聯盟)',
-        sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange',
+        sourceUrl: MONEYBOX_SOURCE_URL,
         apiUrl: MONEYBOX_API_URL,
         base: 'KRW',
         rates,

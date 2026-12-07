@@ -212,7 +212,7 @@
       "historyEndpoint": "https://raw.githubusercontent.com/haotool/app/data/public/rates/providers/moneybox/history/{YYYY-MM-DD}.json",
       "cdnCurrentEndpoint": "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/providers/moneybox/latest.json",
       "cdnHistoryEndpoint": "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/providers/moneybox/history/{YYYY-MM-DD}.json",
-      "sourceUrl": "https://moneybox-exchange.com/zh-CHT/exchange/",
+      "sourceUrl": "https://m-box.com/branch/myeongdong-main",
       "termsUrl": null,
       "redistributionStatus": "unknown",
       "attribution": "資料來源：MoneyBox 明洞換匯所",

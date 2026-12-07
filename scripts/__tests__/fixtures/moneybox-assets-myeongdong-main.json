@@ -1,0 +1,161 @@
+{
+  "success": true,
+  "message": "자산 조회 완료",
+  "data": {
+    "code": "myeongdong-main",
+    "name": "머니박스 명동본점",
+    "nameEn": "Myeongdong Main 1",
+    "operationStatus": "OPERATING",
+    "sameDayPickupSuspended": false,
+    "exchangeRates": [
+      {
+        "currencyCode": "USD",
+        "buyRate": 1309.402,
+        "sellRate": 1324,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "TWD",
+        "buyRate": 39.1436,
+        "sellRate": 40.2,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "EUR",
+        "buyRate": 1420.0082,
+        "sellRate": 1426,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "VND",
+        "buyRate": 0.052,
+        "sellRate": 0.0531,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "JPY",
+        "buyRate": 8.1593,
+        "sellRate": 8.2,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "IDR",
+        "buyRate": 0.0716,
+        "sellRate": 0.08,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      }
+    ],
+    "reservationExchangeRates": [
+      {
+        "currencyCode": "EUR",
+        "buyRate": 1420.0082,
+        "sellRate": 1426,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "IDR",
+        "buyRate": 0.0716,
+        "sellRate": 0.08,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "USD",
+        "buyRate": 1309.402,
+        "sellRate": 1324,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "VND",
+        "buyRate": 0.052,
+        "sellRate": 0.0531,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "JPY",
+        "buyRate": 8.1593,
+        "sellRate": 8.2,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "TWD",
+        "buyRate": 39.1436,
+        "sellRate": 40.2,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      }
+    ],
+    "onlineExchangeRates": [
+      {
+        "currencyCode": "USD",
+        "buyRate": 1312.1608,
+        "sellRate": 1324,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "TWD",
+        "buyRate": 35.88,
+        "sellRate": 40.2,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "EUR",
+        "buyRate": 1425.408,
+        "sellRate": 1426,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "VND",
+        "buyRate": 0.0477,
+        "sellRate": 0.0531,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "JPY",
+        "buyRate": 8.1879,
+        "sellRate": 8.2,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      },
+      {
+        "currencyCode": "IDR",
+        "buyRate": 0.0681,
+        "sellRate": 0.08,
+        "sameDayPickupUnavailable": false,
+        "excludedFromSale": false,
+        "excludedFromPurchase": false
+      }
+    ]
+  }
+}

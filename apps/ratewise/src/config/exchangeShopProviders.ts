@@ -23,7 +23,7 @@ export const EXCHANGE_SHOP_PROVIDERS: Readonly<Partial<Record<CurrencyCode, Exch
       cdnUrl: `${CDN_DATA_BASE}${PROVIDER_RATES_PATH.latest('moneybox')}`,
       cdnUrlFallback: `${RAW_DATA_BASE}${PROVIDER_RATES_PATH.latest('moneybox')}`,
       source: 'MoneyBox',
-      sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange',
+      sourceUrl: 'https://m-box.com/branch/myeongdong-main',
       getSellRate: (raw: unknown): number | null => {
         const data = raw as { rates?: { TWD?: { sell?: unknown } } } | null;
         const sell = data?.rates?.TWD?.sell;

@@ -14,6 +14,7 @@
  * - 從舊版個別 localStorage key 的一次性遷移
  */
 
+import { canonicalBranchId } from '@app/shared/fx';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
@@ -197,6 +198,10 @@ function buildSanitizePatch(state: ConverterState): Partial<PersistentFields> | 
   }
   if (state.branchId !== null && typeof state.branchId !== 'string') {
     patch.branchId = null;
+    dirty = true;
+  } else if (canonicalBranchId(state.branchId) !== state.branchId) {
+    // 分店 ID 改用上游官方 slug；遷移已存偏好，使用者選擇不失效。
+    patch.branchId = canonicalBranchId(state.branchId);
     dirty = true;
   }
   if (!(CONVERTER_MODES as readonly string[]).includes(state.lastConverterView)) {

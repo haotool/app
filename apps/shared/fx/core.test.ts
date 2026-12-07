@@ -741,8 +741,8 @@ describe('B3 public contract', () => {
       rates: { TWD: { sell: 41.5, buy: 42 } },
     });
     expect(shop.map((quote) => quote.quoteSeriesId)).toEqual([
-      'fx3:moneybox:cash:branch:KR:myeongdong:TWD-KRW',
-      'fx3:moneybox:cash:branch:KR:myeongdong:KRW-TWD',
+      'fx3:moneybox:cash:branch:KR:myeongdong-main:TWD-KRW',
+      'fx3:moneybox:cash:branch:KR:myeongdong-main:KRW-TWD',
     ]);
     expect(twdToUsd.quoteSeriesId).toBe('fx3:bot:cash:branch:TW:-:TWD-USD');
     expect(twdToUsd.quoteId).toBe(`${twdToUsd.quoteSeriesId}@${row.sourcePublishedAt}`);

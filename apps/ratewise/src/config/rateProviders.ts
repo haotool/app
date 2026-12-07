@@ -44,7 +44,8 @@ export const RATE_PROVIDERS = {
     sourceKind: 'exchange-shop',
     label: '明洞換匯所',
     shortLabel: 'MoneyBox',
-    branchLabels: { myeongdong: '明洞' },
+    // 後端用官方 slug，UI 一律顯示易懂名稱；舊 ID 保留給已發布的歷史資料。
+    branchLabels: { 'myeongdong-main': '明洞', myeongdong: '明洞' },
     supportedRateTypes: ['cash'],
     supportedCurrencies: getSupportedExchangeShopCurrencies(),
     apiPaths: {

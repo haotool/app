@@ -543,6 +543,17 @@ export function normalizeBankSnapshot(value: unknown): QuoteSnapshot[] {
     ),
   );
 }
+/** MoneyBox 分店 ID 以上游官方 slug 為準（m-box.com/branch/{slug}）；舊 ID 僅供既有偏好與已發布資料對照。 */
+export const MONEYBOX_DEFAULT_BRANCH_ID = 'myeongdong-main';
+const LEGACY_BRANCH_IDS: Readonly<Record<string, string>> = {
+  myeongdong: MONEYBOX_DEFAULT_BRANCH_ID,
+};
+
+/** 將舊分店 ID 對應到現行 ID；未知值原樣回傳。 */
+export function canonicalBranchId<T extends string | null | undefined>(branchId: T): T | string {
+  return (branchId && LEGACY_BRANCH_IDS[branchId]) ?? branchId;
+}
+
 export function normalizeMoneyboxSnapshot(value: unknown): QuoteSnapshot[] {
   const payload = record(value),
     canonicalRows = payload['sourceQuotes'] !== undefined,
@@ -577,9 +588,10 @@ export function normalizeMoneyboxSnapshot(value: unknown): QuoteSnapshot[] {
         channel: ['branch', 'online', 'atm', 'unknown'].includes(String(prices['channel']))
           ? (prices['channel'] as SourceQuote['channel'])
           : 'branch',
-        ...(typeof prices['branchId'] === 'string'
-          ? { branchId: prices['branchId'] }
-          : { branchId: 'myeongdong' }),
+        branchId:
+          typeof prices['branchId'] === 'string'
+            ? canonicalBranchId(prices['branchId'])
+            : MONEYBOX_DEFAULT_BRANCH_ID,
         feeStatus: 'unknown',
         originalBuyField: canonicalRows ? 'buyRate' : 'sell',
         originalSellField: canonicalRows ? 'sellRate' : 'buy',
