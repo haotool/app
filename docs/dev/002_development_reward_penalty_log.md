@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+439
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+440
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-v3-canonical-worker
+- 原因：公開匯率 API 依賴 jsDelivr，v3 物件超過套件上限回 403，指標也最多落後 12 小時。
+- 解法：在 app.haotool.org/ratewise/api/v3/ 以 Worker 代理 data 分支，驗證結構與 SHA-256 後才寫入邊緣快取。
 
 - 日期：2026-12-02
 - ID：reward-ratewise-prerender-dist-readiness

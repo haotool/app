@@ -1,16 +1,17 @@
-/* global HTMLRewriter, performance */
+/* global HTMLRewriter, performance, AbortSignal, TextDecoder */
 
 // apps/shared/fx/publisher-metadata.mjs is a deploy dependency of this Worker.
-import { FX_PUBLISHER } from '../../apps/shared/fx/publisher-metadata.mjs';
+import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
 
 /**
- * 安全標頭 Worker v6.9
+ * 安全標頭 Worker v7.0
  *
  * 處理 Cloudflare 無法以固定規則精準表達的安全邏輯。
  * 固定站點級政策由 Cloudflare Edge 管理，Worker 專注於路由分層 CSP、
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
+ * - v7.0: 匯率 API v3 canonical 交付（/ratewise/api/v3/ 代理 data 分支、edge 快取、sha256 驗證與 ETag）
  * - v6.9: RateWise API 與 OpenAPI 回應附加 terms-of-service Link
  * - v6.8: 移除已淘汰的 VERCEL_ORIGIN 回退，靜態 origin 僅由 STATIC_ORIGIN（Cloudflare Pages）決定
  * - v6.7: 新增 a320-flight-deck CSP profile（Google Fonts），Permissions-Policy 允許同源 accelerometer/gyroscope 供手機傾斜操控
@@ -48,7 +49,7 @@ import { FX_PUBLISHER } from '../../apps/shared/fx/publisher-metadata.mjs';
  * - v3.6: 改用 HTMLRewriter 解析 inline script
  */
 
-const SECURITY_POLICY_VERSION = '6.9';
+const SECURITY_POLICY_VERSION = '7.0';
 const CSP_REPORT_MAX_BYTES = 16 * 1024;
 const HASHED_ASSET_PATH = /^\/(?:[^/]+\/)?assets\/[^/]+-[A-Za-z0-9_-]{6,12}\.(?:js|css|mjs)$/;
 
@@ -92,6 +93,24 @@ const RATEWISE_PAGE_MARKDOWN_MIRRORS = new Map([
 	['/ratewise/card-rate-guide/', '/ratewise/card-rate-guide.md'],
 ]);
 const PLAIN_TEXT_SEO_PATHS = new Set(['/robots.txt', '/ratewise/robots.txt', '/ratewise/llms.txt']);
+
+// 匯率 API v3 canonical 交付：/ratewise/api/v3/ 代理 data 分支。
+// 上游回應一律先驗證（pointer 結構、內容定址物件 sha256）才寫入 edge 快取，避免快取汙染；
+// 只在 canonical host 生效，API 前綴內未列名路徑回 404，僅 contract.schema.json 交給 Pages。
+const FX_V3_PUBLIC_PREFIX = new URL(FX_V3_CANONICAL_BASE_URL).pathname;
+const FX_V3_PAGES_PATHS = new Set(['contract.schema.json']);
+const FX_V3_OBJECT_PATH = /^(?:releases|objects)\/([a-f0-9]{64})\.json$/;
+const FX_V3_MAX_BYTES = 4 * 1024 * 1024;
+const FX_V3_FETCH_TIMEOUT_MS = 8000;
+const FX_V3_POINTER_CACHE_CONTROL = 'public, max-age=30, s-maxage=60';
+const FX_V3_OBJECT_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const FX_V3_CORS_HEADERS = {
+	'Access-Control-Allow-Origin': '*',
+	'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+	'Access-Control-Allow-Headers': 'If-None-Match',
+	'Access-Control-Expose-Headers': 'ETag',
+	'Access-Control-Max-Age': '86400',
+};
 
 function shouldCanonicalizePlainTextSeoContentType(pathname) {
 	return PLAIN_TEXT_SEO_PATHS.has(pathname);
@@ -531,7 +550,8 @@ const SPLIT_MEOW_HTML_PROFILE = createHtmlProfile({
 	// 保留 fallback 的遠端頭像白名單：Split Meow 成員頭像可能來自 legacy https 來源，
 	// 未帶 img-src https: 會在專屬 profile 下被 CSP 擋下。
 	imgSources: ['https:'],
-	connectSources: [CLOUDFLARE_INSIGHTS_SCRIPT, 'https://cdn.jsdelivr.net'],
+	// 匯率：canonical 為同源；GitHub Raw 是 v3 備援，jsDelivr 供 v2 相容讀取。
+	connectSources: [CLOUDFLARE_INSIGHTS_SCRIPT, 'https://cdn.jsdelivr.net', 'https://raw.githubusercontent.com'],
 });
 
 const PAPERTRADE_HTML_PROFILE = createHtmlProfile({
@@ -788,6 +808,134 @@ function stripOriginLeakHeaders(response) {
  * @param {Object} timings - 各階段耗時（毫秒）
  * @returns {string} Server-Timing 標頭值
  */
+/** 解析 v3 公開路徑；null 表示不歸 v3 handler（非 canonical host、非 API 前綴或 Pages 資源）。 */
+function resolveFxV3Route(url) {
+	if (url.host !== APP_HOST || !url.pathname.startsWith(FX_V3_PUBLIC_PREFIX)) return null;
+	const relativePath = url.pathname.slice(FX_V3_PUBLIC_PREFIX.length);
+	if (FX_V3_PAGES_PATHS.has(relativePath)) return null;
+	if (relativePath === 'current.json') return { kind: 'pointer', relativePath };
+	const objectMatch = FX_V3_OBJECT_PATH.exec(relativePath);
+	if (objectMatch) return { kind: 'object', relativePath, sha256: objectMatch[1] };
+	return { kind: 'not_found', relativePath };
+}
+
+function fxV3Response(body, status, headers, workerStart) {
+	return new Response(body, {
+		status,
+		headers: {
+			...FX_V3_CORS_HEADERS,
+			'X-Content-Type-Options': 'nosniff',
+			'Cross-Origin-Resource-Policy': 'cross-origin',
+			'X-Security-Policy-Version': SECURITY_POLICY_VERSION,
+			'Server-Timing': buildServerTiming({ total: performance.now() - workerStart }),
+			...headers,
+		},
+	});
+}
+
+/** RFC 9110 §13.1.2：If-None-Match 採弱比較，支援清單與 `*`。 */
+function matchesIfNoneMatch(headerValue, etag) {
+	if (!headerValue) return false;
+	if (headerValue.trim() === '*') return true;
+	const opaque = (tag) => tag.trim().replace(/^W\//, '');
+	return headerValue.split(',').some((tag) => opaque(tag) === opaque(etag));
+}
+
+function isValidFxV3Pointer(value) {
+	return (
+		value !== null &&
+		typeof value === 'object' &&
+		value.schemaVersion === '3.0' &&
+		typeof value.releaseId === 'string' &&
+		/^[a-f0-9]{64}$/.test(value.releaseId) &&
+		value.manifest?.path === `releases/${value.releaseId}.json` &&
+		value.manifest?.sha256 === value.releaseId
+	);
+}
+
+async function sha256Hex(bytes) {
+	const hash = await crypto.subtle.digest('SHA-256', bytes);
+	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** 自上游取得並驗證；回傳 { bytes, sha256 } 或 { status }（對外錯誤碼）。上游子請求不進 edge 快取。 */
+async function fetchVerifiedFxV3(route) {
+	let upstream;
+	try {
+		upstream = await fetch(`${FX_V3_RAW_BASE_URL}${route.relativePath}`, {
+			headers: { Accept: 'application/json' },
+			redirect: 'manual',
+			signal: AbortSignal.timeout(FX_V3_FETCH_TIMEOUT_MS),
+			cf: { cacheTtl: -1 },
+		});
+	} catch {
+		return { status: 503 };
+	}
+	if (upstream.status === 404) return { status: 404 };
+	if (upstream.status === 429 || upstream.status >= 500) return { status: 503 };
+	if (upstream.status !== 200) return { status: 502 };
+
+	const declaredLength = Number(upstream.headers.get('content-length'));
+	if (declaredLength > FX_V3_MAX_BYTES) return { status: 502 };
+	const bytes = new Uint8Array(await upstream.arrayBuffer());
+	if (bytes.byteLength > FX_V3_MAX_BYTES) return { status: 502 };
+
+	const sha256 = await sha256Hex(bytes);
+	if (route.kind === 'object' && sha256 !== route.sha256) return { status: 502 };
+	let parsed;
+	try {
+		parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+	} catch {
+		return { status: 502 };
+	}
+	if (route.kind === 'pointer' && !isValidFxV3Pointer(parsed)) return { status: 502 };
+	return { bytes, sha256 };
+}
+
+async function handleFxV3Request(request, url, route, workerStart, ctx) {
+	if (request.method === 'OPTIONS') return fxV3Response(null, 204, {}, workerStart);
+	if (request.method !== 'GET' && request.method !== 'HEAD') {
+		return fxV3Response(null, 405, { Allow: 'GET, HEAD, OPTIONS' }, workerStart);
+	}
+	const noStore = { 'Cache-Control': 'no-store' };
+	if (route.kind === 'not_found') return fxV3Response(null, 404, noStore, workerStart);
+
+	const cache = globalThis.caches?.default;
+	const cacheKey = new Request(`${url.origin}${url.pathname}`);
+	let verified = await cache?.match(cacheKey);
+	if (!verified) {
+		const result = await fetchVerifiedFxV3(route);
+		if (!result.bytes) {
+			const retry = result.status === 503 ? { 'Retry-After': '60' } : {};
+			return fxV3Response(null, result.status, { ...noStore, ...retry }, workerStart);
+		}
+		verified = new Response(result.bytes, {
+			headers: {
+				'Content-Type': 'application/json; charset=utf-8',
+				'Cache-Control': route.kind === 'pointer' ? FX_V3_POINTER_CACHE_CONTROL : FX_V3_OBJECT_CACHE_CONTROL,
+				ETag: `"${result.sha256}"`,
+			},
+		});
+		if (cache) {
+			const put = cache.put(cacheKey, verified.clone());
+			if (ctx?.waitUntil) ctx.waitUntil(put);
+			else await put;
+		}
+	}
+
+	const etag = verified.headers.get('etag');
+	const headers = {
+		'Content-Type': 'application/json; charset=utf-8',
+		'Cache-Control': verified.headers.get('cache-control'),
+		ETag: etag,
+		Link: `<${FX_PUBLISHER.termsUrl}>; rel="terms-of-service"`,
+	};
+	if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
+		return fxV3Response(null, 304, headers, workerStart);
+	}
+	return fxV3Response(request.method === 'HEAD' ? null : verified.body, 200, headers, workerStart);
+}
+
 function buildServerTiming(timings) {
 	const entries = [];
 	if (timings.fetch != null) {
@@ -898,7 +1046,7 @@ function rewriteOriginRedirect(response, requestedUrl, staticOrigin) {
 }
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const workerStart = performance.now();
 		const url = new URL(request.url);
 		const isRatewisePath = url.pathname.startsWith('/ratewise/');
@@ -941,6 +1089,11 @@ export default {
 
 		if (url.pathname === '/ratewise/csp-report') {
 			return handleCspReport(request);
+		}
+
+		const fxV3Route = resolveFxV3Route(url);
+		if (fxV3Route !== null) {
+			return handleFxV3Request(request, url, fxV3Route, workerStart, ctx);
 		}
 
 		const fetchStart = performance.now();
