@@ -1,10 +1,20 @@
+import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-import worker, { WORKFLOW, dispatchWorkflow } from '../../fx-scheduler/src/worker.js';
+import worker, { WORKFLOW, createAppJwt, dispatchWorkflow } from '../../fx-scheduler/src/worker.js';
 
 const root = join(__dirname, '../..');
+const pair = (type: 'pkcs1' | 'pkcs8') =>
+  generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type, format: 'pem' },
+  });
+
+const decode = (part: string) =>
+  JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 
 describe('fx-scheduler worker', () => {
   it('目標 workflow 存在且接受 workflow_dispatch', () => {
@@ -12,26 +22,51 @@ describe('fx-scheduler worker', () => {
     expect(workflow).toMatch(/^\s+workflow_dispatch:/m);
   });
 
-  it('以 Bearer token 對 main 發出 dispatch', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
-    await dispatchWorkflow('t0k', fetchImpl);
-    const [url, init] = fetchImpl.mock.calls[0] as [
+  it.each(['pkcs1', 'pkcs8'] as const)('以 %s 私鑰簽出可驗證的 RS256 App JWT', async (type) => {
+    const { publicKey, privateKey } = pair(type);
+    const jwt = await createAppJwt('123', privateKey, 1_000_000);
+    const [header, payload, signature] = jwt.split('.') as [string, string, string];
+    expect(decode(header)).toEqual({ alg: 'RS256', typ: 'JWT' });
+    expect(decode(payload)).toEqual({ iat: 999_940, exp: 1_000_540, iss: '123' });
+    const verifier = createVerify('RSA-SHA256').update(`${header}.${payload}`);
+    expect(verifier.verify(publicKey, Buffer.from(signature, 'base64url'))).toBe(true);
+  });
+
+  it('App JWT → installation token（僅 actions:write）→ dispatch main', async () => {
+    const { privateKey } = pair('pkcs1');
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ id: 42 }))
+      .mockResolvedValueOnce(Response.json({ token: 'ghs_x' }, { status: 201 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await dispatchWorkflow({ GITHUB_APP_ID: '123', GITHUB_APP_PRIVATE_KEY: privateKey }, fetchImpl);
+
+    const calls = fetchImpl.mock.calls as [
       string,
-      RequestInit & { headers: Record<string, string>; body: string },
-    ];
-    expect(url).toBe(
+      RequestInit & { headers: Record<string, string> },
+    ][];
+    expect(calls.map(([url]) => url)).toEqual([
+      'https://api.github.com/repos/haotool/app/installation',
+      'https://api.github.com/app/installations/42/access_tokens',
       'https://api.github.com/repos/haotool/app/actions/workflows/update-latest-rates.yml/dispatches',
-    );
-    expect(init.headers['Authorization']).toBe('Bearer t0k');
-    expect(JSON.parse(init.body)).toEqual({ ref: 'main' });
+    ]);
+    expect(JSON.parse(calls[1]![1].body as string)).toEqual({
+      repositories: ['app'],
+      permissions: { actions: 'write' },
+    });
+    expect(calls[2]![1].headers['Authorization']).toBe('Bearer ghs_x');
+    expect(JSON.parse(calls[2]![1].body as string)).toEqual({ ref: 'main' });
   });
 
   it('GitHub 回應非 2xx 時拋錯（讓 Cron 調用標示失敗）', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response('Bad credentials', { status: 401 }));
-    await expect(dispatchWorkflow('t', fetchImpl)).rejects.toThrow('401 Bad credentials');
+    const { privateKey } = pair('pkcs1');
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('Not Found', { status: 404 }));
+    await expect(
+      dispatchWorkflow({ GITHUB_APP_ID: '1', GITHUB_APP_PRIVATE_KEY: privateKey }, fetchImpl),
+    ).rejects.toThrow('404 Not Found');
   });
 
   it('缺 secret 時拋錯，不靜默略過', async () => {
-    await expect(worker.scheduled({}, {})).rejects.toThrow('GITHUB_DISPATCH_TOKEN');
+    await expect(worker.scheduled({}, {})).rejects.toThrow('GITHUB_APP_ID');
   });
 });

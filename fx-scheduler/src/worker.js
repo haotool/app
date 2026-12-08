@@ -1,30 +1,89 @@
 // GitHub Actions schedule 在高負載時會延遲或丟棄（5 分鐘 cron 實測每日僅觸發 3–6 次），
 // 台銀牌告改由 Cloudflare Cron Trigger 每 5 分鐘呼叫 workflow_dispatch；GitHub 端 cron 降為每小時備援。
+// 授權採 GitHub App（金鑰不過期、不綁個人），每次以 App JWT 換取只含 actions:write 的短效 installation token。
 // MoneyBox 依上游 max-age=14400 每 4 小時輪詢（049 §18.2），低頻 GitHub cron 已足夠，不經此 Worker。
 
+export const REPO = 'haotool/app';
 export const WORKFLOW = 'update-latest-rates.yml';
-const DISPATCH_URL = `https://api.github.com/repos/haotool/app/actions/workflows/${WORKFLOW}/dispatches`;
+const API = 'https://api.github.com';
+const HEADERS = {
+  Accept: 'application/vnd.github+json',
+  'User-Agent': 'haotool-fx-scheduler',
+  'X-GitHub-Api-Version': '2022-11-28',
+};
 
-export async function dispatchWorkflow(token, fetchImpl = fetch) {
-  const res = await fetchImpl(DISPATCH_URL, {
+const base64url = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+const derLength = (n) => (n < 0x80 ? [n] : n < 0x100 ? [0x81, n] : [0x82, n >> 8, n & 0xff]);
+
+/** GitHub 下載的私鑰為 PKCS#1；WebCrypto 只收 PKCS#8，故包上 rsaEncryption AlgorithmIdentifier。 */
+export function pemToPkcs8(pem) {
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
+  if (pem.includes('BEGIN PRIVATE KEY')) return der;
+  const algorithm = [
+    0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
+  ];
+  const body = [0x02, 0x01, 0x00, ...algorithm, 0x04, ...derLength(der.length), ...der];
+  return new Uint8Array([0x30, ...derLength(body.length), ...body]);
+}
+
+export async function createAppJwt(
+  appId,
+  privateKeyPem,
+  nowSeconds = Math.floor(Date.now() / 1000),
+) {
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToPkcs8(privateKeyPem),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const encode = (obj) => base64url(new TextEncoder().encode(JSON.stringify(obj)));
+  // iat 回推 60 秒容忍時鐘偏差；exp 上限 10 分鐘（GitHub 規定）。
+  const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iat: nowSeconds - 60, exp: nowSeconds + 540, iss: String(appId) })}`;
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(unsigned),
+  );
+  return `${unsigned}.${base64url(signature)}`;
+}
+
+async function github(fetchImpl, path, token, init = {}) {
+  const res = await fetchImpl(`${API}${path}`, {
+    ...init,
+    headers: { ...HEADERS, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  });
+  if (!res.ok)
+    throw new Error(
+      `GitHub ${init.method ?? 'GET'} ${path} failed: ${res.status} ${await res.text()}`,
+    );
+  return res.status === 204 ? null : res.json();
+}
+
+export async function dispatchWorkflow(env, fetchImpl = fetch) {
+  const jwt = await createAppJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
+  const { id } = await github(fetchImpl, `/repos/${REPO}/installation`, jwt);
+  const { token } = await github(fetchImpl, `/app/installations/${id}/access_tokens`, jwt, {
     method: 'POST',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'User-Agent': 'haotool-fx-scheduler',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
+    body: JSON.stringify({ repositories: [REPO.split('/')[1]], permissions: { actions: 'write' } }),
+  });
+  await github(fetchImpl, `/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, token, {
+    method: 'POST',
     body: JSON.stringify({ ref: 'main' }),
   });
-  if (!res.ok) {
-    throw new Error(`workflow_dispatch ${WORKFLOW} failed: ${res.status} ${await res.text()}`);
-  }
 }
 
 export default {
   async scheduled(_controller, env) {
-    if (!env.GITHUB_DISPATCH_TOKEN) throw new Error('GITHUB_DISPATCH_TOKEN secret not configured');
-    await dispatchWorkflow(env.GITHUB_DISPATCH_TOKEN);
+    if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) {
+      throw new Error('GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY secrets not configured');
+    }
+    await dispatchWorkflow(env);
   },
 };
