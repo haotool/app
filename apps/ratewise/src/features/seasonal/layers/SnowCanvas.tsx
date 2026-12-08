@@ -125,8 +125,9 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
       sprites = buildSprites(light, dpr);
       // 手機網址列伸縮也會觸發 resize；數量差距小時沿用現有雪點，避免整片重置。
       if (Math.abs(pool - flakes.length) <= flakes.length * 0.2) return;
+      // 依索引交錯分配景深（黃金比例序列），任何前綴（一般雪量只畫前段）都涵蓋三層。
       flakes = Array.from({ length: pool }, (_, i) => {
-        const ratio = i / pool;
+        const ratio = (i * 0.618034) % 1;
         const depth =
           ratio < DEPTHS[0].share ? 0 : ratio < DEPTHS[0].share + DEPTHS[1].share ? 1 : 2;
         return spawn(width, height, depth);

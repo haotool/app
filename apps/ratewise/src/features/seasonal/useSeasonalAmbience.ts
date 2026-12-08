@@ -23,10 +23,13 @@ export function useSeasonalAmbience() {
 
   useEffect(() => {
     clearLegacySeasonalKeys();
-    const sync = () => setSeasonal(isSeasonalEnabled() ? getChristmasAmbience(new Date()) : null);
-    sync();
-    window.addEventListener(SEASONAL_TOGGLE_EVENT, sync);
-    return () => window.removeEventListener(SEASONAL_TOGGLE_EVENT, sync);
+    const apply = (enabled: boolean) =>
+      setSeasonal(enabled ? getChristmasAmbience(new Date()) : null);
+    // 以事件攜帶的偏好為準：storage 寫入失敗時，本次工作階段仍能關閉效果。
+    const onToggle = (event: Event) => apply((event as CustomEvent<boolean>).detail !== false);
+    apply(isSeasonalEnabled());
+    window.addEventListener(SEASONAL_TOGGLE_EVENT, onToggle);
+    return () => window.removeEventListener(SEASONAL_TOGGLE_EVENT, onToggle);
   }, []);
 
   useEffect(() => {

@@ -46,6 +46,17 @@ describe('useSeasonalAmbience', () => {
     expect(result.current.ambience).toBeNull();
   });
 
+  it('localStorage 寫入失敗時，關閉偏好仍於本次工作階段生效', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 9) });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { result } = renderHook(() => useSeasonalAmbience());
+    act(() => setSeasonalEnabled(false));
+    expect(result.current.ambience).toBeNull();
+    setItem.mockRestore();
+  });
+
   it('季節外彩蛋暫時掛上落雪，9 秒後卸載', () => {
     vi.useFakeTimers({ now: new Date(2026, 6, 1) });
     const { result } = renderHook(() => useSeasonalAmbience());

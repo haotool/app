@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { NonCriticalLazyBoundary } from '../../components/NonCriticalLazyBoundary';
 import { useSeasonalAmbience } from './useSeasonalAmbience';
 
 const SeasonalAmbience = lazy(() => import('./SeasonalAmbience'));
@@ -7,9 +8,12 @@ const SeasonalAmbience = lazy(() => import('./SeasonalAmbience'));
 export function SeasonalAmbienceRoot() {
   const { ambience, burst } = useSeasonalAmbience();
   if (!ambience) return null;
+  // 裝飾載入失敗（斷線、chunk 404）時只隱藏裝飾，不冒泡到路由錯誤頁。
   return (
-    <Suspense fallback={null}>
-      <SeasonalAmbience ambience={ambience} burst={burst} />
-    </Suspense>
+    <NonCriticalLazyBoundary resetKey={ambience.id}>
+      <Suspense fallback={null}>
+        <SeasonalAmbience ambience={ambience} burst={burst} />
+      </Suspense>
+    </NonCriticalLazyBoundary>
   );
 }
