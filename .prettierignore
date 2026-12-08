@@ -75,6 +75,7 @@ apps/ratewise/src/config/generated/rating-snapshot.ts
 # Cloudflare Worker config (JSONC with trailing commas)
 rating-api/wrangler.jsonc
 security-headers/wrangler.jsonc
+fx-scheduler/wrangler.jsonc
 
 # OS files
 .DS_Store

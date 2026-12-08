@@ -8,8 +8,9 @@ name: Update Latest Exchange Rates
 
 on:
   schedule:
-    # GitHub 官方不保證 schedule 準點執行；避開整點可降低高負載延遲 / 掉單機率。
-    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+    # 主觸發：Cloudflare fx-scheduler Worker 每 5 分鐘 workflow_dispatch（GitHub schedule 高負載會丟單）。
+    # 此 cron 僅為 Worker 故障時的每小時備援；避開整點降低延遲。
+    - cron: '17 * * * *'
   workflow_dispatch:
   # 腳本變更時觸發測試
   # 資料更新 workflow 具有 data branch 寫入權限，push 事件只允許已審查的 main。
