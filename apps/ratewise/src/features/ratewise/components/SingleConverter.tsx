@@ -178,7 +178,8 @@ export const SingleConverter = ({
         });
   const reverseRate = getReciprocalExchangeRate(exchangeRate);
   // 非成交基準（中間價、全程賣出價）必須揭露；auto 為方向性成交價，不需標示。
-  const showRateBasis = !cardSelected && !rateUnavailable && rateMode !== 'auto';
+  // 只標示參考中間價；賣出價模式不另加標籤。
+  const showRateBasis = !cardSelected && !rateUnavailable && rateMode === 'mid';
   const emptyAmount = cardSelected ? '—' : '0.00';
   const displayedFromAmount = formatAmountDisplay(fromAmount, fromCurrency) || emptyAmount;
   const displayedToAmount = formatAmountDisplay(toAmount, toCurrency) || emptyAmount;
@@ -593,7 +594,7 @@ export const SingleConverter = ({
                     data-testid="rate-basis"
                     className="rounded-full border border-border px-2 py-0.5 text-xs text-text-muted"
                   >
-                    {t(`rateBasis.${rateMode}`)}
+                    {t('rateBasis.mid')}
                   </span>
                 ) : (
                   <span

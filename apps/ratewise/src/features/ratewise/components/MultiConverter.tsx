@@ -225,9 +225,9 @@ export const MultiConverter = ({
           ))}
         </div>
       )}
-      {rateMode !== 'auto' && (
+      {rateMode === 'mid' && (
         <p data-testid="rate-basis" className="mb-2 px-3 text-xs text-text-muted">
-          {t(`rateBasis.${rateMode}`)}
+          {t('rateBasis.mid')}
         </p>
       )}
       <div className="flex gap-2 mb-4 min-w-0 overflow-x-auto scrollbar-hide [overflow-y:hidden] [-webkit-overflow-scrolling:touch]">

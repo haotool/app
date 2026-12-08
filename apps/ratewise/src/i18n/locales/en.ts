@@ -111,7 +111,6 @@ const en = {
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
   rateBasis: {
     mid: 'Mid-market rate (not a dealable quote)',
-    sell: 'Priced at the sell rate (not what you receive when selling foreign currency)',
     cross: 'Cross conversion (via TWD, two spreads applied)',
   },
 
@@ -185,12 +184,12 @@ const en = {
     reactTailwind: 'React + Tailwind',
     // Rate Mode section
     rateMode: 'Rate Mode',
-    rateModeAuto: 'Smart',
+    rateModeAuto: 'Actual Rate',
     rateModeAutoDesc:
-      'Direction-aware: spot rate for online wire, cash rate for counter exchange — mirrors your real FX cost',
-    rateModeSell: 'Sell Rate',
+      'Direction-aware dealable price: spot for online wire, cash for counter exchange — mirrors your real FX cost',
+    rateModeSell: 'Buy FX Rate',
     rateModeSellDesc:
-      'Provider sell rate in both directions (banks and exchange shops): spot for online banking wire, cash for counter exchange',
+      'Always priced at what you pay to buy foreign currency with TWD (banks and exchange shops); not what you receive when converting back to TWD',
     rateModeMid: 'Ref Rate',
     rateModeMidDesc:
       'Midpoint of the provider buy and sell rates — not a dealable price, useful as a market reference',

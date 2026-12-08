@@ -28,7 +28,7 @@ test('設定頁匯率模式實際改變換算結果並揭露非成交基準', as
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await chooseMode(page, '自動方向');
+  await chooseMode(page, '實際成交');
   await expect(page.getByTestId('rate-basis')).toHaveCount(0);
   const auto = await outputAmount(page);
 
@@ -37,8 +37,8 @@ test('設定頁匯率模式實際改變換算結果並揭露非成交基準', as
   // 預設 TWD → 外幣：auto 用業者賣出價，中間價較低，可換得較多外幣。
   await expect.poll(() => outputAmount(page)).toBeGreaterThan(auto);
 
-  await chooseMode(page, '賣出價');
-  await expect(page.getByTestId('rate-basis')).toHaveText('以賣出牌告計算（賣外幣時非實際成交價）');
+  await chooseMode(page, '買外幣價');
+  await expect(page.getByTestId('rate-basis')).toHaveCount(0);
   await expect.poll(() => outputAmount(page)).toBe(auto);
   expect(errors).toEqual([]);
 });
