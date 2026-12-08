@@ -149,6 +149,47 @@ describe('v3 direction quotes', () => {
   });
 });
 
+it('ranks providers by executable price and only prices the winner by rateMode', async () => {
+  const board = (providerId: string, providerBuyPrice: string, providerSellPrice: string) =>
+    normalizeQuote({ ...quotes[0]!.sourceQuote, providerId, providerBuyPrice, providerSellPrice });
+  // 賣 USD 實拿：bank-b 31.5 優於 bank-a 31；但 sell 模式下 bank-a 的賣出價 32 較高。
+  const rows = [...board('bank-a', '31', '32'), ...board('bank-b', '31.5', '31.9')];
+  useConverterStore.setState({
+    fromCurrency: 'USD',
+    toCurrency: 'TWD',
+    rateMode: 'sell',
+    providerPreference: { mode: 'best' },
+  });
+  const { result } = renderHook(() => useCurrencyConverter({ fxQuotes: rows, rateType: 'cash' }));
+  act(() => result.current.handleFromAmountChange('100'));
+  await waitFor(() => expect(result.current.toAmount).toBe('3190'));
+  expect(result.current.selectedQuote?.providerId).toBe('bank-b');
+  expect(result.current.rankedProviderQuotes.map((quote) => quote.provider.providerId)).toEqual([
+    'bank-b',
+    'bank-a',
+  ]);
+  expect(result.current.rankedProviderQuotes[0]?.resultAmount).toBe(3190);
+});
+
+it.each([
+  ['auto', '13636'],
+  ['mid', '14762'],
+] as const)('prices both legs of a cross route by rateMode=%s', async (rateMode, jpy) => {
+  // USD 買 30／賣 32；JPY 買 0.2／賣 0.22（TWD）。中間價：100 × 31 ÷ 0.21 ≈ 14762。
+  const jpyBoard = normalizeQuote({
+    ...quotes[0]!.sourceQuote,
+    subjectCurrency: 'JPY',
+    providerBuyPrice: '0.2',
+    providerSellPrice: '0.22',
+  });
+  useConverterStore.setState({ fromCurrency: 'USD', toCurrency: 'JPY', rateMode });
+  const { result } = renderHook(() =>
+    useCurrencyConverter({ fxQuotes: [...quotes, ...jpyBoard], rateType: 'cash' }),
+  );
+  act(() => result.current.handleFromAmountChange('100'));
+  await waitFor(() => expect(result.current.toAmount).toBe(jpy));
+});
+
 it('names the non-TWD currency in reverse-pair delivery disclosures', async () => {
   const krwCash = normalizeQuote({ ...quotes[0]!.sourceQuote, subjectCurrency: 'KRW' });
   useConverterStore.setState({ fromCurrency: 'KRW', toCurrency: 'TWD', rateType: 'spot' });

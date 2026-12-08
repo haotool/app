@@ -4,6 +4,7 @@ import { getRateProvider } from '../../../config/rateProviders';
 import {
   applyRateMode,
   estimate,
+  estimateDerived,
   freshness,
   normalizeBankSnapshot,
   rankQuotes,
@@ -202,12 +203,9 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
   }, [fx.quotes.length, options.details, options.fxQuotes]);
   const fxQuotes = options.fxQuotes ?? (fx.quotes.length > 0 ? fx.quotes : legacyFallbackQuotes);
   const providerStatuses = options.fxQuotes === undefined ? fx.providerStatuses : undefined;
-  // 估價一律用依匯率模式改寫的報價；證據與紀錄仍以 quoteId 查回 fxQuotes 的原始牌告。
-  const pricingQuotes = useMemo(
-    () =>
-      rateMode === 'auto' ? fxQuotes : fxQuotes.map((quote) => applyRateMode(quote, rateMode)),
-    [fxQuotes, rateMode],
-  );
+  // 選擇與排名一律依實際成交價；匯率模式只改變選中報價的計價基準。
+  // quoteId 不變，證據與紀錄仍以 id 查回 fxQuotes 的原始牌告。
+  const priced = useCallback((quote: QuoteSnapshot) => applyRateMode(quote, rateMode), [rateMode]);
 
   const pendingMultiRecalcRef = useRef<{ code: CurrencyCode; value: string } | null>(null);
   const multiRecalcFrameRef = useRef<number | null>(null);
@@ -245,9 +243,9 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
           providerPreference.mode === 'manual'
             ? providerPreference.manualProvider?.providerId
             : undefined,
-        quotes: pricingQuotes,
+        quotes: fxQuotes,
       }),
-    [activeContext, providerPreference, pricingQuotes],
+    [activeContext, providerPreference, fxQuotes],
   );
 
   const estimateQuotePair = useCallback(
@@ -261,25 +259,36 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
       const context = resolvePairContext(request).context;
       const quote =
         providerPreference.mode === 'best'
-          ? selectBestQuote(pricingQuotes, request, context, providerStatuses)
-          : (pricingQuotes.find(
+          ? selectBestQuote(fxQuotes, request, context, providerStatuses)
+          : (fxQuotes.find(
               (q) =>
                 q.providerId === providerPreference.manualProvider?.providerId &&
                 isQuoteApplicable(q, request, context),
             ) ?? null);
-      if (quote || from === to) return estimate(quote, request);
-      return (
-        estimateCrossPair({
-          request,
-          context: activeContext,
-          quotes: pricingQuotes,
-          providerId: providerPreference.manualProvider?.providerId,
-          best: providerPreference.mode === 'best',
-          providerStatuses,
-        }) ?? estimate(null, request)
-      );
+      if (quote || from === to) return estimate(quote && priced(quote), request);
+      const route = estimateCrossPair({
+        request,
+        context: activeContext,
+        quotes: fxQuotes,
+        providerId: providerPreference.manualProvider?.providerId,
+        best: providerPreference.mode === 'best',
+        providerStatuses,
+      });
+      if (!route || rateMode === 'auto') return route ?? estimate(null, request);
+      const [first, second] = route.legs.map((id) => fxQuotes.find((leg) => leg.quoteId === id));
+      return first && second
+        ? estimateDerived(priced(first), priced(second), request)
+        : estimate(null, request);
     },
-    [pricingQuotes, providerPreference, resolvePairContext, providerStatuses, activeContext],
+    [
+      fxQuotes,
+      providerPreference,
+      resolvePairContext,
+      providerStatuses,
+      activeContext,
+      priced,
+      rateMode,
+    ],
   );
 
   // 輸入邊界：計算機結果依輸入幣別 minor unit 正規化；負數以絕對值估算後還原符號。
@@ -413,13 +422,12 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
       const normalized = normalizeAmountInput(input, inputMode === 'EXACT_IN' ? from : to);
       const value = normalized?.amount ?? input;
       return {
-        ...getFxRateAvailability(from, to, pricingQuotes, activeContext, value, inputMode),
+        ...getFxRateAvailability(from, to, fxQuotes, activeContext, value, inputMode),
         current: getFxRateOption(estimatePair(value, from, to, inputMode), fxQuotes) ?? undefined,
       };
     },
     [
       fxQuotes,
-      pricingQuotes,
       activeContext,
       estimatePair,
       mode,
@@ -708,7 +716,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
           providerPreference.mode === 'manual'
             ? providerPreference.manualProvider?.providerId
             : undefined,
-        quotes: pricingQuotes,
+        quotes: fxQuotes,
       });
     });
   }, [
@@ -717,7 +725,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     multiAmounts,
     activeRequest,
     estimatePair,
-    pricingQuotes,
+    fxQuotes,
     activeContext,
     providerPreference,
   ]);
@@ -743,17 +751,21 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
   );
   const providerQuotes = useMemo(
     () =>
-      pricingQuotes
+      fxQuotes
         .filter((quote) => isQuoteApplicable(quote, activeRequest, activeContext))
-        .map((quote) => presentQuote(quote, estimate(quote, activeRequest))),
-    [pricingQuotes, activeRequest, activeContext, presentQuote],
+        .map((quote) => presentQuote(quote, estimate(priced(quote), activeRequest))),
+    [fxQuotes, activeRequest, activeContext, presentQuote, priced],
   );
   const rankedProviderQuotes = useMemo(
     () =>
-      rankQuotes(pricingQuotes, activeRequest, activeContext, providerStatuses).map(
-        ({ quote, estimate: result }) => presentQuote(quote, result),
+      rankQuotes(fxQuotes, activeRequest, activeContext, providerStatuses).map(
+        ({ quote, estimate: result }) =>
+          presentQuote(
+            quote,
+            rateMode === 'auto' ? result : estimate(priced(quote), activeRequest),
+          ),
       ),
-    [pricingQuotes, activeRequest, activeContext, providerStatuses, presentQuote],
+    [fxQuotes, activeRequest, activeContext, providerStatuses, presentQuote, priced, rateMode],
   );
   return {
     cardEstimate,
