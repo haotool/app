@@ -15,9 +15,9 @@ const LAYERS: Record<
   LazyExoticComponent<ComponentType<{ density: number; burst: number }>>
 > = {
   snow: lazy(() => import('./layers/SnowCanvas')),
-  glow: lazy(() => import('./layers/WarmGlow')),
+  sparkle: lazy(() => import('./layers/StarSparkle')),
   lights: lazy(() => import('./layers/FairyLights')),
-  frost: lazy(() => import('./layers/FrostEdges')),
+  frost: lazy(() => import('./layers/FrostCrystals')),
 };
 
 function usePrefersReducedMotion() {

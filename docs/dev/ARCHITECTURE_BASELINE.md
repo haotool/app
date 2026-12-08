@@ -534,7 +534,7 @@ design-tokens.ts (SSOT)
 ### 季節氛圍（`features/seasonal/`）
 
 - 12 月（客戶端日期）由 `SeasonalAmbienceRoot` 動態載入，AppLayout 與內容頁 Layout 共用同一掛載點
-- 氛圍依日期輪替：落雪、暖光、燈串、霜邊；12/24–25 為完整節日版；每層各自分包，只下載當天用到的層
+- 氛圍依日期輪替：落雪、星光（四角星芒）、燈串、冰晶角飾；不使用大面積柔光暈染（手機上易讀成髒污）；12/24–25 為完整節日版；每層各自分包，只下載當天用到的層
 - 計算機輸入 `106575 ÷ 1225` 全年觸發一陣暴風雪（`ratewise:seasonal-burst` 事件）
 - 設定頁 12 月顯示「節慶氛圍」開關（`ratewise-seasonal-ambience`）；`prefers-reduced-motion` 時不下雪、裝飾靜態
 - 裝飾子樹包在 `NonCriticalLazyBoundary`，載入失敗只隱藏裝飾
