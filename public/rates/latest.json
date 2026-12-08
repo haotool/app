@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-08T16:05:28.183Z",
-  "fetchedAt": "2026-12-08T16:05:28.183Z",
-  "sourcePublishedAt": "2026-12-08T16:01:00.000Z",
+  "timestamp": "2026-12-08T16:25:54.891Z",
+  "fetchedAt": "2026-12-08T16:25:54.891Z",
+  "sourcePublishedAt": "2026-12-08T16:21:00.000Z",
   "sourceQuotes": {
     "USD": {
       "cash": {
@@ -99,8 +99,8 @@
         "sell": "0.00000"
       },
       "spot": {
-        "buy": "3.13000",
-        "sell": "3.25000"
+        "buy": "3.14000",
+        "sell": "3.26000"
       }
     },
     "NZD": {
@@ -194,7 +194,7 @@
       }
     }
   },
-  "updateTime": "2026/12/09 00:05:28",
+  "updateTime": "2026/12/09 00:25:54",
   "source": "Taiwan Bank (臺灣銀行牌告匯率)",
   "sourceUrl": "https://rate.bot.com.tw/xrt",
   "base": "TWD",
@@ -320,8 +320,8 @@
     "SEK": {
       "name": "瑞典幣",
       "spot": {
-        "buy": 3.13,
-        "sell": 3.25
+        "buy": 3.14,
+        "sell": 3.26
       },
       "cash": {
         "buy": null,
