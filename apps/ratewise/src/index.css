@@ -356,7 +356,7 @@
     --color-warning-light: 254 243 199;
     --color-warning-hover: 253 230 138;
     --color-warning-active: 252 211 77;
-    --color-warning-text: var(--color-warning);
+    --color-warning-text: 180 83 9; /* amber-700：淺底文字對比 ≥4.5:1 */
 
     /* Favorite 系列 */
     --color-favorite-light: 254 243 199;
@@ -542,7 +542,7 @@
     --color-warning-light: 254 243 199;
     --color-warning-hover: 253 230 138;
     --color-warning-active: 252 211 77;
-    --color-warning-text: var(--color-warning);
+    --color-warning-text: 180 83 9; /* amber-700：淺底文字對比 ≥4.5:1 */
 
     /* Favorite 系列 */
     --color-favorite-light: 254 243 199;
@@ -896,7 +896,7 @@
     --color-success-hover: 187 247 208; /* green-200 */
     --color-success-active: 134 239 172; /* green-300 */
     --color-success-foreground: 255 255 255; /* white */
-    --color-warning-text: var(--color-warning);
+    --color-warning-text: 180 83 9; /* amber-700：淺底文字對比 ≥4.5:1 */
     --color-warning-light: 254 249 195; /* yellow-100 - 檸檬黃色階 */
     --color-warning-hover: 254 240 138; /* yellow-200 */
     --color-warning-active: 253 224 71; /* yellow-300 */
@@ -1440,7 +1440,7 @@
     --color-success-hover: 187 247 208; /* green-200 */
     --color-success-active: 134 239 172; /* green-300 */
     --color-success-foreground: 255 255 255; /* white */
-    --color-warning-text: var(--color-warning);
+    --color-warning-text: 180 83 9; /* amber-700：淺底文字對比 ≥4.5:1 */
     --color-warning-light: 254 249 195; /* yellow-100 - 黃色階 */
     --color-warning-hover: 254 240 138; /* yellow-200 */
     --color-warning-active: 253 224 71; /* yellow-300 */

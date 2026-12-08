@@ -56,7 +56,7 @@ export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsPro
 
   return (
     <details
-      className="group mx-3 mt-3 rounded-2xl bg-surface-elevated text-sm"
+      className="group mx-3 mt-3 rounded-2xl bg-surface text-sm"
       data-testid="fx-quote-details"
     >
       <summary className="flex cursor-pointer select-none list-none items-center justify-between px-4 py-3 font-medium text-text [&::-webkit-details-marker]:hidden">

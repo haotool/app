@@ -87,7 +87,7 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
     });
   };
   return (
-    <details className="group mx-3 mt-2 rounded-2xl bg-surface-elevated text-xs">
+    <details className="group mx-3 mt-2 rounded-2xl bg-surface text-xs">
       <summary className="flex cursor-pointer select-none list-none items-center justify-between px-4 py-3 text-sm font-medium text-text [&::-webkit-details-marker]:hidden">
         {t('fxUi.conditions')}
         <ChevronDown
