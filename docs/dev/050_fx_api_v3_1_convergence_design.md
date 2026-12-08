@@ -1,7 +1,7 @@
 # 匯率 API v3.1 收斂設計：單一交付、上游遷移、legacy 清除與信用卡匯率
 
 > **建立時間**: 2026-12-07T23:30:00+08:00
-> **版本**: v0.2（已經 Codex gpt-6.2-sol high 對抗式審查；§10 的裁決優先於 §2–§8 原文）
+> **版本**: v0.3（已經 Codex gpt-6.2-sol high 對抗式審查；§10 的裁決優先於 §2–§8 原文；§11 記錄 2026-12-08 進度）
 > **上位文件**: `docs/dev/049_exchange_rate_api_semantics_v3_prd.md`（v11.8）、`.pm-conductor/decisions/2026-09-29-s4-activation.md`
 > **契約 SSOT**: `apps/shared/fx/schema.json`
 
@@ -20,15 +20,15 @@
 
 ## 1. 現況證據（2026-12-07 實測）
 
-| #   | 問題                         | 證據                                                                                                                                                                               |
-| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E1  | jsDelivr 對 v3 回 403        | data 分支 2,882 檔、55.15 MiB，超過 jsDelivr 50 MB；403 本身會被快取 `s-maxage=43200`；E2E run 47720973026 的 trace 中唯一一個 403，是 `cdn.jsdelivr.net/.../v3/objects/b9fa8262…` |
-| E2  | jsDelivr 分支快取 12 小時    | `x-jsd-version-type: branch`，`s-maxage=43200`；split-meow 的預設 pointer 讀 jsDelivr，可能落後半天                                                                                |
-| E3  | MoneyBox 停更 11 天          | `moneybox-exchange.com/api/rates` 301 → `global.m-box.com`；manifest `checkStatus=failed`、`lastSuccessfulCheckAt=2026-11-26`                                                      |
-| E4  | v3 生產端寄生於 v2           | `publish-fx-release.mjs:347-352` 讀 v2 latest；`migrate-fx-history.mjs` 每次從 v2 history 重新遷移                                                                                 |
-| E5  | App 在 v3 模式仍讀 v2        | `useExchangeRates`、`useMoneyBoxRates*`、`legacyFallbackQuotes`、`getCardEstimate(details)`、`build-time-rates.json`                                                               |
-| E6  | S5 從未執行，sunset 從未宣告 | `deprecation.activatedAt` 恆為 null（`publish-fx-release.mjs:265`）；049 承諾 v2 sunset 不早於 2026-12-31                                                                          |
-| E7  | 公開文件仍以 v2 為主         | OpenData、llms、Dataset JSON-LD `distribution` 只列 v2；OpenAPI 宣告的 v2 欄位在台銀檔裡根本不存在                                                                                 |
+| #   | 問題                         | 證據                                                                                                                                                                                          |
+| --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | jsDelivr 對 v3 回 403        | data 分支 2,882 檔、55.15 MiB，超過 jsDelivr 50 MB；403 本身會被快取 `s-maxage=43200`；E2E run 47720973026 的 trace 中唯一一個 403，是 `cdn.jsdelivr.net/.../v3/objects/b9fa8262…`            |
+| E2  | jsDelivr 分支快取 12 小時    | `x-jsd-version-type: branch`，`s-maxage=43200`；split-meow 的預設 pointer 讀 jsDelivr，可能落後半天                                                                                           |
+| E3  | MoneyBox 停更 11 天          | `moneybox-exchange.com/api/rates` 301 → `global.m-box.com`；manifest `checkStatus=failed`、`lastSuccessfulCheckAt=2026-11-26`                                                                 |
+| E4  | v3 生產端寄生於 v2           | `publish-fx-release.mjs:347-352` 讀 v2 latest；`migrate-fx-history.mjs` 每次從 v2 history 重新遷移。✅ #1315 已移除 migrate 與 gate、原生寫入歷史；publisher 仍以 v2 latest 為輸入（Phase F） |
+| E5  | App 在 v3 模式仍讀 v2        | `useExchangeRates`、`useMoneyBoxRates*`、`legacyFallbackQuotes`、`getCardEstimate(details)`、`build-time-rates.json`。✅ #1316、#1319 已移除                                                  |
+| E6  | S5 從未執行，sunset 從未宣告 | `deprecation.activatedAt` 恆為 null（`publish-fx-release.mjs:265`）；049 承諾 v2 sunset 不早於 2026-12-31                                                                                     |
+| E7  | 公開文件仍以 v2 為主         | OpenData、llms、Dataset JSON-LD `distribution` 只列 v2；OpenAPI 宣告的 v2 欄位在台銀檔裡根本不存在                                                                                            |
 
 ## 2. 交付架構（修 E1、E2）
 
@@ -153,10 +153,12 @@ fetch-moneybox-rates ────┘   (SourceQuote，非公開)│             
 
 - fetch 腳本只輸出 staging 檔，不再寫公開路徑；`api-semantics-v2` 依賴移除。
 - v2 檔案在 sunset 前由 `publish-fx-release` 從 v3 投影產生（單向），之後停寫並保留凍結檔。
-- 移除 `migrate-fx-history.mjs`（只保留一次性遷移的結果）、`RATEWISE_FX_V3_ENABLED` gate（✅ 已完成：publisher 原生寫入歷史、v3 常駐發布）、`update-historical-rates.yml`（待 v2 停更後）。
+- 移除 `migrate-fx-history.mjs`（只保留一次性遷移的結果）、`RATEWISE_FX_V3_ENABLED` gate（✅ #1315：publisher 原生寫入歷史、v3 常駐發布）、`update-historical-rates.yml`（待 v2 停更後，Phase F）。
 - 新鮮度守門統一看 manifest 的 `lastSuccessfulCheckAt`（台銀 36h、MoneyBox 24h）。
 
 ## 5. App 只讀 v3（修 E5）
+
+> ✅ 已完成：D1 #1316（建置快照、金額頁 v3 語意、MoneyBox 無固定 fallback）、D2 #1319（刪除 flag、vite plugin 與 v2 App 模組，SW activate 清除舊 v2 快取）。
 
 - **建置快照**：`prebuild` 從 v3 `latest.json` 產生 `src/config/generated/fx-build-snapshot.json`，取代 `build-time-rates.json`，供 SSG 金額頁、首屏與離線冷啟動使用。
 - **代表匯率規則**：在 `apps/shared/fx` 新增 `selectDisplayQuote(quotes, currency, context)`，給 `CurrencyList` 與 `FavoritesList` 使用。規則是：依目前情境（provider / deliveryMethod / channel）挑 `TWD→X` 的 quote；沒有就回 null，顯示「無報價」。
@@ -230,6 +232,25 @@ Codex（gpt-6.2-sol，reasoning high）審查本草案與 PR A 實作，主要�
 | R17 | 全量 `history/index.json`、公開 `30d.json`                                                | 延後，等有明確客戶端需求再做；先確保有界趨勢可用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | 採納          |
 
 修訂後 PR 順序：**A1 → A2**；**B0 → B1**（B0 可和 A1 並行）；**C1 → C2**；**D1 → D2**；**E → F**；信用卡另案。
+
+## 11. 進度（2026-12-08）
+
+| 階段 | 狀態                                                                                                                                                                                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1   | ✅ #1300 Worker 交付 v3 canonical 網址                                                                                                                                                                            |
+| A2   | ✅ #1305 client 以 canonical 為主、Raw 備援                                                                                                                                                                       |
+| B    | ✅ #1303 MoneyBox 改接 m-box.com 新上游、官方 slug 分店                                                                                                                                                           |
+| E4   | ✅ #1315（Phase C）publisher 原生 upsert `v3/history-index.json`（台銀＝台北發布日、MoneyBox＝首爾掛牌日；僅最新日期可取代；台銀視窗為空時以當日 bootstrap），建立 30 日 `manifest.history`；刪除 migrate 與 gate |
+| D1   | ✅ #1316 App 讀 v3 建置快照 `fx-build-snapshot.json`；KRW MoneyBox SEO 比較於上游缺發布時間期間省略                                                                                                               |
+| D2   | ✅ #1319 刪除 `FX_V3_PUBLIC`、vite plugin 與 v2 App 模組；回滾改 git revert                                                                                                                                       |
+| R14  | ✅ #1308 公告 v2 棄用，停更日 2027-01-07（Asia/Taipei，`FX_V2_SUNSET_AT`）                                                                                                                                        |
+
+**剩餘 Phase F（2027-01-07 之後）**：
+
+1. 凍結 data branch v2 檔案，加註 `deprecated`／`replacement`（§6 L2；#1315 已延後至此）。
+2. 移除 v2 writers（`update-historical-rates.yml` 等）與 publisher 的 v2 latest 輸入依賴。
+3. 刪除 `apps/ratewise/src/config/api-semantics-v2.ts`（現仍供 `fetch-moneybox-rates.js` 與生成器使用）、`exportLegacyRates`／`legacyPayload`。
+4. 移除生成器中的 v2 投影與 deprecated v2 端點文件。
 
 ## 附錄 A：Visa 匯率公開散布調研（2026-12-07）
 

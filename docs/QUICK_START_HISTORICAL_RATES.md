@@ -4,6 +4,8 @@
 **預計時間**: 5 分鐘  
 **難度**: 🟢 簡單
 
+> **2026-12-08 註**：本文描述的 v2 前端服務 `exchangeRateHistoryService.ts` 已於 #1319 刪除；現行歷史趨勢由 v3 `manifest.history` 經 `fxSnapshotService.fetchFxHistory()` 載入，詳見 `docs/dev/049_exchange_rate_api_v3_implementation.md`。
+
 ---
 
 ## 🚀 一鍵部署（推薦）

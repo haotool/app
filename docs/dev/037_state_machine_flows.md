@@ -48,84 +48,49 @@ Service Worker 初始化
                                          │
                                          ▼
                                    匯率數據載入
-                                   (exchangeRateService)
+                                   (useFxQuotes / v3)
 ```
 
 ---
 
 ## 2. 匯率資料狀態機
 
-### 2.1 完整資料載入狀態機 (useExchangeRates)
+> 2026-12-08 更新：v2 讀取路徑（`useExchangeRates`、`exchangeRateService`、`offlineStorage`、`build-time-rates.json`）已於 #1319 刪除，以下為 v3 流程；契約與發布細節見 `docs/dev/049_exchange_rate_api_v3_implementation.md`。
+
+### 2.1 v3 報價載入流程（useFxQuotes → fxSnapshotService）
 
 ```
-狀態：
-  IDLE        - 初始狀態，尚未請求
-  LOADING     - 網路請求中
-  FRESH       - 資料新鮮（< 5 分鐘）
-  STALE       - 資料過期（> 5 分鐘），仍可用
-  STALE_CACHE - 使用快取資料（網路失敗）
-  FALLBACK    - 使用硬編碼備援匯率
-  ERROR       - 所有資料源均失敗
+首屏 / SSG / 離線冷啟動
+     │
+     ▼
+fx-build-snapshot.json（建置期 v3 快照，useFxBoardRates 初值）
+     │
+     ▼
+useFxQuotes 掛載
+     ├── readActiveRelease()：localStorage 'ratewise.fx.v3.active'
+     │     └── restoreRelease() 重新驗證 hash，通過才顯示
+     │
+     └── refreshActiveRelease() → loadRelease(FX_BASE_URLS)
+           current.json → manifest → provider snapshots（逐一驗證 SHA-256 與 schema）
+           來源順序：canonical https://app.haotool.org/ratewise/api/v3/ → GitHub Raw
+           │
+           ├── 成功 ──► 較新 generatedAt 才取代記憶體版本 → 寫入 localStorage
+           └── 失敗 ──► 保留既有已驗證 release，回報 error（不使用固定 fallback）
 
-轉換規則：
-
-IDLE ──fetchRates()──► LOADING
-
-LOADING ──成功──► FRESH
-        ──失敗──►
-          ├── localStorage 快取存在? ──YES──► STALE_CACHE
-          └── IDB 快取存在? ──YES──► STALE_CACHE
-              └── 無任何快取 ──────────────► FALLBACK
-
-FRESH ──5分鐘計時器──► STALE
-FRESH ──手動刷新────► LOADING
-
-STALE ──fetchRates()──► LOADING（背景更新）
-STALE ──用戶可見────► 正常使用（顯示 stale 標記）
-
-STALE_CACHE ──網路恢復──► LOADING
-FALLBACK    ──網路恢復──► LOADING
+觸發：掛載、每 5 分鐘、visibilitychange（可見）、online
 ```
 
-### 2.2 快取優先策略流程
+### 2.2 歷史趨勢（fetchFxHistory）
 
 ```
-                   請求匯率數據
-                        │
-                        ▼
-            ┌───────────────────────┐
-            │ localStorage 快取     │
-            │ key: 'exchange-rates' │
-            └──────────┬────────────┘
-                       │
-               快取存在且 < 5分鐘?
-                  ╱              ╲
-                YES               NO
-                ╱                  ╲
-               ▼                    ▼
-         返回快取資料          發起網路請求
-         (最快路徑)             │
-                           ┌────┴─────────────┐
-                           │ GitHub raw CDN   │
-                           │ /data/public/    │
-                           │ rates/latest.json│
-                           └────┬─────────────┘
-                                │
-                    請求成功?
-                   ╱           ╲
-                 YES             NO
-                 ╱               ╲
-                ▼                 ▼
-         更新兩個快取        讀取 IndexedDB 快取
-         ┌──────────┐        (saveExchangeRatesToIDB)
-         │localStorage│            │
-         │+ IndexedDB │       IDB 有資料?
-         └─────┬──────┘       ╱        ╲
-               │            YES          NO
-               ▼             ╱            ╲
-         返回新鮮資料       ▼              ▼
-                      返回 IDB 資料    FALLBACK_RATES
-                      (離線保護)      (硬編碼近似值)
+已驗證 release 的 manifest.history
+     │ 依 provider 取最近 30 日 object reference
+     ▼
+fetchVerifiedObject()（canonical → Raw，驗證 SHA-256）
+     │
+     ▼
+localStorage 'ratewise.fx.v3.history:<releaseId>:<quoteSeriesId>'（最多 4 鍵）
+歷史失敗不影響 latest 報價
 ```
 
 ---
@@ -293,6 +258,8 @@ navigator.serviceWorker.register('/sw.js')
 ```
 
 ### 4.3 離線資料可用性矩陣
+
+> 已過時：本矩陣描述 v2 的 `exchange-rates`／IndexedDB／FALLBACK 路徑（#1319 已刪除）。v3 離線依序使用 localStorage 已驗證 release 與建置快照 `fx-build-snapshot.json`，見 §2.1。
 
 ```
 場景                     | localStorage | IndexedDB | FALLBACK | 結果
@@ -615,6 +582,8 @@ GitHub Actions ci.yml
 
 ### 10.1 歷史數據載入狀態機 (useHistoricalRates)
 
+> 已過時：`exchangeRateHistoryService` 已於 #1319 刪除；現行歷史流程見 §2.2。
+
 ```
 狀態：
   IDLE      - 尚未查詢
@@ -755,6 +724,8 @@ NORMAL（重置）
 ---
 
 ## 13. localStorage 鍵值管理 (SSOT)
+
+> 註：v3 報價快取使用 `ratewise.fx.v3.*` 前綴（`fxSnapshotService`）；下列 `EXCHANGE_RATES` 為舊鍵，僅保留於清除清單。
 
 ```
 storage-keys.ts 定義：
