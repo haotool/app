@@ -85,7 +85,11 @@ export function getFxQuoteNotices(input: {
   return notices;
 }
 
-/** 單幣別只常駐異常／替代條件；正常牌告說明留在收合詳情。 */
+/**
+ * 單幣別通知分兩層：
+ * - alerts：選用報價本身異常（更新失敗、過期、檢查失敗、無可用牌告），使用者需要知道才能判斷結果（常駐主畫面）。
+ * - details：不影響本次結果可用性、或畫面已呈現的說明（推算路由、交付方式替換、其他來源未列入推薦；發布時間未提供由詳情「更新」列呈現），收進「報價詳情」。
+ */
 export function getSingleFxQuoteNotices(input: {
   error: string | null;
   fallbackActive: boolean;
@@ -98,33 +102,33 @@ export function getSingleFxQuoteNotices(input: {
   substitutions: readonly FxContextSubstitution[];
   providerQuotes: readonly ProviderQuote[];
   providerStatuses?: ReadonlyMap<string, FxProviderStatus>;
-}): string[] {
+}): { alerts: string[]; details: string[] } {
   const refresh = refreshNotice(Boolean(input.error), input.fallbackActive, input.hasQuotes);
-  const notices = refresh ? [refresh] : [];
-  if (!input.estimate) return notices;
+  const alerts = refresh ? [refresh] : [];
+  const details: string[] = [];
+  if (!input.estimate) return { alerts, details };
   if (input.estimate.status === 'unavailable')
-    notices.push('此條件無可用牌告；請確認地點、分店、來源及金額。');
+    alerts.push('此條件無可用牌告；請確認地點、分店、來源及金額。');
   else if ('kind' in input.estimate)
-    notices.push('經中介幣別的兩腿推算，非業者直接牌告；不納入推薦。');
-  notices.push(...summarizeFxSubstitutions(input.substitutions));
-  if (input.evidence.length > 0 && input.estimateFreshness === 'unknown')
-    notices.push('來源未提供發布時間，無法判斷新鮮度，僅供參考。');
+    details.push('經中介幣別的兩腿推算，非業者直接牌告；不納入推薦。');
+  // 交付方式替換已由牌告切換器呈現（自動選中可用一側、另一側停用），文字說明放詳情即可。
+  details.push(...summarizeFxSubstitutions(input.substitutions));
   if (input.evidence.length > 0 && input.estimateFreshness === 'stale')
-    notices.push('牌告已超過更新門檻（台銀 36 小時、換錢所 24 小時），僅供參考。');
+    alerts.push('牌告已超過更新門檻（台銀 36 小時、換錢所 24 小時），僅供參考。');
   if (input.providerStatus && input.providerStatus !== 'ok')
-    notices.push('來源最近檢查未成功，顯示上次已驗證快照，僅供參考。');
+    alerts.push('來源最近檢查未成功，顯示上次已驗證快照，僅供參考。');
   for (const quote of input.providerQuotes) {
     const providerId = quote.provider.providerId;
     if (providerId === input.selectedQuote?.providerId) continue;
     const status = input.providerStatuses?.get(providerId);
     if (status !== undefined && status !== 'ok')
-      notices.push(`${labelOf(providerId)}：來源最近檢查未成功，未列入最佳推薦。`);
+      details.push(`${labelOf(providerId)}：來源最近檢查未成功，未列入最佳推薦。`);
     else if (quote.freshness === 'unknown')
-      notices.push(`${labelOf(providerId)}：來源未提供可判斷的發布時間，未列入最佳推薦。`);
+      details.push(`${labelOf(providerId)}：來源未提供可判斷的發布時間，未列入最佳推薦。`);
     else if (quote.freshness === 'stale')
-      notices.push(
+      details.push(
         `${labelOf(providerId)}：來源發布時間 ${formatIsoTimestamp(quote.sourcePublishedAt, { includeYear: true }) || '未知'}，已超過更新門檻，未列入最佳推薦。`,
       );
   }
-  return [...new Set(notices)];
+  return { alerts: [...new Set(alerts)], details: [...new Set(details)] };
 }

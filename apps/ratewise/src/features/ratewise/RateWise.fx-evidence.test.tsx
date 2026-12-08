@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -90,16 +90,15 @@ it('discloses stale underlying data for a manually selected cross-currency route
   expect(
     screen.getByText('牌告已超過更新門檻（台銀 36 小時、換錢所 24 小時），僅供參考。'),
   ).toBeInTheDocument();
+  const details = within(screen.getByTestId('fx-quote-details'));
+  expect(details.getByText('USD → TWD')).toBeInTheDocument();
+  // 跨年資料必須顯示年份，避免誤讀為今年。
   expect(
-    screen.getByText(
-      new RegExp(
-        `USD → TWD：來源發布時間 ${formatIsoTimestamp('2020-01-01T00:00:00Z', { includeYear: true })}`,
-      ),
-    ),
-  ).toBeInTheDocument();
+    details.getAllByText(formatIsoTimestamp('2020-01-01T00:00:00Z', { includeYear: true })),
+  ).not.toHaveLength(0);
 });
 
-it('renders the stale provider excluded from best recommendation in the status region', () => {
+it('keeps the stale provider excluded from best recommendation in quote details, not the main card', () => {
   useConverterStore.setState({
     fromCurrency: 'USD',
     toCurrency: 'TWD',
@@ -115,8 +114,12 @@ it('renders the stale provider excluded from best recommendation in the status r
       </HelmetProvider>
     </MemoryRouter>,
   );
-  expect(screen.getByRole('status', { name: '報價來源狀態' })).toHaveTextContent('未列入最佳推薦');
-  expect(screen.getByRole('status', { name: '報價來源狀態' })).toHaveTextContent('01/02 08:00');
+  const details = screen.getByTestId('fx-quote-details');
+  expect(details).toHaveTextContent('未列入最佳推薦');
+  expect(details).toHaveTextContent('01/02 08:00');
+  expect(screen.queryByRole('status', { name: '報價來源狀態' })).not.toHaveTextContent(
+    '未列入最佳推薦',
+  );
 });
 
 it('discloses a provider excluded from best recommendation because its publication time is unknown', () => {
@@ -136,7 +139,7 @@ it('discloses a provider excluded from best recommendation because its publicati
       </HelmetProvider>
     </MemoryRouter>,
   );
-  expect(screen.getByRole('status', { name: '報價來源狀態' })).toHaveTextContent(
+  expect(screen.getByTestId('fx-quote-details')).toHaveTextContent(
     '來源未提供可判斷的發布時間，未列入最佳推薦',
   );
 });
@@ -275,7 +278,7 @@ it('discloses a fresh provider excluded from best recommendation because its che
       </HelmetProvider>
     </MemoryRouter>,
   );
-  expect(screen.getByRole('status', { name: '報價來源狀態' })).toHaveTextContent(
+  expect(screen.getByTestId('fx-quote-details')).toHaveTextContent(
     '來源最近檢查未成功，未列入最佳推薦',
   );
   fxState.providerStatuses = undefined;
@@ -308,8 +311,10 @@ it('renders two stale quotes from one provider without duplicate React keys', ()
       </HelmetProvider>
     </MemoryRouter>,
   );
-  const status = screen.getByRole('status', { name: '報價來源狀態' });
-  expect(status.querySelectorAll('p')).toHaveLength(2);
+  const details = screen.getByTestId('fx-quote-details');
+  expect(within(details).getAllByText(/second-bank.*未列入最佳推薦|未列入最佳推薦/)).toHaveLength(
+    2,
+  );
   expect(errors.mock.calls.flat().join(' ')).not.toMatch(/unique "key" prop/i);
   errors.mockRestore();
 });
@@ -341,7 +346,7 @@ it('restores the original rate switch and keeps normal v3 details outside the co
     </MemoryRouter>,
   );
   expect(screen.getByRole('button', { name: /切換到現金/ })).toBeVisible();
-  expect(screen.getByText('依牌告試算，未含未知費用；不保證成交或可交付面額。')).not.toBeVisible();
+  expect(screen.getByText('未含手續費，實際以業者為準。')).not.toBeVisible();
   expect(screen.getByText('報價詳情')).toBeVisible();
   // 只有單一地點時不需要使用者另外選地點；來源選擇仍收在條件區塊內。
   expect(screen.queryByLabelText('換匯地點')).not.toBeInTheDocument();
@@ -398,7 +403,6 @@ it('cash substitution is shown as cash while the requested account preference is
     'true',
   );
   expect(useConverterStore.getState().rateType).toBe('spot');
-  expect(screen.getByRole('status', { name: '報價來源狀態' })).toHaveTextContent(
-    'JPY無即期報價，改以現鈔計算',
-  );
+  expect(screen.getByTestId('fx-quote-details')).toHaveTextContent('JPY無即期報價，改以現鈔計算');
+  expect(screen.queryByRole('status', { name: '報價來源狀態' })).not.toBeInTheDocument();
 });

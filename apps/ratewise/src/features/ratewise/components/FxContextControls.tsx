@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { getRateProvider } from '../../../config/rateProviders';
 import type { QuoteSnapshot } from '@app/shared/fx';
 import { useTranslation } from 'react-i18next';
@@ -86,11 +87,16 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
     });
   };
   return (
-    <details className="mx-3 mt-3 rounded-xl border border-primary/15 bg-surface text-xs">
-      <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-text">
+    <details className="group mx-3 mt-2 rounded-2xl bg-surface text-xs">
+      <summary className="flex cursor-pointer select-none list-none items-center justify-between px-4 py-3 text-sm font-medium text-text [&::-webkit-details-marker]:hidden">
         {t('fxUi.conditions')}
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="text-text-muted transition-transform group-open:rotate-180"
+        />
       </summary>
-      <fieldset className="grid grid-cols-1 gap-3 border-t border-primary/10 p-3 text-sm">
+      <fieldset className="grid grid-cols-1 gap-3 px-4 pb-4 text-sm">
         <legend className="sr-only">{t('fxUi.advancedConditions')}</legend>
         {showLocation && (
           <label className={labelClass}>

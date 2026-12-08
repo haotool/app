@@ -49,8 +49,13 @@ export default {
           DEFAULT: 'rgb(var(--color-surface) / <alpha-value>)',
           elevated: 'rgb(var(--color-surface-elevated) / <alpha-value>)',
           sunken: 'rgb(var(--color-surface-sunken) / <alpha-value>)',
+          border: 'rgb(var(--color-border) / <alpha-value>)',
         },
-        text: 'rgb(var(--color-text) / <alpha-value>)',
+        // 單一字串只會產生 text-text；物件形式才有 text-text-muted（全站約 180 處依賴）。
+        text: {
+          DEFAULT: 'rgb(var(--color-text) / <alpha-value>)',
+          muted: 'rgb(var(--color-text-muted) / <alpha-value>)',
+        },
         background: 'rgb(var(--color-background) / <alpha-value>)',
         'background-secondary': 'rgb(var(--color-background-secondary) / <alpha-value>)',
         'background-tertiary': 'rgb(var(--color-background-tertiary) / <alpha-value>)',

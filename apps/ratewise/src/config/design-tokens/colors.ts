@@ -126,6 +126,8 @@ export const semanticColors = {
     DEFAULT: 'rgb(var(--color-warning) / <alpha-value>)',
     hover: 'rgb(var(--color-warning-hover) / <alpha-value>)',
     active: 'rgb(var(--color-warning-active) / <alpha-value>)',
+    /** 警示文字：淺色主題為 amber-700，確保在淺底對比 ≥4.5:1。 */
+    text: 'rgb(var(--color-warning-text) / <alpha-value>)',
   },
 
   /**

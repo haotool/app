@@ -50,7 +50,9 @@ test('原版換算卡片與切換器，v3 詳情收合且正常報價不占首�
   expect(positions.input).toBeLessThan(positions.result);
   expect(positions.result).toBeLessThan(positions.details);
   await page.getByTestId('fx-quote-details').locator('summary').click();
-  await expect(page.getByText('原始牌告與牌告中點', { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId('fx-quote-details').getByText('更新', { exact: true }),
+  ).toBeVisible();
   await page.getByTestId('fx-quote-details').locator('summary').click();
   await expect(page.getByText('背景更新初始化失敗', { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
