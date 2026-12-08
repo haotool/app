@@ -194,6 +194,8 @@ const en = {
     // Splash screen section
     splashScreen: 'Splash Screen',
     splashScreenDesc: 'Play the brand animation when launching the installed app',
+    seasonal: 'Holiday ambience',
+    seasonalDesc: 'Show snowfall and festive lights in December',
     splashPreview: 'Preview Splash Screen',
     // Support & Info section
     supportInfo: 'Support & Info',

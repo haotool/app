@@ -16,8 +16,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** 全鍵聯集下限（Step 2 落地後實際鍵數；刪鍵需同步下修並附計畫依據） */
-const MIN_UNION_KEY_COUNT = 120;
+/**
+ * 全鍵聯集下限（刪鍵需同步下修並附計畫依據）。
+ * 2026-12-09：移除舊聖誕彩蛋的 19 個 --color-seasonal-* 變數（新版季節氛圍不使用主題變數），120 → 100。
+ */
+const MIN_UNION_KEY_COUNT = 100;
 
 /** legacy primary 系列 SSOT 鍵集合（9 鍵，Plan 013 守門對象） */
 const REQUIRED_PRIMARY_KEYS = [

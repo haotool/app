@@ -1,5 +1,5 @@
 /**
- * 根佈局元件 — ErrorBoundary + HelmetProvider + 12 月聖誕主題
+ * 根佈局元件 — ErrorBoundary + HelmetProvider + 季節氛圍
  *
  * 獨立於 routes.tsx 以確保 Fast Refresh 正常運作
  */
@@ -12,8 +12,7 @@ import { Footer } from './Footer';
 import { useUrlNormalization } from '../hooks/useUrlNormalization';
 import { NonCriticalLazyBoundary } from './NonCriticalLazyBoundary';
 import { PwaAppReadyBeacon } from './PwaAppReadyBeacon';
-
-const DecemberTheme = React.lazy(() => import('../features/calculator/easter-eggs/DecemberTheme'));
+import { SeasonalAmbienceRoot } from '../features/seasonal/SeasonalAmbienceRoot';
 
 function LayoutLazyGlobalPrompts({ attempt }: { attempt: number }) {
   const LazyOfflineIndicator = React.useMemo(() => {
@@ -40,17 +39,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   useUrlNormalization();
 
   const isBrowser = typeof window !== 'undefined';
-  const [showDecemberTheme, setShowDecemberTheme] = React.useState(false);
 
   // SSR 端需提供空 context 避免狀態洩漏；客戶端使用預設值
   const helmetContext = isBrowser ? undefined : {};
-
-  React.useEffect(() => {
-    if (isBrowser) {
-      const isDecember = new Date().getMonth() === 11; // 0-indexed, 11 = December
-      setShowDecemberTheme(isDecember);
-    }
-  }, [isBrowser]);
 
   // 標記應用已載入完成，供 E2E 測試偵測
   React.useEffect(() => {
@@ -83,12 +74,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {(attempt) => <LayoutLazyGlobalPrompts attempt={attempt} />}
         </NonCriticalLazyBoundary>
 
-        {/* 12 月聖誕主題（動態載入） */}
-        {showDecemberTheme && (
-          <React.Suspense fallback={null}>
-            <DecemberTheme />
-          </React.Suspense>
-        )}
+        {/* 季節氛圍（12 月或計算機彩蛋時才動態載入） */}
+        <SeasonalAmbienceRoot />
       </HelmetProvider>
     </React.StrictMode>
   );

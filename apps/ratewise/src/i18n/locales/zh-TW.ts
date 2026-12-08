@@ -192,6 +192,8 @@ const zhTW = {
     // 啟動畫面區塊
     splashScreen: '啟動畫面',
     splashScreenDesc: '開啟已安裝的 App 時播放品牌動畫',
+    seasonal: '節慶氛圍',
+    seasonalDesc: '12 月顯示落雪與燈光等節慶效果',
     splashPreview: '預覽啟動畫面',
     // 支援與資訊區塊
     supportInfo: '支援與資訊',

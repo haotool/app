@@ -1,0 +1,70 @@
+/* 季節氛圍：所有 keyframes 以 rw-season- 前綴，避免與全域名稱衝突。 */
+@keyframes rw-season-breathe {
+  0%,
+  100% {
+    opacity: var(--rw-glow-min, 0.35);
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes rw-season-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes rw-season-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rw-season-layer {
+  pointer-events: none;
+  position: fixed;
+  animation: rw-season-enter 1.2s ease-out both;
+}
+
+.rw-season-glow {
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 196 128 / 0.55), rgb(255 196 128 / 0) 70%);
+  animation: rw-season-breathe var(--rw-glow-duration, 8s) ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.rw-season-bulb {
+  position: absolute;
+  width: 5px;
+  height: 6px;
+  border-radius: 50% 50% 45% 45%;
+  translate: -50% 0;
+  animation: rw-season-twinkle var(--rw-bulb-duration, 3s) ease-in-out infinite;
+}
+
+.rw-season-frost {
+  width: min(42vw, 320px);
+  height: min(42vw, 320px);
+  /* 霜紋：SVG 雜訊作遮罩，只在角落淡出。 */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-season-layer,
+  .rw-season-glow,
+  .rw-season-bulb {
+    animation: none;
+  }
+}

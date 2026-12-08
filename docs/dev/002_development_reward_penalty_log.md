@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+452
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+453
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-seasonal-ambience
+- 原因：舊聖誕彩蛋只掛在內容頁 Layout（主換算頁從未顯示）、ChristmasEasterEgg 靜態打包進主 bundle、build/runtime 兩套日期判斷，且無設定開關。
+- 解法：改為 features/seasonal 模組：共用 SeasonalAmbienceRoot、每層獨立分包、四種氛圍依日期輪替、設定頁開關與 reduced-motion；淺色主題改用冰藍雪點確保可見，移除 19 個死 seasonal CSS 變數。
 
 - 日期：2026-12-09
 - ID：reward-ratewise-quote-ui-calm

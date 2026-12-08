@@ -36,9 +36,15 @@ import {
   Sparkles,
   Play,
   type LucideIcon,
+  Snowflake,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  getChristmasAmbience,
+  isSeasonalEnabled,
+  setSeasonalEnabled,
+} from '../features/seasonal/season';
 import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from '../components/SEOHelmet';
 import { CustomThemeEditor } from '../components/CustomThemeEditor';
@@ -70,6 +76,20 @@ export default function Settings() {
 
   // 啟動畫面偏好：與 useAppTheme 相同模式（initializer 讀 localStorage，SSR 回傳預設）。
   const [splashEnabled, setSplashEnabledState] = useState<boolean>(() => isSplashEnabled());
+
+  // 節慶氛圍開關只在 12 月顯示；日期於 effect 判斷，避免 SSG hydration 不一致。
+  const [seasonActive, setSeasonActive] = useState(false);
+  const [seasonalOn, setSeasonalOn] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 日期與 localStorage 只能在 hydration 後讀取
+    setSeasonActive(getChristmasAmbience(new Date()) !== null);
+    setSeasonalOn(isSeasonalEnabled());
+  }, []);
+  const handleSeasonalToggle = () => {
+    const next = !seasonalOn;
+    setSeasonalOn(next);
+    setSeasonalEnabled(next);
+  };
 
   const handleSplashToggle = () => {
     setSplashEnabledState((prev) => {
@@ -396,6 +416,47 @@ export default function Settings() {
             </motion.button>
           </div>
         </section>
+
+        {/* 節慶氛圍（僅 12 月） */}
+        {seasonActive && (
+          <section className="mb-6">
+            <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
+              <Snowflake className="w-3.5 h-3.5" />
+              <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
+                {t('settings.seasonal')}
+              </h2>
+            </div>
+            <div className="card overflow-hidden">
+              <div className="px-5 py-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{t('settings.seasonal')}</p>
+                  <p className="text-[10px] opacity-50 mt-0.5 leading-relaxed">
+                    {t('settings.seasonalDesc')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={seasonalOn}
+                  aria-label={t('settings.seasonal')}
+                  onClick={handleSeasonalToggle}
+                  className="relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200"
+                  style={{
+                    backgroundColor: seasonalOn
+                      ? 'rgb(var(--color-primary))'
+                      : 'rgb(var(--color-border))',
+                  }}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                      seasonalOn ? 'translate-x-5' : ''
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* 儲存與快取區塊 */}
         <section className="mb-6">

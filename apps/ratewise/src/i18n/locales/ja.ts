@@ -192,6 +192,8 @@ const ja = {
     // 起動画面セクション
     splashScreen: '起動画面',
     splashScreenDesc: 'インストール版アプリの起動時にブランドアニメーションを再生',
+    seasonal: '季節の演出',
+    seasonalDesc: '12 月に雪やイルミネーションを表示',
     splashPreview: '起動画面をプレビュー',
     // サポートと情報セクション
     supportInfo: 'サポートと情報',
