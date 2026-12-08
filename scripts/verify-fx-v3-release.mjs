@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { HISTORY_WINDOW_DAYS } from '../apps/shared/fx/history.mjs';
@@ -12,7 +12,11 @@ export function verifyDataRoot(dataRoot, requiredProviders = FX_PROVIDERS) {
     if (!manifest.providers.some((provider) => provider.providerId === providerId))
       throw new Error(`Missing required provider: ${providerId}`);
   }
-  const migration = JSON.parse(readFileSync(resolve(v3, 'migration.json'), 'utf8'));
+  // migration.json 為一次性 v2 歷史遷移的凍結紀錄；原生發布的資料根可不存在。
+  const migrationPath = resolve(v3, 'migration.json');
+  const migration = existsSync(migrationPath)
+    ? JSON.parse(readFileSync(migrationPath, 'utf8'))
+    : { entries: [] };
   if (!Array.isArray(migration.entries)) throw new Error('Invalid FX migration manifest');
   const providers = Object.fromEntries(
     manifest.providers.map(({ providerId }) => {

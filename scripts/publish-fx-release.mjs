@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { execFileSync } from 'node:child_process';
 import { HISTORY_WINDOW_DAYS } from '../apps/shared/fx/history.mjs';
 import { bytesHash, writeObject } from './lib/fx-release-objects.mjs';
 import {
@@ -9,7 +8,7 @@ import {
   fxV2SunsetAt,
 } from '../apps/shared/fx/publisher-metadata.mjs';
 export { bytesHash, writeObject } from './lib/fx-release-objects.mjs';
-import { guardPublishedAt } from './fetch-moneybox-rates.js';
+import { extractSeoulSnapshotDate, guardPublishedAt } from './fetch-moneybox-rates.js';
 import {
   normalizeBankSnapshot,
   normalizeMoneyboxSnapshot,
@@ -30,6 +29,14 @@ const PROVIDER_NORMALIZERS = {
   moneybox: normalizeMoneyboxSnapshot,
 };
 export const FX_PROVIDERS = Object.freeze(Object.keys(PROVIDER_NORMALIZERS));
+/** 各 provider 的掛牌日曆時區。 */
+const PROVIDER_TIME_ZONES = { bot: 'Asia/Taipei', moneybox: 'Asia/Seoul' };
+/** v2 latest.json 路徑（相對 data root）。 */
+const LEGACY_LATEST_PATHS = { bot: 'latest.json', moneybox: 'providers/moneybox/latest.json' };
+const localDate = (providerId, time) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: PROVIDER_TIME_ZONES[providerId] }).format(
+    new Date(time),
+  );
 
 export { fxV2SunsetAt as sunsetAt } from '../apps/shared/fx/publisher-metadata.mjs';
 function readPrevious(root) {
@@ -79,10 +86,6 @@ function validManifest(value) {
 }
 
 function validateManifestReferences(root, manifest) {
-  // ponytail: 14-day carry-forward ceiling covers known market holidays; use an
-  // explicit storedAt/provider calendar when a provider exposes one.
-  const maxCarryForwardDays = 14;
-  const dateNumber = (date) => Date.parse(`${date}T00:00:00Z`);
   for (const provider of manifest.providers) {
     const snapshot = readVerifiedObject(root, provider.snapshot);
     if (
@@ -102,56 +105,88 @@ function validateManifestReferences(root, manifest) {
     ) {
       throw new Error(`Invalid history snapshot: ${entry.providerId}/${entry.date}`);
     }
-    const timeZone = { bot: 'Asia/Taipei', moneybox: 'Asia/Seoul' }[snapshot.providerId];
-    if (!timeZone) throw new Error(`Unknown history provider timezone: ${snapshot.providerId}`);
-    const declaredDates = new Set(
-      snapshot.quotes.flatMap((quote) =>
-        [
-          quote.sourceQuote.sourcePublishedAt,
-          quote.sourceQuote.fetchedAt,
-          quote.sourceQuote.lastSuccessfulCheckAt,
-        ]
-          .filter((value) => value !== null)
-          .map((value) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(value))),
-      ),
-    );
-    const generatedDate = new Intl.DateTimeFormat('en-CA', { timeZone }).format(
-      new Date(manifest.generatedAt),
-    );
-    const sourceDate = [...declaredDates].sort().at(-1);
-    // History date is the calendar day on which the snapshot was stored. A
-    // weekend/holiday snapshot may carry the previous published board date.
-    if (
-      declaredDates.size === 0 ||
-      !sourceDate ||
-      (dateNumber(entry.date) < dateNumber(sourceDate) &&
-        (snapshot.providerId !== 'moneybox' ||
-          (dateNumber(sourceDate) - dateNumber(entry.date)) / 86400000 > 1)) ||
-      (dateNumber(entry.date) - dateNumber(sourceDate)) / 86400000 > maxCarryForwardDays ||
-      entry.date > generatedDate
-    ) {
+    if (!validHistoryDate(snapshot, entry.date, manifest.generatedAt))
       throw new Error(`History date mismatch: ${entry.providerId}/${entry.date}`);
-    }
   }
 }
 
-export function retainedHistory(dataRoot, now = new Date()) {
-  const indexPath = resolve(dataRoot, 'v3/history-index.json');
-  if (!existsSync(indexPath)) return [];
+/** 歷史日期規則：來源日 ≤ 條目日 ≤ 發布日，且延用前值不超過 14 日。 */
+function validHistoryDate(snapshot, date, generatedAt) {
+  // ponytail: 14-day carry-forward ceiling covers known market holidays; use an
+  // explicit storedAt/provider calendar when a provider exposes one.
+  const maxCarryForwardDays = 14;
+  const dateNumber = (value) => Date.parse(`${value}T00:00:00Z`);
+  if (!PROVIDER_TIME_ZONES[snapshot.providerId])
+    throw new Error(`Unknown history provider timezone: ${snapshot.providerId}`);
+  const declaredDates = new Set(
+    snapshot.quotes.flatMap((quote) =>
+      [
+        quote.sourceQuote.sourcePublishedAt,
+        quote.sourceQuote.fetchedAt,
+        quote.sourceQuote.lastSuccessfulCheckAt,
+      ]
+        .filter((value) => value !== null)
+        .map((value) => localDate(snapshot.providerId, value)),
+    ),
+  );
+  const sourceDate = [...declaredDates].sort().at(-1);
+  // History date is the calendar day on which the snapshot was stored. A
+  // weekend/holiday snapshot may carry the previous published board date.
+  return !(
+    declaredDates.size === 0 ||
+    !sourceDate ||
+    (dateNumber(date) < dateNumber(sourceDate) &&
+      (snapshot.providerId !== 'moneybox' ||
+        (dateNumber(sourceDate) - dateNumber(date)) / 86400000 > 1)) ||
+    (dateNumber(date) - dateNumber(sourceDate)) / 86400000 > maxCarryForwardDays ||
+    date > localDate(snapshot.providerId, generatedAt)
+  );
+}
+
+function readHistoryIndex(root) {
+  const path = resolve(root, 'history-index.json');
+  if (!existsSync(path)) return [];
+  const index = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(index)) throw new Error('Invalid history index');
+  return index;
+}
+
+/**
+ * 寫入單日歷史條目：僅最新日期可被取代（保留當日最後快照＝收盤），
+ * 過去日期不可變，早於該 provider 最新日期的條目一律略過。
+ */
+function upsertHistoryEntry(index, entry) {
+  const latest = index
+    .filter(({ providerId }) => providerId === entry.providerId)
+    .map(({ date }) => date)
+    .sort()
+    .at(-1);
+  if (latest && entry.date < latest) return index;
+  const at = index.findIndex(
+    ({ providerId, date }) => providerId === entry.providerId && date === entry.date,
+  );
+  return at < 0 ? [...index, entry] : index.with(at, entry);
+}
+
+export function retainedHistory(
+  dataRoot,
+  now = new Date(),
+  entries = readHistoryIndex(resolve(dataRoot, 'v3')),
+) {
   const todayByProvider = Object.fromEntries(
-    Object.entries({ bot: 'Asia/Taipei', moneybox: 'Asia/Seoul' }).map(([providerId, timeZone]) => [
-      providerId,
-      new Intl.DateTimeFormat('en-CA', { timeZone }).format(now),
-    ]),
+    FX_PROVIDERS.map((providerId) => [providerId, localDate(providerId, now)]),
   );
   const earliest = new Date(`${todayByProvider.bot}T00:00:00Z`);
   earliest.setUTCDate(earliest.getUTCDate() - HISTORY_WINDOW_DAYS);
   const minDate = earliest.toISOString().slice(0, 10);
-  const entries = JSON.parse(readFileSync(indexPath, 'utf8'));
-  const bank = entries.filter(
-    (entry) =>
-      entry.providerId === 'bot' && entry.date >= minDate && entry.date < todayByProvider.bot,
+  const bankEntries = entries.filter(
+    (entry) => entry.providerId === 'bot' && entry.date >= minDate,
   );
+  const pastBank = bankEntries.filter((entry) => entry.date < todayByProvider.bot);
+  // 台銀當日條目待收盤後才進窗口；窗口全空（首次發布或停發逾 30 日）時以當日條目引導，避免驗證永遠失敗。
+  const bank = pastBank.length
+    ? pastBank
+    : bankEntries.filter((entry) => entry.date === todayByProvider.bot);
   const moneybox = entries
     .filter((entry) => entry.providerId === 'moneybox' && entry.date <= todayByProvider.moneybox)
     .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
@@ -160,8 +195,20 @@ export function retainedHistory(dataRoot, now = new Date()) {
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.providerId.localeCompare(b.providerId),
   );
 }
-export async function publishRelease(root, inputs, now = new Date().toISOString(), history) {
+/**
+ * nativeHistory：由 publisher 直接維護 history-index.json 並以 30 日窗口產生 manifest.history；
+ * 未啟用時沿用呼叫端提供的 history（或前一版 manifest）。
+ */
+export async function publishRelease(
+  root,
+  inputs,
+  now = new Date().toISOString(),
+  history,
+  { nativeHistory = false } = {},
+) {
   const previous = readPrevious(root);
+  let historyIndex = nativeHistory ? readHistoryIndex(root) : null;
+  if (nativeHistory) history = retainedHistory(dirname(root), new Date(now), historyIndex);
   const watermarkPath = resolve(root, 'state/moneybox-watermark.json');
   let moneyboxWatermark = null;
   if (Object.hasOwn(inputs, 'moneybox') && existsSync(watermarkPath)) {
@@ -234,6 +281,14 @@ export async function publishRelease(root, inputs, now = new Date().toISOString(
     if (!validateProducerProviderSnapshot(data) || !validateProviderSnapshot(data))
       throw new Error('Empty or invalid provider snapshot');
     const snapshot = writeObject(root, data);
+    if (nativeHistory) {
+      // 歷史日期：台銀取發布當下台北日（儲存日，延用前值）；MoneyBox 取首爾掛牌日。
+      const date =
+        (providerId === 'moneybox' && extractSeoulSnapshotDate(input)) ||
+        localDate(providerId, now);
+      if (validHistoryDate(data, date, now))
+        historyIndex = upsertHistoryEntry(historyIndex, { providerId, date, snapshot });
+    }
     // 內容與狀態皆未變時沿用既有條目，避免每輪產生新 release 造成 commit／purge churn。
     if (prior?.checkStatus === 'ok' && prior.snapshot.sha256 === snapshot.sha256) {
       snapshots.set(providerId, data);
@@ -251,7 +306,9 @@ export async function publishRelease(root, inputs, now = new Date().toISOString(
   const nextProviders = [...providers.values()].sort((a, b) =>
     a.providerId < b.providerId ? -1 : a.providerId > b.providerId ? 1 : 0,
   );
-  const nextHistory = history ?? previous?.history ?? [];
+  const nextHistory = nativeHistory
+    ? retainedHistory(dirname(root), new Date(now), historyIndex)
+    : (history ?? previous?.history ?? []);
   // 已公告的棄用時間不得回改；首次公告以 SSOT 常數為準。
   const activatedAt = previous?.deprecation.activatedAt ?? FX_V2_DEPRECATION_ANNOUNCED_AT;
   const deprecation = {
@@ -266,6 +323,7 @@ export async function publishRelease(root, inputs, now = new Date().toISOString(
     JSON.stringify(deprecation) === JSON.stringify(previous.deprecation)
   ) {
     const current = JSON.parse(readFileSync(resolve(root, 'current.json'), 'utf8'));
+    persistHistoryIndex();
     persistMoneyboxWatermark();
     return { current, manifest: previous, snapshots, unchanged: true };
   }
@@ -283,8 +341,16 @@ export async function publishRelease(root, inputs, now = new Date().toISOString(
   // Only this mutable pointer is replaced; failures above leave last-known-good intact.
   writeFileSync(resolve(root, 'current.json.tmp'), JSON.stringify(current) + '\n');
   renameSync(resolve(root, 'current.json.tmp'), resolve(root, 'current.json'));
+  persistHistoryIndex();
   persistMoneyboxWatermark();
   return { current, manifest, snapshots };
+
+  function persistHistoryIndex() {
+    if (!historyIndex) return;
+    const path = resolve(root, 'history-index.json');
+    const text = JSON.stringify(historyIndex) + '\n';
+    if (!existsSync(path) || readFileSync(path, 'utf8') !== text) writeFileSync(path, text);
+  }
 
   function persistMoneyboxWatermark() {
     if (!acceptedMoneyboxPublishedAt) return;
@@ -343,25 +409,29 @@ export function legacyPayload(snapshot, original) {
     ),
   };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const dataRoot = resolve(process.env.FX_DATA_ROOT ?? 'public/rates');
-  const provider = process.env.FX_PROVIDER;
+/** 以 v2 latest.json 為輸入發布單一 provider 的 v3 release（排程工作流入口）。 */
+export async function publishProviderRelease(
+  dataRoot,
+  provider,
+  { fetchFailed = false, now = new Date() } = {},
+) {
   if (!FX_PROVIDERS.includes(provider)) throw new Error('FX_PROVIDER must be bot or moneybox');
-  const path = resolve(
-    dataRoot,
-    provider === 'bot' ? 'latest.json' : 'providers/moneybox/latest.json',
-  );
-  const input = process.env.FX_FETCH_FAILED === '1' ? null : JSON.parse(readFileSync(path, 'utf8'));
-  const { migrateHistory } = await import('./migrate-fx-history.mjs');
-  const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const now = new Date();
-  migrateHistory(revision, resolve(dataRoot, 'v3'), dataRoot, now);
-  // v3 發布不得改寫 v2 latest.json（expand–contract：v2 棄用標記待 S4 公開切換時處理）。
-  const result = await publishRelease(
+  const path = resolve(dataRoot, LEGACY_LATEST_PATHS[provider]);
+  const input = fetchFailed ? null : JSON.parse(readFileSync(path, 'utf8'));
+  return publishRelease(
     resolve(dataRoot, 'v3'),
     { [provider]: input },
     now.toISOString(),
-    retainedHistory(dataRoot, now),
+    undefined,
+    { nativeHistory: true },
+  );
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const result = await publishProviderRelease(
+    resolve(process.env.FX_DATA_ROOT ?? 'public/rates'),
+    process.env.FX_PROVIDER,
+    { fetchFailed: process.env.FX_FETCH_FAILED === '1' },
   );
   console.log(result.unchanged ? 'v3 release unchanged' : `v3 release ${result.current.releaseId}`);
 }
