@@ -1,4 +1,4 @@
-import { boardMidpoint, type QuoteSnapshot } from '@app/shared/fx';
+import type { QuoteSnapshot } from '@app/shared/fx';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,8 +14,21 @@ interface FxQuoteDetailsProps {
   notes: readonly string[];
 }
 
-const time = (iso: string | null | undefined) =>
-  formatIsoTimestamp(iso ?? null, { includeYear: true }) || null;
+// 當年省略年份；跨年（例如過期資料）才補上，避免誤讀。
+const time = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const includeYear = new Date(iso).getFullYear() !== new Date().getFullYear();
+  return formatIsoTimestamp(iso, { includeYear }) || null;
+};
+
+/** 發布時間優先；來源未提供時退回最後檢查時間；建置快照備援沒有真實時間，只標示性質。 */
+function updatedLabel(source: QuoteSnapshot['sourceQuote']) {
+  if (source.dataKind === 'fixed_fallback') return '備援牌告';
+  return (
+    time(source.sourcePublishedAt) ??
+    (time(source.lastSuccessfulCheckAt) ? `${time(source.lastSuccessfulCheckAt)} 檢查` : '—')
+  );
+}
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -27,15 +40,18 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * 報價詳情：以「標籤／數值」列呈現採用的牌告，取代整段說明文字。
- * 使用者實際採用的一側（業者買入或賣出）以強調色標示，不再用「業者買入 TWD」這類方向語句。
+ * 報價詳情：只列來源、牌告買／賣、更新時間三列。
+ * 採用的一側以主文字色呈現，另一側降為次要色，不再用整段方向說明。
  */
 export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsProps) {
   const { t } = useTranslation();
   const source = selectedQuote?.sourceQuote;
   const usesBuy = selectedQuote ? selectedQuote.fromCurrency === source?.subjectCurrency : false;
+  // 採用的一側用主文字色，另一側降為次要色；不額外說明。
   const price = (value: string | null, active: boolean) => (
-    <span className={active ? 'text-primary' : 'text-text-muted'}>{value ?? '—'}</span>
+    <span className={active ? 'font-semibold text-text' : 'font-normal text-text-muted'}>
+      {value ?? '—'}
+    </span>
   );
 
   return (
@@ -58,22 +74,12 @@ export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsPro
               <Row label="來源">
                 {getRateProvider(selectedQuote.providerId)?.label ?? selectedQuote.providerId}
               </Row>
-              <Row label={`牌告（每 ${source.unitAmount} ${source.subjectCurrency}）`}>
-                買入 {price(source.providerBuyPrice, usesBuy)}
-                {' · '}賣出 {price(source.providerSellPrice, !usesBuy)} {source.priceCurrency}
+              <Row label={`牌告（${source.unitAmount} ${source.subjectCurrency}）`}>
+                買 {price(source.providerBuyPrice, usesBuy)}
+                <span className="text-text-muted"> · </span>賣{' '}
+                {price(source.providerSellPrice, !usesBuy)}
               </Row>
-              <Row label="買賣平均">
-                {boardMidpoint(source) ?? '—'} {source.priceCurrency}
-              </Row>
-              {/* 建置快照備援沒有真實檢查時間（fetchedAt 為執行當下），只標示來源性質。 */}
-              {source.dataKind === 'fixed_fallback' ? (
-                <Row label="資料">備援牌告</Row>
-              ) : (
-                <>
-                  <Row label="發布時間">{time(source.sourcePublishedAt) ?? '來源未提供'}</Row>
-                  <Row label="最後檢查">{time(source.lastSuccessfulCheckAt) ?? '—'}</Row>
-                </>
-              )}
+              <Row label="更新">{updatedLabel(source)}</Row>
             </>
           )}
           {legs.map((quote) => (
@@ -82,12 +88,11 @@ export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsPro
             </Row>
           ))}
         </dl>
-        <ul className="mt-3 space-y-1 text-xs leading-5 text-text-muted">
-          {selectedQuote && <li>強調色為本次試算採用的一側；買賣平均非市場中價。</li>}
+        <ul className="mt-2 space-y-1 text-xs leading-5 text-text-muted">
           {notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
-          <li>依牌告試算，未含其他費用；實際以櫃台或銀行為準。</li>
+          <li>未含手續費，實際以業者為準。</li>
         </ul>
       </div>
     </details>

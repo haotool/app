@@ -92,9 +92,10 @@ it('discloses stale underlying data for a manually selected cross-currency route
   ).toBeInTheDocument();
   const details = within(screen.getByTestId('fx-quote-details'));
   expect(details.getByText('USD → TWD')).toBeInTheDocument();
+  // 跨年資料必須顯示年份，避免誤讀為今年。
   expect(
-    details.getAllByText(formatIsoTimestamp('2020-01-01T00:00:00Z', { includeYear: true })).length,
-  ).toBeGreaterThan(0);
+    details.getAllByText(formatIsoTimestamp('2020-01-01T00:00:00Z', { includeYear: true })),
+  ).not.toHaveLength(0);
 });
 
 it('keeps the stale provider excluded from best recommendation in quote details, not the main card', () => {
@@ -345,7 +346,7 @@ it('restores the original rate switch and keeps normal v3 details outside the co
     </MemoryRouter>,
   );
   expect(screen.getByRole('button', { name: /切換到現金/ })).toBeVisible();
-  expect(screen.getByText('依牌告試算，未含其他費用；實際以櫃台或銀行為準。')).not.toBeVisible();
+  expect(screen.getByText('未含手續費，實際以業者為準。')).not.toBeVisible();
   expect(screen.getByText('報價詳情')).toBeVisible();
   // 只有單一地點時不需要使用者另外選地點；來源選擇仍收在條件區塊內。
   expect(screen.queryByLabelText('換匯地點')).not.toBeInTheDocument();

@@ -88,7 +88,7 @@ export function getFxQuoteNotices(input: {
 /**
  * 單幣別通知分兩層：
  * - alerts：選用報價本身異常（更新失敗、過期、檢查失敗、無可用牌告），使用者需要知道才能判斷結果（常駐主畫面）。
- * - details：不影響本次結果可用性、或畫面已呈現的說明（發布時間未提供、推算路由、交付方式替換、其他來源未列入推薦），收進「報價詳情」。
+ * - details：不影響本次結果可用性、或畫面已呈現的說明（推算路由、交付方式替換、其他來源未列入推薦；發布時間未提供由詳情「更新」列呈現），收進「報價詳情」。
  */
 export function getSingleFxQuoteNotices(input: {
   error: string | null;
@@ -113,9 +113,6 @@ export function getSingleFxQuoteNotices(input: {
     details.push('經中介幣別的兩腿推算，非業者直接牌告；不納入推薦。');
   // 交付方式替換已由牌告切換器呈現（自動選中可用一側、另一側停用），文字說明放詳情即可。
   details.push(...summarizeFxSubstitutions(input.substitutions));
-  const published = input.evidence.some((q) => q.sourceQuote.dataKind !== 'fixed_fallback');
-  if (published && input.estimateFreshness === 'unknown')
-    details.push('來源未提供發布時間，以最後檢查時間為準。');
   if (input.evidence.length > 0 && input.estimateFreshness === 'stale')
     alerts.push('牌告已超過更新門檻（台銀 36 小時、換錢所 24 小時），僅供參考。');
   if (input.providerStatus && input.providerStatus !== 'ok')

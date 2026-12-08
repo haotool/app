@@ -15,10 +15,10 @@ const base = {
 };
 
 describe('getSingleFxQuoteNotices', () => {
-  it('發布時間未知只放詳情，不佔主畫面警示', () => {
+  it('發布時間未知不產生任何文字通知（由詳情更新列呈現）', () => {
     const { alerts, details } = getSingleFxQuoteNotices({ ...base, estimateFreshness: 'unknown' });
     expect(alerts).toEqual([]);
-    expect(details).toEqual(['來源未提供發布時間，以最後檢查時間為準。']);
+    expect(details).toEqual([]);
   });
 
   it('過期與刷新失敗仍常駐主畫面', () => {
