@@ -30,7 +30,17 @@ describe('getMoneyBoxExample', () => {
     });
   });
 
-  it('缺少來源發布日期時省略範例', () => {
+  it('無來源發布時間時以最後成功檢查日為觀測日期', () => {
+    expect(
+      getMoneyBoxExample({
+        ...row,
+        sourcePublishedAt: null,
+        lastSuccessfulCheckAt: '2026-12-08T03:00:00.000Z',
+      }),
+    ).toMatchObject({ rateDate: '2026-12-08', rate: 40.8 });
+  });
+
+  it('發布與檢查時間皆缺時省略範例', () => {
     expect(getMoneyBoxExample({ ...row, sourcePublishedAt: null })).toBeNull();
   });
 

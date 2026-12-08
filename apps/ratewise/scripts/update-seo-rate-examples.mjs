@@ -142,7 +142,8 @@ export function getMoneyBoxExample(row) {
   const unit = Number(row?.unitAmount);
   const sell = Number(row?.providerBuyPrice) / unit;
   const buy = Number(row?.providerSellPrice) / unit;
-  const rateDate = getBoardDate(row?.sourcePublishedAt);
+  // MoneyBox 新上游不提供發布時間；以最後成功檢查日作為觀測日期。
+  const rateDate = getBoardDate(row?.sourcePublishedAt ?? row?.lastSuccessfulCheckAt);
   if (
     !rateDate ||
     row?.subjectCurrency !== 'TWD' ||
