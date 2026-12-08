@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+446
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+447
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-nihonname-tsparticles-v4
+- 原因：tsparticles 4 升級讓 nihonname 建置失敗（plugin-emitters 靜態匯入可選 peer），且煙火先初始化共用 engine 後彩紙註冊被拒。
+- 解法：補裝 plugin-interactivity、confetti 與 fireworks 對齊 4.6.0 單一 engine；兩個 bundle 在任一動畫前一起 init，並以呼叫順序測試守住。
 
 - 日期：2026-12-08
 - ID：reward-fx-rate-mode-v3
