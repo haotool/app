@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+451
+> 本次分數變化：+0（reward 0、penalty 0、neutral 1）｜累計總分：+451
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：neutral-fx-scheduler-github-app
+- 原因：#1322 以個人 PAT 授權 Worker 觸發 workflow_dispatch，PAT 綁個人且最長 366 天須輪替，且上線前未先確認使用者可提供憑證，部署後從未成功觸發；替代的 workflow 自我接續讓 runner 常駐待命，有 Actions 條款與斷鏈風險
+- 解法：調研後裁決改用 GitHub App：Worker 以 App JWT（PKCS#1 私鑰自動轉 PKCS#8）換僅含 actions:write 的短效 installation token 再 dispatch；憑證以 repo secrets 為 SSOT、release 部署時同步至 Worker secret，輪替只需 gh secret set
 
 - 日期：2026-12-08
 - ID：reward-fx-schedule-external-dispatch

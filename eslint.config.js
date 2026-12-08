@@ -233,6 +233,7 @@ export default tseslint.config(
         crypto: 'readonly',
         TextEncoder: 'readonly',
         btoa: 'readonly',
+        atob: 'readonly',
       },
     },
   },

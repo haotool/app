@@ -350,6 +350,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FX_DISPATCH_APP_ID: ${{ secrets.FX_DISPATCH_APP_ID }}
+          FX_DISPATCH_APP_PRIVATE_KEY: ${{ secrets.FX_DISPATCH_APP_PRIVATE_KEY }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "⚠️ Cloudflare worker deploy secrets not configured, skipping security-headers worker deploy"
@@ -360,9 +362,15 @@ jobs:
           echo "🔐 Deploying security-headers worker for app.haotool.org/ratewise/* ..."
           npx --prefix security-headers wrangler deploy --config security-headers/wrangler.jsonc
 
-          # 匯率排程觸發器（Cron → workflow_dispatch）；GITHUB_DISPATCH_TOKEN 為 Worker secret，不經 CI。
+          # 匯率排程觸發器（Cron → workflow_dispatch）；GitHub App 憑證以 repo secrets 為 SSOT，每次部署同步至 Worker。
           echo "⏱️ Deploying fx-scheduler worker ..."
           npx --prefix security-headers wrangler deploy --config fx-scheduler/wrangler.jsonc
+          if [ -n "$FX_DISPATCH_APP_ID" ] && [ -n "$FX_DISPATCH_APP_PRIVATE_KEY" ]; then
+            printf '%s' "$FX_DISPATCH_APP_ID" | npx --prefix security-headers wrangler secret put GITHUB_APP_ID --config fx-scheduler/wrangler.jsonc
+            printf '%s' "$FX_DISPATCH_APP_PRIVATE_KEY" | npx --prefix security-headers wrangler secret put GITHUB_APP_PRIVATE_KEY --config fx-scheduler/wrangler.jsonc
+          else
+            echo "::warning::FX_DISPATCH_APP_ID / FX_DISPATCH_APP_PRIVATE_KEY 未設定，fx-scheduler 無法觸發台銀匯率更新"
+          fi
 
       # 公開匯率 API v3 正式網址由 Worker 交付；部署後以 App 相同的驗證鏈確認可用。
       - name: Verify FX API v3 canonical delivery
