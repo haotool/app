@@ -14,7 +14,7 @@
  */
 
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, Palette, Box, Type } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import { Head } from 'vite-react-ssg';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { STYLE_OPTIONS } from '../config/themes';
@@ -45,9 +45,8 @@ export default function ThemeShowcase() {
 
         {/* 當前主題資訊 */}
         <section className="mb-8">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Palette className="w-3.5 h-3.5" />
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">當前主題</h3>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h3 className="text-[13px] font-semibold">當前主題</h3>
           </div>
           <div className="card p-5">
             <div className="text-sm">
@@ -59,9 +58,8 @@ export default function ThemeShowcase() {
 
         {/* 風格選擇器 */}
         <section className="mb-8">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Palette className="w-3.5 h-3.5" />
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">介面風格</h3>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h3 className="text-[13px] font-semibold">介面風格</h3>
           </div>
           <div className="grid grid-cols-2 gap-4">
             {STYLE_OPTIONS.map((option) => (
@@ -106,9 +104,8 @@ export default function ThemeShowcase() {
 
         {/* 元件展示 */}
         <section className="mb-8">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Box className="w-3.5 h-3.5" />
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">元件庫</h3>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h3 className="text-[13px] font-semibold">元件庫</h3>
           </div>
 
           {/* 按鈕 */}
@@ -181,9 +178,8 @@ export default function ThemeShowcase() {
 
         {/* 排版展示 */}
         <section className="mb-8">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Type className="w-3.5 h-3.5" />
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">排版</h3>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h3 className="text-[13px] font-semibold">排版</h3>
           </div>
           <div className="card p-5">
             <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-40 mb-2">

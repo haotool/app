@@ -110,12 +110,17 @@
       })();
     </script>
 
-    <!-- App Height: 在 React hydration 前設定 --app-height，避免 useEffect 導致的 CLS -->
+    <!-- App Height + 安裝模式：hydration 前設定 --app-height 與 data-display-mode，避免 CLS 與閃爍 -->
     <script>
       (function () {
         var vp = window.visualViewport;
         var h = vp ? vp.height : window.innerHeight;
-        document.documentElement.style.setProperty('--app-height', h + 'px');
+        var root = document.documentElement;
+        root.style.setProperty('--app-height', h + 'px');
+        var standalone =
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true;
+        if (standalone) root.setAttribute('data-display-mode', 'standalone');
       })();
     </script>
 

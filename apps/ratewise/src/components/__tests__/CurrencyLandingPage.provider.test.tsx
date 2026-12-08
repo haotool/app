@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { CurrencyLandingPage } from '../CurrencyLandingPage';
 import type { AlternativeProvider } from '../../config/generated/seo-rate-examples';
@@ -120,8 +120,8 @@ describe('ProviderComparisonCard 雙向匯率顯示', () => {
     });
     const card = screen.getByTestId('provider-comparison-card');
     // sell 率 46.00 不應出現在明洞換匯所欄（台銀欄的 1/cashSell 可能碰巧是 46.xx，但 46.00 精確值不會出現）
-    const providerCell = card.querySelector('.bg-green-50, .bg-green-950\\/20');
-    expect(providerCell?.textContent).not.toContain('46.00');
+    const providerCell = within(card).getByTestId('provider-cell');
+    expect(providerCell.textContent).not.toContain('46.00');
   });
 
   it('兩個方向的比較卡片標籤均應為 KRW / TWD', () => {

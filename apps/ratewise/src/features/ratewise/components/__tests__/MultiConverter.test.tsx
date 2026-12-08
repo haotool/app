@@ -616,7 +616,7 @@ describe('MultiConverter', () => {
       ).toBeInTheDocument();
     });
 
-    it('匯率類型切換按鈕應有 ≥44px 觸控目標、chip 選中態且不帶 aria-pressed', () => {
+    it('匯率類型切換按鈕應有 ≥44px 觸控目標、主色可點文字且不帶 aria-pressed', () => {
       render(<MultiConverter {...defaultProps} />);
 
       const toggles = screen.getAllByRole('button', { name: /切換到/ });
@@ -626,7 +626,7 @@ describe('MultiConverter', () => {
         // cycle button（循環切換到下一選項）非 on/off toggle，不得帶 aria-pressed；動作語意由 aria-label 表達。
         expect(toggle).not.toHaveAttribute('aria-pressed');
         expect(toggle).toHaveAttribute('type', 'button');
-        expect(toggle.querySelector('span')).toHaveClass('bg-primary/10', 'rounded-full');
+        expect(toggle.querySelector('span')).toHaveClass('text-primary-on-surface', 'underline');
       }
     });
   });

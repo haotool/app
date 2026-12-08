@@ -317,7 +317,7 @@ export const SingleConverter = ({
           <select
             value={fromCurrency}
             onChange={(e) => onFromCurrencyChange(e.target.value as CurrencyCode)}
-            className="absolute left-3 top-1/2 -translate-y-1/2 bg-primary/10 text-text rounded-lg px-2 py-1.5 text-base font-semibold border border-primary/20 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all duration-200"
+            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-xl bg-surface px-2.5 py-1.5 text-base font-semibold text-text shadow-[0_1px_2px_rgb(0_0_0/0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             aria-label={t('singleConverter.selectFromCurrency')}
           >
             {CURRENCY_CODES.map((code) => (
@@ -339,7 +339,7 @@ export const SingleConverter = ({
                 calculator.openCalculator('from');
               }
             }}
-            className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface border-2 border-border/60 rounded-2xl cursor-pointer hover:border-primary/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-[border-color,box-shadow] duration-300`}
+            className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface-elevated border-2 border-transparent rounded-2xl cursor-pointer tabular-nums hover:border-border focus:outline-none focus-visible:border-primary transition-colors duration-150`}
             aria-label={`${t('singleConverter.fromAmountLabel', { code: fromCurrency })}: ${displayedFromAmount}`}
           >
             {displayedFromAmount}
@@ -398,21 +398,13 @@ export const SingleConverter = ({
       <div className={singleConverterLayoutTokens.rateCard.section}>
         {/* 匯率卡片 - 一體化設計，無切分感 */}
         <div
-          className={`relative bg-gradient-to-b from-surface-card to-surface-elevated rounded-xl w-full group cursor-pointer hover:shadow-xl transition-all duration-500 border border-border/50 hover:border-primary/30 ${singleConverterLayoutTokens.rateCard.cardSpacing} ${singleConverterLayoutTokens.rateCard.cardMinHeight}`}
+          className={`relative rounded-xl w-full group cursor-pointer ${singleConverterLayoutTokens.rateCard.cardSpacing} ${singleConverterLayoutTokens.rateCard.cardMinHeight}`}
         >
-          {/*
-           * 微光效果 - 極淺的漸層覆蓋
-           * 使用 aspect-square + object-cover 確保等比例不變形
-           */}
-          <div className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          </div>
-
           {/* 匯率資訊區塊 - 透明背景繼承父元素漸層。
            * 不設 overflow-hidden：RateTypeTooltip 以 bottom-full 向上彈出，
            * 剪裁會讓「即期不可用」說明只露出數 px；微光疊層已由上方獨立容器自行剪裁。 */}
           <div
-            className={`relative text-center px-4 flex flex-col items-center justify-center transition-transform duration-300 group-hover:scale-[1.02] rounded-t-xl ${singleConverterLayoutTokens.rateCard.infoPadding}`}
+            className={`relative text-center px-4 flex flex-col items-center justify-center rounded-t-xl ${singleConverterLayoutTokens.rateCard.infoPadding}`}
           >
             <RateSelector
               rateType={rateType}
@@ -443,7 +435,7 @@ export const SingleConverter = ({
                 )}
               </div>
               <div
-                className={`${singleConverterLayoutTokens.rateCard.rateSubText} tabular-nums text-text-muted font-semibold opacity-80 group-hover:opacity-95 transition-opacity`}
+                className={`${singleConverterLayoutTokens.rateCard.rateSubText} tabular-nums text-text-muted font-semibold`}
               >
                 {!rateUnavailable && (
                   <>
@@ -539,46 +531,19 @@ export const SingleConverter = ({
           data-testid="swap-button"
           className={`${singleConverterLayoutTokens.swap.wrapper} ${singleConverterLayoutTokens.swap.visibility}`}
         >
-          {/* 外圍漸層光環 */}
-          <div
-            className={`absolute -inset-2 bg-gradient-to-r from-primary/40 via-accent/40 to-primary/40 rounded-full blur-xl transition-all duration-500 ${singleConverterLayoutTokens.swap.glowHidden} ${
-              isSwapping
-                ? 'opacity-80 scale-110'
-                : 'opacity-0 group-hover/swap:opacity-40 group-hover/swap:scale-100'
-            }`}
-          />
-
           {/* 交換按鈕 - 玻璃擬態設計 */}
           <button
             ref={swapButtonRef}
             onClick={handleSwap}
-            className={`
-              relative p-3.5
-              bg-gradient-to-br from-primary to-primary-hover
-              text-white rounded-full
-              shadow-lg shadow-primary/30
-              transition-all duration-300 ease-out
-              hover:shadow-xl hover:shadow-primary/40
-              hover:scale-110 active:scale-95
-              ${isSwapping ? 'scale-90' : ''}
-            `}
+            className="relative rounded-full bg-primary p-3.5 text-white shadow-sm transition-transform duration-150 ease-out hover:bg-primary-hover active:scale-[0.94]"
             aria-label={t('singleConverter.swapCurrencies')}
             title={t('singleConverter.swapCurrencies')}
             disabled={isSwapping}
           >
-            {/* 內部光暈效果 */}
-            <span
-              className={`absolute inset-0 rounded-full bg-white/20 transition-opacity duration-300 ${
-                isSwapping ? 'opacity-100' : 'opacity-0 group-hover/swap:opacity-30'
-              }`}
-            />
-
             {/* 雙箭頭圖示 - Y軸旋轉動畫 */}
             <svg
-              className={`relative z-10 w-5 h-5 transition-transform duration-500 ${
-                isSwapping
-                  ? '[transform:rotateY(180deg)]'
-                  : 'group-hover/swap:[transform:rotateY(180deg)]'
+              className={`relative z-10 w-5 h-5 transition-transform duration-300 ease-out ${
+                isSwapping ? 'rotate-180' : ''
               }`}
               fill="none"
               stroke="currentColor"
@@ -592,13 +557,6 @@ export const SingleConverter = ({
               <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
             </svg>
           </button>
-
-          {/* 懸停提示標籤 */}
-          <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 opacity-0 group-hover/swap:opacity-100 transition-all duration-300 pointer-events-none">
-            <span className="text-[10px] font-semibold text-text-muted whitespace-nowrap bg-surface/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-md border border-border/50">
-              {t('singleConverter.clickToSwap')}
-            </span>
-          </div>
         </div>
       </div>
 
@@ -612,7 +570,7 @@ export const SingleConverter = ({
           <select
             value={toCurrency}
             onChange={(e) => onToCurrencyChange(e.target.value as CurrencyCode)}
-            className="absolute left-3 top-1/2 -translate-y-1/2 bg-primary/10 text-text rounded-lg px-2 py-1.5 text-base font-semibold border border-primary/20 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all duration-200"
+            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-xl bg-surface px-2.5 py-1.5 text-base font-semibold text-text shadow-[0_1px_2px_rgb(0_0_0/0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             aria-label={t('singleConverter.selectToCurrency')}
           >
             {CURRENCY_CODES.map((code) => (
@@ -634,7 +592,7 @@ export const SingleConverter = ({
                 calculator.openCalculator('to');
               }
             }}
-            className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-primary-bg/30 border-2 border-primary/30 rounded-2xl cursor-pointer hover:border-primary/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/20 transition-[border-color,box-shadow] duration-300`}
+            className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface-elevated border-2 border-transparent rounded-2xl cursor-pointer tabular-nums hover:border-border focus:outline-none focus-visible:border-primary transition-colors duration-150`}
             aria-label={`${t('singleConverter.toAmountLabel', { code: toCurrency })}: ${displayedToAmount}`}
           >
             {displayedToAmount}
@@ -712,19 +670,8 @@ export const SingleConverter = ({
         <button
           disabled={fxEstimate?.status === 'unavailable'}
           onClick={onAddToHistory}
-          className={`
-          relative w-full overflow-hidden ${singleConverterLayoutTokens.addToHistory.className}
-          bg-gradient-to-r from-primary to-primary-hover
-          text-white font-bold rounded-2xl
-          shadow-xl shadow-primary/25
-          transition-all duration-300 ease-out
-          hover:shadow-2xl hover:shadow-primary/30
-          hover:scale-[1.02] active:scale-[0.98]
-          group
-        `}
+          className={`relative w-full ${singleConverterLayoutTokens.addToHistory.className} rounded-2xl bg-primary-strong font-semibold text-white transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98] disabled:opacity-40`}
         >
-          {/* 光暈效果 */}
-          <span className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-out" />
           <span className="relative z-10 flex items-center justify-center gap-2">
             <svg
               className="w-4 h-4"

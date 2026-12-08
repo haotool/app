@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 import {
   generateTailwindThemeExtension,
   spacingTokens,
@@ -182,7 +183,15 @@ export default {
       tall: { raw: breakpointTokens.screens.tall.raw },
     },
   },
-  plugins: [],
+  plugins: [
+    // 已安裝 PWA：CSS media 與 index.html 啟動腳本設定的 data-display-mode 皆可命中。
+    plugin(({ addVariant }) => {
+      addVariant('standalone', [
+        '@media (display-mode: standalone)',
+        ':is([data-display-mode="standalone"] &)',
+      ]);
+    }),
+  ],
   corePlugins: {
     preflight: true,
   },

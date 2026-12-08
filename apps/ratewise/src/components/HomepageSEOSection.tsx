@@ -25,9 +25,10 @@ export function HomepageSEOSection() {
   const { content, howTo, faqContent, answerCapsule } = HOMEPAGE_SEO;
 
   return (
+    // 已安裝 PWA 隱藏行銷／SEO 段落（仍保留於 SSG HTML 供搜尋引擎讀取），App 內只留工具本身。
     <section
       aria-labelledby="homepage-seo-heading"
-      className="px-5 pt-5 pb-3 max-w-md mx-auto w-full"
+      className="px-5 pt-5 pb-3 max-w-md mx-auto w-full standalone:hidden"
     >
       <div className="rounded-[28px] border border-black/5 bg-surface shadow-card p-5">
         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-primary">

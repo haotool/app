@@ -71,7 +71,6 @@ const ja = {
     openCalculatorFrom: '電卓を開く (金額)',
     openCalculatorTo: '電卓を開く (結果)',
     swapCurrencies: '通貨を入れ替え',
-    clickToSwap: 'クリックで入れ替え',
     addToHistory: '履歴に追加',
     addedToHistory: '履歴に追加しました',
     spotRate: '直物',

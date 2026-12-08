@@ -10,7 +10,7 @@ const GLOWS = [
 
 export default function WarmGlow() {
   return (
-    <div aria-hidden="true" className="rw-season-layer inset-0 overflow-hidden opacity-50">
+    <div aria-hidden="true" className="rw-season-layer inset-0 overflow-hidden opacity-30">
       {GLOWS.map((glow, index) => (
         <span
           key={index}

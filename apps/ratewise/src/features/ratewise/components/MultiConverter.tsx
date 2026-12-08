@@ -297,7 +297,7 @@ export const MultiConverter = ({
                         calculator.openCalculator(code);
                       }
                     }}
-                    className="text-right text-base font-bold leading-tight cursor-pointer transition hover:opacity-80"
+                    className="text-right text-[17px] font-bold leading-tight tabular-nums cursor-pointer transition hover:opacity-80"
                     aria-label={`${formatAmountDisplay(multiAmounts[code] ?? '', code) || '0.00'}: ${t(
                       'multiConverter.amountClickCalculator',
                       {
@@ -308,7 +308,7 @@ export const MultiConverter = ({
                   >
                     {formatAmountDisplay(multiAmounts[code] ?? '', code) || '0.00'}
                   </div>
-                  <div className="text-[11px] text-right leading-tight text-text mt-0.5">
+                  <div className="text-[11px] text-right leading-tight text-text-muted tabular-nums mt-0.5">
                     {(() => {
                       const availability = getUnifiedRateAvailability(code);
                       const nextOption = getNextAvailableOption(availability);
@@ -324,7 +324,7 @@ export const MultiConverter = ({
                             e.stopPropagation();
                             handleUnifiedToggle(code);
                           }}
-                          className="group/ratetype relative -my-[15px] inline-flex min-h-11 min-w-11 items-center justify-center align-middle focus-visible:outline-none"
+                          className="group/ratetype relative -my-[15px] inline-flex min-h-11 min-w-11 items-center justify-center align-baseline focus-visible:outline-none"
                           aria-label={`${getOptionLabel(availability.current)}: ${t(
                             'multiConverter.switchToNextRate',
                             {
@@ -332,7 +332,7 @@ export const MultiConverter = ({
                             },
                           )}`}
                         >
-                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary-dark transition-all group-hover/ratetype:bg-primary/15 group-hover/ratetype:text-primary-darker group-active/ratetype:scale-95 group-focus-visible/ratetype:ring-2 group-focus-visible/ratetype:ring-primary/50">
+                          <span className="inline-flex items-center whitespace-nowrap rounded font-semibold text-primary-on-surface underline decoration-primary/30 decoration-dotted underline-offset-2 transition-opacity group-active/ratetype:opacity-60 group-focus-visible/ratetype:ring-2 group-focus-visible/ratetype:ring-primary/50">
                             {getOptionLabel(availability.current)}
                           </span>
                         </button>
@@ -342,7 +342,7 @@ export const MultiConverter = ({
                           isDisabled={true}
                         >
                           <button
-                            className="font-medium text-text cursor-help"
+                            className="font-medium cursor-help"
                             aria-label={`${getOptionLabel(availability.current)}: ${t('multiConverter.onlyOneRateAvailable')}`}
                           >
                             {getOptionLabel(availability.current)}

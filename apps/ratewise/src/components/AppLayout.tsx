@@ -88,19 +88,21 @@ function Header() {
   const isZhTW = currentLanguage === 'zh-TW';
 
   return (
+    // 已安裝 PWA：品牌由主畫面圖示與啟動畫面承擔，頂端只保留狀態列安全區域，讓工具上移一屏。
     <header
       className="
         px-4 z-30 shrink-0
-        bg-background/80 backdrop-blur-xl
-        border-b border-black/[0.03]
+        bg-background
+        border-b border-border/40
         flex items-center
+        standalone:!h-[env(safe-area-inset-top,0px)] standalone:border-0
       "
       style={{
         height: navigationTokens.header.heightWithSafeArea,
         paddingTop: navigationTokens.safeArea.top,
       }}
     >
-      <div className="flex justify-between items-center max-w-md mx-auto w-full">
+      <div className="flex justify-between items-center max-w-md mx-auto w-full standalone:hidden">
         {/* 品牌 Logo + 標準字 lockup（使用 span 而非 h1，避免每頁重複 h1）
          * SSOT：showcase-twincoins.html 水平 lockup（wordmark + 小字副標）。 */}
         <div className="flex items-center gap-2">

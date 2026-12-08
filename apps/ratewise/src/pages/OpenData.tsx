@@ -574,7 +574,7 @@ const OpenData = () => {
       />
 
       <div className="min-h-screen bg-page-gradient">
-        <div className="container mx-auto max-w-5xl px-4 py-8">
+        <div className="container mx-auto max-w-5xl px-4 pb-8">
           {/* 頁面頂部導航：返回 + 麵包屑（PageNavHeader SSOT 模組）。 */}
           <PageNavHeader
             breadcrumbItems={[

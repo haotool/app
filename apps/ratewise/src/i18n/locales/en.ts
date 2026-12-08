@@ -71,7 +71,6 @@ const en = {
     openCalculatorFrom: 'Open calculator (Amount)',
     openCalculatorTo: 'Open calculator (Result)',
     swapCurrencies: 'Swap currencies',
-    clickToSwap: 'Click to swap',
     addToHistory: 'Add to history',
     addedToHistory: 'Added to history',
     spotRate: 'Spot',

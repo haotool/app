@@ -21,22 +21,14 @@
  */
 
 import {
-  Palette,
-  Globe,
-  Database,
-  ShieldAlert,
   Check,
-  HelpCircle,
   ChevronRight,
   ExternalLink,
-  TrendingUp,
   Shuffle,
   Landmark,
   Scale,
-  Sparkles,
   Play,
   type LucideIcon,
-  Snowflake,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -149,11 +141,8 @@ export default function Settings() {
       <div className="px-3 sm:px-5 py-6 max-w-md mx-auto">
         {/* 介面風格區塊 */}
         <section className="mb-8">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Palette className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.interfaceStyle')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.interfaceStyle')}</h2>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -167,8 +156,8 @@ export default function Settings() {
                 transition={transitions.instant}
                 className={`
                   relative p-3 h-20 flex flex-col justify-end overflow-hidden rounded-xl
-                  shadow-sm disabled:opacity-50
-                  ${style === option.value ? 'ring-2 ring-offset-2 shadow-md' : ''}
+                  border border-black/[0.06] disabled:opacity-50
+                  ${style === option.value ? 'ring-2 ring-offset-2' : ''}
                 `}
                 style={
                   {
@@ -181,12 +170,11 @@ export default function Settings() {
                 aria-pressed={style === option.value}
                 aria-label={`${t(`styles.${option.value}` as Parameters<typeof t>[0])} ${t(`styles.${option.value}Desc` as Parameters<typeof t>[0])}`}
               >
-                {/* 裝飾圓形 */}
-                <motion.div
-                  className="absolute top-0 right-0 w-16 h-16 opacity-15 -mr-4 -mt-4 rounded-full"
+                {/* 主題主色色票 */}
+                <span
+                  aria-hidden="true"
+                  className="absolute left-3 top-3 h-3 w-3 rounded-full"
                   style={{ backgroundColor: option.previewAccent }}
-                  animate={{ scale: style === option.value ? segmentedSwitch.activeIconScale : 1 }}
-                  transition={transitions.spring}
                 />
 
                 {/* 選中指示器 */}
@@ -222,7 +210,7 @@ export default function Settings() {
               aria-expanded={isThemeEditorOpen}
               aria-controls={isThemeEditorOpen ? 'custom-theme-editor' : undefined}
               onClick={() => setThemeEditorOpen(true)}
-              className={`relative h-20 overflow-hidden rounded-xl border border-border bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
+              className={`relative h-20 overflow-hidden rounded-xl border border-black/[0.06] bg-surface p-3 text-left text-text disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
             >
               <div className="absolute right-2 top-2 flex items-center gap-1.5" aria-hidden="true">
                 <span
@@ -264,11 +252,8 @@ export default function Settings() {
 
         {/* 語言區塊 - SSOT 風格 */}
         <section className="mb-6">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Globe className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.language')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.language')}</h2>
           </div>
 
           <div className={segmentedSwitch.containerClass}>
@@ -311,11 +296,8 @@ export default function Settings() {
 
         {/* 匯率模式區塊 */}
         <section className="mb-6">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.rateMode')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.rateMode')}</h2>
           </div>
 
           <div className={segmentedSwitch.containerClass}>
@@ -369,11 +351,8 @@ export default function Settings() {
 
         {/* 啟動畫面區塊 */}
         <section className="mb-6">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.splashScreen')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.splashScreen')}</h2>
           </div>
 
           <div className="card overflow-hidden divide-y divide-border">
@@ -420,11 +399,8 @@ export default function Settings() {
         {/* 節慶氛圍（僅 12 月） */}
         {seasonActive && (
           <section className="mb-6">
-            <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-              <Snowflake className="w-3.5 h-3.5" />
-              <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-                {t('settings.seasonal')}
-              </h2>
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-[13px] font-semibold">{t('settings.seasonal')}</h2>
             </div>
             <div className="card overflow-hidden">
               <div className="px-5 py-4 flex items-center justify-between gap-4">
@@ -460,11 +436,8 @@ export default function Settings() {
 
         {/* 儲存與快取區塊 */}
         <section className="mb-6">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <Database className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.storageCache')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.storageCache')}</h2>
           </div>
 
           <div className="card p-5">
@@ -488,11 +461,8 @@ export default function Settings() {
 
         {/* 資料管理區塊 */}
         <section className="mb-6">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.dataManagement')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.dataManagement')}</h2>
           </div>
 
           <div className="card overflow-hidden">
@@ -506,11 +476,8 @@ export default function Settings() {
 
         {/* 支援與資訊區塊 */}
         <section className="mb-6">
-          <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-              {t('settings.supportInfo')}
-            </h2>
+          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+            <h2 className="text-[13px] font-semibold">{t('settings.supportInfo')}</h2>
           </div>
 
           <div className="card overflow-hidden divide-y divide-border">

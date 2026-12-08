@@ -537,6 +537,14 @@ design-tokens.ts (SSOT)
 - 氛圍依日期輪替：落雪、暖光、燈串、霜邊；12/24–25 為完整節日版；每層各自分包，只下載當天用到的層
 - 計算機輸入 `106575 ÷ 1225` 全年觸發一陣暴風雪（`ratewise:seasonal-burst` 事件）
 - 設定頁 12 月顯示「節慶氛圍」開關（`ratewise-seasonal-ambience`）；`prefers-reduced-motion` 時不下雪、裝飾靜態
+- 裝飾子樹包在 `NonCriticalLazyBoundary`，載入失敗只隱藏裝飾
+
+### 已安裝 PWA 版面（`standalone:` 變體）
+
+- `index.html` 啟動腳本於 hydration 前設定 `html[data-display-mode="standalone"]`（涵蓋 iOS `navigator.standalone`）
+- Tailwind `standalone:` 變體同時命中 `@media (display-mode: standalone)` 與該屬性
+- 安裝後：AppLayout 品牌列只保留 `safe-area-inset-top`、首頁 SEO 段隱藏（仍在 SSG HTML）；`PageNavHeader` 一律延伸至狀態列下
+- 小字主色用 `text-primary-on-surface`、白字底色用 `bg-primary-strong`，確保 AA 4.5:1
 
 ### 9.2 主題切換狀態機
 

@@ -214,11 +214,8 @@ export default function Favorites() {
         {activeTab === 'favorites' && (
           <section>
             <div className="flex items-center justify-between px-2 mb-3">
-              <div className="flex items-center gap-2 opacity-40">
-                <Star className="w-3.5 h-3.5" />
-                <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">
-                  {t('favorites.allCurrencies')}
-                </h3>
+              <div className="flex items-center gap-2 text-text-muted">
+                <h3 className="text-[13px] font-semibold">{t('favorites.allCurrencies')}</h3>
               </div>
               {favorites.length > 0 && (
                 <span className="text-[10px] opacity-40 font-medium">
@@ -370,11 +367,8 @@ export default function Favorites() {
         {activeTab === 'history' && (
           <section>
             <div className="flex items-center justify-between px-2 mb-3">
-              <div className="flex items-center gap-2 opacity-40">
-                <Clock className="w-3.5 h-3.5" />
-                <h3 className="text-[10px] font-black uppercase tracking-[0.2em]">
-                  {t('favorites.history')}
-                </h3>
+              <div className="flex items-center gap-2 text-text-muted">
+                <h3 className="text-[13px] font-semibold">{t('favorites.history')}</h3>
               </div>
               {history.length > 0 && (
                 <button
