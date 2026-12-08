@@ -783,6 +783,19 @@ describe('v3 原生歷史索引', () => {
     }
   });
 
+  it('台銀窗口全空時以當日條目引導，次日恢復只取已收盤日期', async () => {
+    const dataRoot = setup('fx-native-bootstrap-');
+    try {
+      const first = await publishBot(dataRoot, '2026-09-21T01:00:00Z', '32');
+      expect(first.manifest.history.map(({ date }) => date)).toEqual(['2026-09-21']);
+      expect(() => verifyDataRoot(dataRoot, ['bot'])).not.toThrow();
+      const next = await publishBot(dataRoot, '2026-09-22T01:00:00Z', '33');
+      expect(next.manifest.history.map(({ date }) => date)).toEqual(['2026-09-21']);
+    } finally {
+      rmSync(dataRoot, { recursive: true, force: true });
+    }
+  });
+
   it('索引保留完整歷史，manifest.history 僅取 30 日窗口', async () => {
     const dataRoot = setup('fx-native-window-');
     try {

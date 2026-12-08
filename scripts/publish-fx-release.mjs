@@ -179,10 +179,14 @@ export function retainedHistory(
   const earliest = new Date(`${todayByProvider.bot}T00:00:00Z`);
   earliest.setUTCDate(earliest.getUTCDate() - HISTORY_WINDOW_DAYS);
   const minDate = earliest.toISOString().slice(0, 10);
-  const bank = entries.filter(
-    (entry) =>
-      entry.providerId === 'bot' && entry.date >= minDate && entry.date < todayByProvider.bot,
+  const bankEntries = entries.filter(
+    (entry) => entry.providerId === 'bot' && entry.date >= minDate,
   );
+  const pastBank = bankEntries.filter((entry) => entry.date < todayByProvider.bot);
+  // 台銀當日條目待收盤後才進窗口；窗口全空（首次發布或停發逾 30 日）時以當日條目引導，避免驗證永遠失敗。
+  const bank = pastBank.length
+    ? pastBank
+    : bankEntries.filter((entry) => entry.date === todayByProvider.bot);
   const moneybox = entries
     .filter((entry) => entry.providerId === 'moneybox' && entry.date <= todayByProvider.moneybox)
     .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
