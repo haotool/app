@@ -2,8 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as FxReleaseModule from '@app/shared/fx/release';
 
-const gate = vi.hoisted(() => ({ enabled: true }));
-vi.mock('@app/shared/fx/public', () => ({ isFxV3Public: () => gate.enabled }));
 vi.mock('@app/shared/fx/release', async (importOriginal) => ({
   ...(await importOriginal<typeof FxReleaseModule>()),
   fetchVerifiedObject: vi.fn(),
@@ -48,7 +46,6 @@ const saveHistory = (key: string, savedAt: number) =>
 beforeEach(() => {
   localStorage.clear();
   clearFxV3Storage();
-  gate.enabled = true;
   vi.mocked(loadRelease).mockResolvedValue(release as never);
   vi.mocked(restoreRelease).mockImplementation((value) => Promise.resolve(value as never));
   vi.mocked(fetchVerifiedObject).mockReset();
@@ -297,11 +294,10 @@ describe('FX v3 storage retention', () => {
     await expect(readActiveRelease()).resolves.toBe(newer);
   });
 
-  it('clears the v3 namespace on rollback without touching user settings', () => {
+  it('清除 v3 命名空間時不影響使用者設定', () => {
     localStorage.setItem('ratewise.fx.v3.active', '{}');
     localStorage.setItem('ratewise.fx.v3.history:old:series', '[]');
     localStorage.setItem('converter-settings', '{}');
-    gate.enabled = false;
 
     clearFxV3Storage();
 

@@ -14,8 +14,10 @@
  * @created 2026-05-05
  */
 
-import type { Page, Route } from '@playwright/test';
 import { test, expect } from '@playwright/test';
+import { FX_BASE_URLS } from '@app/shared/fx/release';
+
+const [FX_V3_CANONICAL_BASE_URL] = FX_BASE_URLS;
 
 const BASE_URL = process.env['PLAYWRIGHT_BASE_URL'] || 'http://localhost:4173';
 const BASE_PATH =
@@ -27,86 +29,13 @@ const isPerformanceGate = process.env['RUN_RATEWISE_PERFORMANCE_TESTS'] === 'tru
 const TREND_CHART_VISIBLE_TIMEOUT_MS = 20_000; // 當前預期：10s defer + 2s idle + 3s fetch
 const TREND_CHART_TARGET_MS = 2_500; // 目標：2.5 秒內可見
 
-/** 生成 30 天日期陣列 */
-function generateDates(days: number): string[] {
-  const dates = [];
-  const today = new Date();
-  for (let i = 1; i <= days; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    dates.push(d.toISOString().slice(0, 10));
-  }
-  return dates;
-}
+/** v3 內容定址快照物件（含 canonical 與 raw 備援）。 */
+const isV3ObjectUrl = (url: string) => url.includes('/v3/objects/');
+/** 以雜湊檔名去重，避免 canonical 失敗改走 raw 時重複計數。 */
+const objectHash = (url: string) => url.split('/').pop()?.split('?')[0] ?? url;
 
-/** Mock 匯率 API，避免外部依賴影響測試穩定性 */
-async function mockRatesApi(page: Page): Promise<void> {
-  await page.route(
-    (url) => url.toString().includes('/rates/latest.json'),
-    async (route: Route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          base: 'TWD',
-          rates: { USD: 0.031, EUR: 0.029, JPY: 4.5, CNY: 0.22 },
-          timestamp: Date.now() / 1000,
-        }),
-      }),
-  );
-
-  // Mock aggregate endpoint（優先）
-  await page.route(
-    (url) => url.toString().includes('/rates/history-30d.json'),
-    async (route: Route) => {
-      const dates = generateDates(30);
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          updateTime: new Date().toISOString(),
-          dates,
-          rates: {
-            TWD: Array(30).fill(1),
-            USD: dates.map(() => 0.031 + Math.random() * 0.001),
-            EUR: dates.map(() => 0.029 + Math.random() * 0.001),
-            JPY: dates.map(() => 4.5 + Math.random() * 0.1),
-            CNY: dates.map(() => 0.22 + Math.random() * 0.01),
-          },
-        }),
-      });
-    },
-  );
-
-  // Mock 逐日歷史匯率 API（fallback）
-  await page.route(
-    (url) => {
-      const urlStr = url.toString();
-      return urlStr.includes('/rates/history/') && !urlStr.includes('history-30d.json');
-    },
-    async (route: Route) => {
-      const urlStr = route.request().url();
-      const dateMatch = urlStr.match(/history\/(\d{4}-\d{2}-\d{2})\.json/);
-      const date = dateMatch?.[1] || '2026-05-01';
-
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          updateTime: `${date}T09:00:00+08:00`,
-          source: 'E2E-MOCK',
-          rates: {
-            TWD: 1,
-            USD: 0.031 + Math.random() * 0.001,
-            EUR: 0.029 + Math.random() * 0.001,
-            JPY: 4.5 + Math.random() * 0.1,
-            CNY: 0.22 + Math.random() * 0.01,
-          },
-        }),
-      });
-    },
-  );
-}
+/** 每個趨勢窗口最多讀取的歷史快照數（fetchFxHistory 取最近 30 日）。 */
+const MAX_HISTORY_OBJECTS = 30;
 
 test.describe('趨勢圖載入延遲測試', () => {
   test.use({ serviceWorkers: 'block' });
@@ -119,18 +48,11 @@ test.describe('趨勢圖載入延遲測試', () => {
     let lastHistoryResponseTime = 0;
     const navStartTime = Date.now();
 
-    // 監控所有歷史 API 請求（包括 aggregate）
-    let usedAggregate = false;
-
     page.on('request', (request) => {
       const url = request.url();
-      if (url.includes('/rates/history')) {
+      if (isV3ObjectUrl(url)) {
         const now = Date.now() - navStartTime;
         if (!firstHistoryRequestTime) firstHistoryRequestTime = now;
-
-        if (url.includes('history-30d.json')) {
-          usedAggregate = true;
-        }
 
         historyRequests.push({
           url: url.slice(-30),
@@ -142,15 +64,13 @@ test.describe('趨勢圖載入延遲測試', () => {
 
     page.on('response', (response) => {
       const url = response.url();
-      if (url.includes('/rates/history')) {
+      if (isV3ObjectUrl(url)) {
         const now = Date.now() - navStartTime;
         lastHistoryResponseTime = now;
         const req = historyRequests.find((r) => r.url === url.slice(-30) && r.endTime === 0);
         if (req) req.endTime = now;
       }
     });
-
-    await mockRatesApi(page);
 
     console.log(`\n[Trend E2E] 開始載入 → ${BASE}`);
 
@@ -187,10 +107,9 @@ test.describe('趨勢圖載入延遲測試', () => {
     console.log('\n=== 趨勢圖載入效能 Baseline ===');
     console.log(`總載入時間：${totalTime}ms`);
     console.log(`趨勢圖可見時間：${chartVisibleTime}ms`);
-    console.log(`首次歷史請求開始時間：${firstHistoryRequestTime}ms`);
-    console.log(`歷史資料 fetch 總耗時：${fetchDuration}ms`);
-    console.log(`歷史 API 請求數：${historyRequests.length}`);
-    console.log(`使用 aggregate endpoint：${usedAggregate ? '✅ 是' : '❌ 否'}`);
+    console.log(`首次 v3 物件請求開始時間：${firstHistoryRequestTime}ms`);
+    console.log(`v3 物件 fetch 總耗時：${fetchDuration}ms`);
+    console.log(`v3 物件請求數：${historyRequests.length}`);
 
     if (historyRequests.length > 0) {
       console.log('\n請求時間分布（前10筆）：');
@@ -213,73 +132,35 @@ test.describe('趨勢圖載入延遲測試', () => {
     );
   });
 
-  test('驗證歷史 API 批次請求模式', async ({ page }) => {
-    const historyRequests: { url: string; timestamp: number }[] = [];
-
-    // 追蹤所有歷史 API 請求
-    await page.route(
-      (url) => url.toString().includes('/rates/history/'),
-      async (route: Route) => {
-        const url = route.request().url();
-        historyRequests.push({
-          url: url.slice(-25),
-          timestamp: Date.now(),
-        });
-
-        // 快速返回 mock 資料
-        return route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            updateTime: '2026-05-01T09:00:00+08:00',
-            source: 'E2E-MOCK',
-            rates: { TWD: 1, USD: 0.031 },
-          }),
-        });
-      },
-    );
-
-    await mockRatesApi(page);
+  test('v3 物件請求數不超過最新快照加 30 日歷史', async ({ page }) => {
+    const objectHashes = new Set<string>();
+    page.on('request', (request) => {
+      if (isV3ObjectUrl(request.url())) objectHashes.add(objectHash(request.url()));
+    });
 
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="trend-chart"] canvas') !== null,
+      undefined,
+      { timeout: TREND_CHART_VISIBLE_TIMEOUT_MS },
+    );
+    // 預留時間讓延遲請求落地，確認沒有額外輪詢。
+    await page.waitForTimeout(3_000);
 
-    // 等待足夠時間讓所有請求完成
-    await page.waitForTimeout(15_000);
+    // 最新快照數以正式 manifest 為準：每個來源 1 個快照（manifest 位於 releases/，不計入）。
+    const current = (await (
+      await page.request.get(new URL('current.json', FX_V3_CANONICAL_BASE_URL).href)
+    ).json()) as { manifest: { path: string } };
+    const manifest = (await (
+      await page.request.get(new URL(current.manifest.path, FX_V3_CANONICAL_BASE_URL).href)
+    ).json()) as { providers: unknown[] };
+    const latestObjects = manifest.providers.length;
 
-    console.log('\n=== 歷史 API 請求分析 ===');
-    console.log(`總請求數：${historyRequests.length}`);
-
-    if (historyRequests.length > 0) {
-      // 分析批次模式
-      const firstTimestamp = historyRequests[0]?.timestamp ?? 0;
-      const batches: number[][] = [];
-      let currentBatch: number[] = [];
-      let lastTimestamp = firstTimestamp;
-
-      historyRequests.forEach((req, index) => {
-        const gap = req.timestamp - lastTimestamp;
-        if (gap > 100 && currentBatch.length > 0) {
-          // 超過 100ms 間隔，視為新批次
-          batches.push([...currentBatch]);
-          currentBatch = [];
-        }
-        currentBatch.push(index);
-        lastTimestamp = req.timestamp;
-      });
-      if (currentBatch.length > 0) {
-        batches.push(currentBatch);
-      }
-
-      console.log(`批次數量：${batches.length}`);
-      console.log(`批次大小：${batches.map((b) => b.length).join(', ')}`);
-
-      // 預期：6 批次，每批 5 個請求（30/5=6）
-      // 或更少（如果遇到連續 404 提前停止）
-      expect(batches.length, '批次數量應合理').toBeLessThanOrEqual(6);
-    }
-
-    // 預期：不超過 30 個請求（MAX_HISTORY_DAYS）
-    expect(historyRequests.length, '請求數量不應超過 30 天').toBeLessThanOrEqual(30);
+    console.log(`\n[Trend E2E] v3 物件數：${objectHashes.size}（最新 ${latestObjects}）`);
+    expect(objectHashes.size, '應至少讀取一筆歷史快照').toBeGreaterThan(latestObjects);
+    expect(objectHashes.size, '單一趨勢窗口不應超過 30 日歷史').toBeLessThanOrEqual(
+      latestObjects + MAX_HISTORY_OBJECTS,
+    );
   });
 });
 
@@ -293,8 +174,6 @@ test.describe('趨勢圖優化後驗證', () => {
   );
 
   test('優化後：趨勢圖應在 2.5 秒內可見', async ({ page }) => {
-    await mockRatesApi(page);
-
     const navStart = Date.now();
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
 

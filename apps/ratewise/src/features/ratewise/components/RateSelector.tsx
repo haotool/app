@@ -5,7 +5,7 @@ import { segmentedSwitch } from '../../../config/animations';
 import { singleConverterLayoutTokens } from '../../../config/design-tokens';
 import { RateTypeTooltip } from '../../../components/RateTypeTooltip';
 import type { RateSource, RateType } from '../types';
-import type { RateTypeAvailability } from '../../../utils/exchangeRateCalculation';
+import type { RateTypeAvailability } from '../fxRateAvailability';
 
 interface RateSelectorProps {
   rateType: RateType;

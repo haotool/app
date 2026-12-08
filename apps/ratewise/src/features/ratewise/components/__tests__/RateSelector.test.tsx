@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, it, expect, vi, type Mock } from 'vites
 import { RateSelector } from '../RateSelector';
 import type { ReactNode } from 'react';
 import type { RateSource, RateType } from '../../types';
-import type { RateTypeAvailability } from '../../../../utils/exchangeRateCalculation';
+import type { RateTypeAvailability } from '../../fxRateAvailability';
 import en from '../../../../i18n/locales/en';
 
 vi.mock('../../../../components/RateTypeTooltip', () => ({

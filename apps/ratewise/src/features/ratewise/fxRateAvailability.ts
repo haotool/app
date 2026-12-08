@@ -13,10 +13,23 @@ import { resolveEffectiveFxContext } from './fxEffectiveContext';
 
 export type FxRateOption = RateType | 'exchange-shop';
 
-export interface FxRateAvailability {
-  current?: FxRateOption;
+export interface RateTypeAvailability {
   spot: boolean;
   cash: boolean;
+}
+
+/** 偏好的匯率類型不可用時改用另一種；兩者皆不可用則維持偏好。 */
+export function resolveRateTypeByAvailability(
+  preferred: RateType,
+  availability: RateTypeAvailability,
+): RateType {
+  if (availability[preferred]) return preferred;
+  const fallbackType: RateType = preferred === 'spot' ? 'cash' : 'spot';
+  return availability[fallbackType] ? fallbackType : preferred;
+}
+
+export interface FxRateAvailability extends RateTypeAvailability {
+  current?: FxRateOption;
   exchangeShop: boolean;
 }
 

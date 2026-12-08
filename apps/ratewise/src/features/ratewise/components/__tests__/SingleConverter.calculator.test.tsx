@@ -3,12 +3,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { SingleConverter } from '../SingleConverter';
 import type { CurrencyCode } from '../../types';
-import { CURRENCY_DEFINITIONS } from '../../constants';
-
-vi.mock('../../../../services/exchangeRateHistoryService', () => ({
-  fetchHistoricalRatesRange: vi.fn().mockResolvedValue([]),
-  fetchLatestRates: vi.fn().mockResolvedValue({ lastUpdate: '2025-11-15', rates: {} }),
-}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -23,17 +17,11 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const exchangeRates = Object.fromEntries(
-  Object.keys(CURRENCY_DEFINITIONS).map((code) => [code, 1]),
-) as Record<CurrencyCode, number | null>;
-
 const mockProps = {
   fromCurrency: 'USD' as CurrencyCode,
   toCurrency: 'TWD' as CurrencyCode,
   fromAmount: '10',
   toAmount: '320',
-  exchangeRates,
-  details: undefined,
   rateType: 'spot' as const,
   onFromCurrencyChange: () => {},
   onToCurrencyChange: () => {},

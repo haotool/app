@@ -2,15 +2,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FX_V2_SUNSET_DATE, FX_V3_PUBLIC } from '../api-endpoints';
+import { FX_V2_SUNSET_DATE } from '../api-endpoints';
 
 const PUBLIC = resolve(__dirname, '../../../public');
 const read = (path: string) => readFileSync(resolve(PUBLIC, path), 'utf8');
 
-describe.runIf(FX_V3_PUBLIC)('v3 public surface is enabled', () => {
-  it('uses the public FX v3 switch', () => {
-    expect(FX_V3_PUBLIC).toBe(true);
-  });
+describe('v3 public surface is enabled', () => {
   it('publishes api/latest.json on schema 3.0 with the canonical contract and current pointer', () => {
     const latest = JSON.parse(read('api/latest.json')) as Record<string, unknown>;
     expect(latest['schemaVersion']).toBe('3.0');

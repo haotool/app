@@ -12,11 +12,6 @@ const feed = vi.hoisted(() => ({
 vi.mock('../useFxQuotes', () => ({
   useFxQuotes: () => ({ ...feed, providerStatuses: new Map(), releaseId: null, isLoading: false }),
 }));
-const legacy = vi.hoisted(() => ({
-  getExchangeRates: vi.fn(),
-  getBuildTimeExchangeRates: vi.fn(),
-}));
-vi.mock('../../../../services/exchangeRateService', () => legacy);
 
 const live = normalizeQuote({
   providerId: 'bot',
@@ -76,11 +71,5 @@ describe('useFxBoardRates', () => {
     expect(result.current.sourcePublishedAt).toBe('2026-12-08T01:00:00.000Z');
     expect(result.current.lastFetchedAt).toBe('2026-12-08T01:06:00.000Z');
     expect(result.current.source).toBe('fx-v3');
-  });
-
-  it('不讀取 v2 匯率服務', () => {
-    renderHook(() => useFxBoardRates());
-    expect(legacy.getExchangeRates).not.toHaveBeenCalled();
-    expect(legacy.getBuildTimeExchangeRates).not.toHaveBeenCalled();
   });
 });

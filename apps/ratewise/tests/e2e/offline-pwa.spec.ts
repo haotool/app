@@ -25,6 +25,7 @@
 
 import type { Page, BrowserContext } from '@playwright/test';
 import { test, expect } from '@playwright/test';
+import { ACTIVE_RELEASE_KEY } from '@app/shared/fx/release';
 import { APP_INFO } from '../../src/config/app-info';
 
 // ============================================================================
@@ -250,28 +251,19 @@ class OfflinePWAPage {
   }
 
   /**
-   * Get localStorage exchange rate data
+   * 讀取 v3 已驗證匯率快照的 releaseId（無快照時回傳 null）
    */
-  async getLocalStorageRates(): Promise<{
-    hasData: boolean;
-    timestamp: number | null;
-    source: string | null;
-  }> {
-    return await this.page.evaluate(() => {
+  async getActiveReleaseId(): Promise<string | null> {
+    return await this.page.evaluate((key) => {
       try {
-        const data = localStorage.getItem('exchangeRates');
-        if (!data) return { hasData: false, timestamp: null, source: null };
-
-        const parsed = JSON.parse(data);
-        return {
-          hasData: true,
-          timestamp: parsed.fetchTime || parsed.timestamp || Date.now(),
-          source: parsed.source || 'unknown',
-        };
+        const parsed = JSON.parse(localStorage.getItem(key) ?? 'null') as {
+          current?: { releaseId?: string };
+        } | null;
+        return parsed?.current?.releaseId ?? null;
       } catch {
-        return { hasData: false, timestamp: null, source: null };
+        return null;
       }
-    });
+    }, ACTIVE_RELEASE_KEY);
   }
 
   /**
@@ -401,11 +393,6 @@ test.describe('Offline Functionality', () => {
 
     // Wait for exchange rates to be loaded and cached
     await page.waitForTimeout(3000);
-
-    // Verify we have cached data
-    const ratesData = await offlinePage.getLocalStorageRates();
-    // Note: Data may or may not be present depending on API mocking
-    // The key test is that the app doesn't crash offline
 
     // Go offline
     await offlinePage.goOffline();
@@ -584,8 +571,7 @@ test.describe('Network Recovery Behavior', () => {
     await offlinePage.goto();
     await offlinePage.waitForPrecache();
 
-    // Get initial data timestamp
-    const initialRates = await offlinePage.getLocalStorageRates();
+    const initialReleaseId = await offlinePage.getActiveReleaseId();
 
     // Go offline and back online
     await offlinePage.goOffline();
@@ -595,13 +581,9 @@ test.describe('Network Recovery Behavior', () => {
     // Wait for potential data refresh
     await page.waitForTimeout(5000);
 
-    // Get updated timestamp
-    const updatedRates = await offlinePage.getLocalStorageRates();
-
-    // Note: Timestamp update depends on app implementation
-    // At minimum, data should still be available
-    if (initialRates.hasData && updatedRates.hasData) {
-      expect(updatedRates.timestamp).toBeTruthy();
+    // 離線再上線後，已驗證的 v3 快照不得遺失。
+    if (initialReleaseId) {
+      expect(await offlinePage.getActiveReleaseId()).toBeTruthy();
     }
   });
 

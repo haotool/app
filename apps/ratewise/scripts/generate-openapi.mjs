@@ -5,7 +5,7 @@ import { SITE_CONFIG, RAW_DATA_BASE, CDN_DATA_BASE } from '../seo-paths.config.m
 import { APP_INFO } from '../src/config/app-info.ts';
 import { FX_BANK_SOURCE_URL, FX_PROVIDER_METADATA } from '../../shared/fx/provider-metadata.mjs';
 import { API_SEMANTICS_DOC, API_SEMANTICS_SCHEMA_VERSION } from '../src/config/api-semantics-v2.ts';
-import { FX_V3_PUBLIC, PROVIDER_RATES_PATH } from '../src/config/api-endpoints.ts';
+import { PROVIDER_RATES_PATH } from '../src/config/api-endpoints.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
 import { FX_PUBLISHER, FX_V2_SUNSET_DATE } from '../../shared/fx/publisher-metadata.mjs';
 
@@ -15,8 +15,7 @@ const ROOT = resolve(__dirname, '..');
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf-8'));
 const APP_VERSION = pkg.version;
 
-// FX_V3_PUBLIC=false 時維持 v2 公開契約版本，v3 schema 不被宣告為主要入口。
-const API_VERSION = FX_V3_PUBLIC ? '3.0.0' : '2.1.0';
+const API_VERSION = '3.0.0';
 
 const FX_V3_CONTRACT = JSON.parse(readFileSync(resolve(ROOT, '../shared/fx/schema.json'), 'utf-8'));
 const FX_V3_SCHEMAS = Object.fromEntries(
@@ -500,25 +499,21 @@ const pairInfoSchema = {
       description: '在 legacy liveRateUrl 回應中定位此幣別的 details 路徑。',
       example: 'details.USD',
     },
-    ...(FX_V3_PUBLIC
-      ? {
-          legacyRateUrl: {
-            type: 'string',
-            format: 'uri',
-            description: 'v2 相容報價 JSON，與 liveRateUrl 指向同一端點。',
-          },
-          v3CurrentUrl: {
-            type: 'string',
-            format: 'uri',
-            description: 'v3 atomic current pointer；使用前須驗證 manifest 與 objects 的 SHA-256。',
-          },
-          v3ContractUrl: { type: 'string', format: 'uri' },
-          canonicalFields: {
-            type: 'object',
-            additionalProperties: { type: 'string' },
-          },
-        }
-      : {}),
+    legacyRateUrl: {
+      type: 'string',
+      format: 'uri',
+      description: 'v2 相容報價 JSON，與 liveRateUrl 指向同一端點。',
+    },
+    v3CurrentUrl: {
+      type: 'string',
+      format: 'uri',
+      description: 'v3 atomic current pointer；使用前須驗證 manifest 與 objects 的 SHA-256。',
+    },
+    v3ContractUrl: { type: 'string', format: 'uri' },
+    canonicalFields: {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+    },
     rateModes: {
       type: 'object',
       description: 'v2 相容匯率模式欄位對照，適用於 legacy buy/sell/mid。',
@@ -534,18 +529,16 @@ const pairInfoSchema = {
     'pageUrl',
     'liveRateUrl',
     'rateFieldPath',
-    ...(FX_V3_PUBLIC ? ['v3CurrentUrl', 'v3ContractUrl', 'canonicalFields'] : []),
+    ...['v3CurrentUrl', 'v3ContractUrl', 'canonicalFields'],
     'rateModes',
     'source',
   ],
 };
 
 const deprecateLegacy = (schemas) =>
-  FX_V3_PUBLIC
-    ? Object.fromEntries(
-        Object.entries(schemas).map(([name, schema]) => [name, { ...schema, deprecated: true }]),
-      )
-    : schemas;
+  Object.fromEntries(
+    Object.entries(schemas).map(([name, schema]) => [name, { ...schema, deprecated: true }]),
+  );
 
 const FX_V3_PATHS = {
   '/ratewise/api/v3/current.json': {
@@ -657,9 +650,7 @@ const openApiSpec = {
     title: `${APP_INFO.shortName} 匯率 API`,
     version: API_VERSION,
     description: [
-      FX_V3_PUBLIC
-        ? '方向明確的匯率 v3 靜態 JSON API，以不可變 release manifest、SHA-256 content-addressed objects 與 provider snapshot 為 canonical contract；legacy latest/history 端點僅作相容投影。'
-        : '臺灣銀行牌告匯率靜態 JSON API，每 5 分鐘由 GitHub Actions 自動同步。',
+      '方向明確的匯率 v3 靜態 JSON API，以不可變 release manifest、SHA-256 content-addressed objects 與 provider snapshot 為 canonical contract；legacy latest/history 端點僅作相容投影。',
       '',
       '**匯率類型說明：**',
       '- `cash_buy`（現金買入）：銀行以此價收購外幣現鈔（你拿外幣換台幣）',
@@ -667,14 +658,9 @@ const openApiSpec = {
       '- `spot_buy`（即期買入）：電匯/帳戶轉入匯率（你匯款回台灣）',
       '- `spot_sell`（即期賣出）：電匯/帳戶轉出匯率（你從台灣匯款出去）',
       '',
-      ...(FX_V3_PUBLIC
-        ? [
-            `**v3 核心規則：** ${FX_V3_CONTRACT.$defs.ReleaseManifest.properties.calculationRule.const}。`,
-          ]
-        : [
-            '**重要提示：** 賣出（sell）= 銀行賣給你外幣的價格 = 你拿台幣換外幣看此價；',
-            '買入（buy）= 銀行收你外幣的價格 = 你拿外幣換台幣看此價。',
-          ]),
+      ...[
+        `**v3 核心規則：** ${FX_V3_CONTRACT.$defs.ReleaseManifest.properties.calculationRule.const}。`,
+      ],
       '',
       `**v2 相容匯率模式對應（已棄用，${FX_V2_SUNSET_DATE} 臺北時間停止更新）：**`,
       '- `auto`：來源外幣用 `{rateType}.buy`，目標外幣用 `{rateType}.sell`；TWD 視為 1。',
@@ -704,9 +690,8 @@ const openApiSpec = {
     'x-publisher': { ...FX_PUBLISHER },
     'x-documentation': `${SITE_CONFIG.url}open-data/`,
     'x-app-version': APP_VERSION,
-    ...(FX_V3_PUBLIC
-      ? { 'x-schema-version': '3.0', 'x-legacy-schema-version': API_SEMANTICS_SCHEMA_VERSION }
-      : { 'x-schema-version': API_SEMANTICS_SCHEMA_VERSION }),
+    'x-schema-version': '3.0',
+    'x-legacy-schema-version': API_SEMANTICS_SCHEMA_VERSION,
     'x-semantics-doc': API_SEMANTICS_DOC.publicUrl,
     'x-code-license': 'GPL-3.0',
     'x-data-license-note':
@@ -761,7 +746,7 @@ const openApiSpec = {
     },
   ],
   paths: {
-    ...(FX_V3_PUBLIC ? FX_V3_PATHS : {}),
+    ...FX_V3_PATHS,
     [EXCHANGE_SHOP_LATEST_PATH]: {
       get: {
         summary: '取得指定 provider 最新換錢所匯率',
@@ -985,7 +970,7 @@ const openApiSpec = {
   components: {
     schemas: {
       Publisher: publisherSchema,
-      ...(FX_V3_PUBLIC ? FX_V3_SCHEMAS : {}),
+      ...FX_V3_SCHEMAS,
       // B3 #10：v3 公開後 v2 legacy schema 一律標 deprecated（expand–contract；公開前維持 main 語意）。
       ...deprecateLegacy({
         CurrencyRateDetail: currencyRateDetailSchema,
@@ -1019,7 +1004,7 @@ const openApiSpec = {
   'x-rate-providers': {
     ...publicProviderMetadata,
   },
-  ...(FX_V3_PUBLIC ? { 'x-fx-v3-contract': FX_V3_CONTRACT_SUMMARY } : {}),
+  'x-fx-v3-contract': FX_V3_CONTRACT_SUMMARY,
   'x-pair-endpoints': {
     description: '各幣對靜態 JSON 端點（供搜尋系統與 AI agent 查詢特定幣對匯率資訊）',
     template: `${SITE_CONFIG.url}api/pairs/{PAIR}.json`,

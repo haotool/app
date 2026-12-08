@@ -6,32 +6,22 @@ import { Star } from 'lucide-react';
 import { activeHighlight } from '../../../config/animations';
 import { CURRENCY_DEFINITIONS, CURRENCY_QUICK_AMOUNTS, DEFAULT_RATE_SOURCE } from '../constants';
 import type { CurrencyCode, MultiAmountsState, RateMode, RateSource, RateType } from '../types';
-import type { RateDetails } from '../hooks/useExchangeRates';
-import {
-  formatExchangeRate,
-  formatAmountDisplay,
-  formatUnitRateDisplay,
-} from '../../../utils/currencyFormatter';
+import { formatAmountDisplay, formatUnitRateDisplay } from '../../../utils/currencyFormatter';
 import { RateTypeTooltip } from '../../../components/RateTypeTooltip';
 import { useCalculatorModal } from '../hooks/useCalculatorModal';
-import {
-  getPairRateTypeAvailability,
-  resolveRateTypeByAvailability,
-  getUnitExchangeRate,
-} from '../../../utils/exchangeRateCalculation';
-import {
-  getExchangeShopRateForPair,
-  type ExchangeShopRatesByCurrency,
-} from '../../../services/moneyboxRateService';
 import { CalculatorKeyboard } from '../../calculator/components/CalculatorKeyboard';
 import type { FxContextSubstitution } from '../fxEffectiveContext';
 import { summarizeFxSubstitutions } from '../fxSubstitutionText';
-import type { FxRateAvailability, FxRateOption } from '../fxRateAvailability';
+import {
+  resolveRateTypeByAvailability,
+  type FxRateAvailability,
+  type FxRateOption,
+} from '../fxRateAvailability';
 
 interface MultiConverterProps {
-  estimatePair?: (amount: string, from: CurrencyCode, to: CurrencyCode) => EstimateResult;
+  estimatePair: (amount: string, from: CurrencyCode, to: CurrencyCode) => EstimateResult;
   contextSubstitutions?: FxContextSubstitution[];
-  getRateAvailability?: (
+  getRateAvailability: (
     from: CurrencyCode,
     to: CurrencyCode,
     amount?: string,
@@ -42,8 +32,6 @@ interface MultiConverterProps {
   rateType: RateType;
   rateMode: RateMode;
   rateSource?: RateSource;
-  details?: Record<string, RateDetails>;
-  exchangeShopRatesByCurrency?: ExchangeShopRatesByCurrency;
   favorites: CurrencyCode[];
   onAmountChange: (code: CurrencyCode, value: string) => void;
   onQuickAmount: (amount: number) => void;
@@ -63,8 +51,6 @@ export const MultiConverter = ({
   rateType,
   rateMode,
   rateSource = DEFAULT_RATE_SOURCE,
-  details,
-  exchangeShopRatesByCurrency = {},
   favorites,
   onAmountChange,
   onQuickAmount,
@@ -96,28 +82,22 @@ export const MultiConverter = ({
     current: FxRateOption;
     availableCount: number;
   } => {
-    const availability = getRateAvailability?.(
+    const availability = getRateAvailability(
       baseCurrency,
       currency,
       multiAmounts[baseCurrency] || '0',
     );
-    const bankAvailability =
-      availability ?? getPairRateTypeAvailability(baseCurrency, currency, details);
-    const hasExchangeShop =
-      availability?.exchangeShop ??
-      getExchangeShopRateForPair(baseCurrency, currency, exchangeShopRatesByCurrency) !== null;
-    const resolvedRateType = resolveRateTypeByAvailability(rateType, bankAvailability);
-
-    let current: FxRateOption = resolvedRateType;
+    const hasExchangeShop = availability.exchangeShop;
+    let current: FxRateOption = resolveRateTypeByAvailability(rateType, availability);
     if (rateSource === 'exchange-shop' && hasExchangeShop) current = 'exchange-shop';
-    if (availability?.current) current = availability.current;
+    if (availability.current) current = availability.current;
 
     const availableCount =
-      (bankAvailability.spot ? 1 : 0) + (bankAvailability.cash ? 1 : 0) + (hasExchangeShop ? 1 : 0);
+      (availability.spot ? 1 : 0) + (availability.cash ? 1 : 0) + (hasExchangeShop ? 1 : 0);
 
     return {
-      spot: bankAvailability.spot,
-      cash: bankAvailability.cash,
+      spot: availability.spot,
+      cash: availability.cash,
       exchangeShop: hasExchangeShop,
       current,
       availableCount,
@@ -174,37 +154,10 @@ export const MultiConverter = ({
       return t('multiConverter.baseCurrency');
     }
 
-    if (estimatePair) {
-      const result = estimatePair('1', baseCurrency, currency);
-      return result.rate
-        ? `1 ${baseCurrency} = ${formatUnitRateDisplay(result.rate)} ${currency}`
-        : t('multiConverter.noData');
-    }
-    const hasCurrencyDetails = (code: CurrencyCode) => code === 'TWD' || Boolean(details?.[code]);
-    if (!hasCurrencyDetails(baseCurrency) || !hasCurrencyDetails(currency)) {
-      return t('multiConverter.calculating');
-    }
-
-    const exchangeShopRate = getExchangeShopRateForPair(
-      baseCurrency,
-      currency,
-      exchangeShopRatesByCurrency,
-    );
-    const unitRate = getUnitExchangeRate(
-      baseCurrency,
-      currency,
-      details,
-      rateType,
-      rateMode,
-      null,
-      {
-        rateSource,
-        exchangeShopRate,
-      },
-    );
-    if (!unitRate) return t('multiConverter.noData');
-
-    return `1 ${baseCurrency} = ${formatExchangeRate(unitRate)} ${currency}`;
+    const result = estimatePair('1', baseCurrency, currency);
+    return result.rate
+      ? `1 ${baseCurrency} = ${formatUnitRateDisplay(result.rate)} ${currency}`
+      : t('multiConverter.noData');
   };
 
   const substitutionNotices = useMemo(

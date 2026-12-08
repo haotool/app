@@ -3,12 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { SingleConverter } from '../SingleConverter';
 import type { CurrencyCode } from '../../types';
-
-// Mock services
-vi.mock('../../../../services/exchangeRateHistoryService', () => ({
-  fetchHistoricalRatesRange: vi.fn().mockResolvedValue([]),
-  fetchLatestRates: vi.fn().mockResolvedValue(null),
-}));
+import { boardEstimate } from '../../../../__tests__/helpers/fxFixtures';
 
 // Mock lightweight-charts
 vi.mock('lightweight-charts', () => ({
@@ -53,33 +48,12 @@ vi.mock('lightweight-charts', () => ({
 }));
 
 describe('SingleConverter - 輸入框進階測試', () => {
-  const mockExchangeRates: Record<CurrencyCode, number | null> = {
-    TWD: 1,
-    USD: 31.665,
-    EUR: 36.94,
-    JPY: 0.2047,
-    GBP: 42.49,
-    AUD: 20.96,
-    CAD: 22.89,
-    SGD: 24.56,
-    CHF: 39.46,
-    KRW: 0.0236,
-    CNY: 4.506,
-    HKD: 4.081,
-    NZD: 18.38,
-    THB: 1.0393,
-    PHP: 0.6016,
-    IDR: 0.0022,
-    VND: 0.0014,
-    MYR: 8.097,
-  };
-
   const mockProps = {
     fromCurrency: 'TWD' as CurrencyCode,
     toCurrency: 'USD' as CurrencyCode,
     fromAmount: '1000',
     toAmount: '31.58',
-    exchangeRates: mockExchangeRates,
+    fxEstimate: boardEstimate('TWD', 'USD', '0.03158'),
     rateType: 'spot' as const,
     onFromCurrencyChange: vi.fn(),
     onToCurrencyChange: vi.fn(),

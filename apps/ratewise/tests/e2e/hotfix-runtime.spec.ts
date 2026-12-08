@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { buildProviderSnapshot, buildReleaseManifest, normalizeBankSnapshot } from '@app/shared/fx';
-import { FX_V3_PUBLIC } from '@app/shared/fx/public';
 import { ACTIVE_RELEASE_KEY, FX_BASE_URLS } from '@app/shared/fx/release';
 import { test, expect } from '@playwright/test';
 
@@ -96,16 +95,14 @@ for (const [language, sourceLabel] of [
         ),
       )
       .toBe(true);
-    if (FX_V3_PUBLIC) {
-      await expect
-        .poll(() =>
-          page.evaluate(
-            (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.current.releaseId,
-            ACTIVE_RELEASE_KEY,
-          ),
-        )
-        .toBe(releaseId);
-    }
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.current.releaseId,
+          ACTIVE_RELEASE_KEY,
+        ),
+      )
+      .toBe(releaseId);
     expect(await page.locator('link[rel="preload"][as="font"]').count()).toBe(1);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem('ratewise-language'))).toBe(language);

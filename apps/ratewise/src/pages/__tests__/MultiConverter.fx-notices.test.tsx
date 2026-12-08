@@ -6,30 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { normalizeQuote } from '@app/shared/fx';
 import { useConverterStore } from '../../stores/converterStore';
 import MultiConverter from '../MultiConverter';
-import type * as ApiEndpointsModule from '../../config/api-endpoints';
 
-vi.mock('../../config/api-endpoints', async (importOriginal) => ({
-  ...(await importOriginal<typeof ApiEndpointsModule>()),
-  FX_V3_PUBLIC: true,
-  isFxV3Public: () => true,
-}));
 vi.mock('../../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-// v3 公開時頁面不得讀取 v2 牌告或 MoneyBox legacy 端點。
-vi.mock('../../features/ratewise/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => {
-    throw new Error('v3 頁面不得讀取 v2 牌告');
-  },
-}));
-vi.mock('../../features/ratewise/hooks/useMoneyBoxRates', () => ({
-  useMoneyBoxRates: () => {
-    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
-  },
-}));
-vi.mock('../../features/ratewise/hooks/useMoneyBoxRatesMap', () => ({
-  useMoneyBoxRatesMap: () => {
-    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
-  },
-}));
 const fxState = vi.hoisted(() => ({
   error: null as string | null,
   quotes: [] as unknown[],

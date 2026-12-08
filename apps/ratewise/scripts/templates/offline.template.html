@@ -224,66 +224,6 @@
         }
       }
 
-      /* Toss 交易列表式匯率快照：扁平 surface + hairline 分隔。 */
-      .last-known-rates {
-        margin-top: 1.5rem;
-        padding: 1.25rem 1.25rem 0.5rem;
-        background: var(--offline-surface);
-        border: 1px solid var(--offline-border);
-        border-radius: 16px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        text-align: left;
-      }
-
-      .last-known-rates h2 {
-        font-size: 0.9375rem;
-        color: var(--offline-text);
-        font-weight: 700;
-        margin-bottom: 0.25rem;
-      }
-
-      .last-known-rates .snapshot-time {
-        font-size: 0.75rem;
-        color: var(--offline-text-muted);
-        margin-bottom: 0.5rem;
-      }
-
-      .last-known-rates table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.9375rem;
-      }
-
-      .last-known-rates td {
-        padding: 0.75rem 0;
-        color: var(--offline-text);
-        border-top: 1px solid var(--offline-border);
-      }
-
-      .last-known-rates tr:first-child td {
-        border-top: none;
-      }
-
-      .last-known-rates td.rate-code {
-        font-weight: 600;
-        letter-spacing: 0.02em;
-      }
-
-      .last-known-rates td.rate-value {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-        font-weight: 700;
-      }
-
-      .last-known-rates td.rate-label {
-        text-align: right;
-        color: var(--offline-text-muted);
-        font-size: 0.75rem;
-        white-space: nowrap;
-        padding-left: 0.625rem;
-        width: 1%;
-      }
-
       .diag-code {
         margin-top: 2rem;
         font-size: 0.6875rem;
@@ -345,8 +285,6 @@
           重新載入
         </button>
 
-        <div class="last-known-rates" id="last-known-rates" style="display: none"></div>
-
         <div class="tips">
           <h2>小提示</h2>
           <ul>
@@ -372,102 +310,6 @@
         }
 
         // 挑選匯率：銀行賣出（cash.sell）優先，退回 spot.sell 再退回 rates。
-        function pickSellRate(detail, fallbackRate) {
-          var candidates = [];
-          if (detail && detail.cash) {
-            candidates.push(detail.cash.sell);
-          }
-          if (detail && detail.spot) {
-            candidates.push(detail.spot.sell);
-          }
-          candidates.push(fallbackRate);
-
-          for (var i = 0; i < candidates.length; i++) {
-            var candidate = candidates[i];
-            if (candidate === null || candidate === undefined || candidate === '') {
-              continue;
-            }
-            var numeric = Number(candidate);
-            if (isFinite(numeric) && numeric > 0) {
-              return numeric;
-            }
-          }
-          return null;
-        }
-
-        function formatRate(value) {
-          return String(Number(value.toFixed(3)));
-        }
-
-        // 渲染最後已知匯率唯讀快照；資料缺損時整區維持隱藏。
-        function renderLastKnownRates() {
-          var container = document.getElementById('last-known-rates');
-          if (!container) {
-            return;
-          }
-
-          try {
-            var raw = localStorage.getItem('exchangeRates');
-            if (!raw) {
-              return;
-            }
-            var parsed = JSON.parse(raw);
-            var data = parsed && parsed.data;
-            if (!data || !data.rates) {
-              return;
-            }
-
-            var priorityCurrencies = ['USD', 'JPY', 'KRW', 'EUR', 'CNY', 'GBP'];
-            var details = data.details || {};
-            var rows = [];
-            for (var i = 0; i < priorityCurrencies.length && rows.length < 5; i++) {
-              var code = priorityCurrencies[i];
-              var rate = pickSellRate(details[code], data.rates[code]);
-              if (rate !== null) {
-                rows.push({ code: code, rate: rate });
-              }
-            }
-            if (rows.length === 0) {
-              return;
-            }
-
-            var title = document.createElement('h2');
-            title.textContent = '最後已知匯率（僅供參考）';
-            container.appendChild(title);
-
-            if (data.updateTime) {
-              var snapshotTime = document.createElement('div');
-              snapshotTime.className = 'snapshot-time';
-              snapshotTime.textContent = '快照時間：' + String(data.updateTime);
-              container.appendChild(snapshotTime);
-            }
-
-            var table = document.createElement('table');
-            for (var j = 0; j < rows.length; j++) {
-              var tr = document.createElement('tr');
-              var tdCode = document.createElement('td');
-              tdCode.className = 'rate-code';
-              tdCode.textContent = rows[j].code;
-              var tdRate = document.createElement('td');
-              tdRate.className = 'rate-value';
-              tdRate.textContent = formatRate(rows[j].rate);
-              var tdLabel = document.createElement('td');
-              tdLabel.className = 'rate-label';
-              tdLabel.textContent = '銀行賣出';
-              tr.appendChild(tdCode);
-              tr.appendChild(tdRate);
-              tr.appendChild(tdLabel);
-              table.appendChild(tr);
-            }
-            container.appendChild(table);
-            container.style.display = 'block';
-          } catch (e) {
-            // 快取資料損毀或 localStorage 不可用時整區隱藏。
-          }
-        }
-
-        renderLastKnownRates();
-
         function hasHealBeenAttemptedThisSession() {
           try {
             return sessionStorage.getItem(HEAL_SESSION_KEY) === '1';

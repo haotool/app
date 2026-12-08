@@ -27,7 +27,7 @@ import { AlertCircle, RefreshCw, Star, Clock, Trash2 } from 'lucide-react';
 import { segmentedSwitch, transitions } from '../config/animations';
 import { ConversionHistory } from '../features/ratewise/components/ConversionHistory';
 import { SEOHelmet } from '../components/SEOHelmet';
-import { useBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
+import { useFxBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
 import { useCurrencyConverter } from '../features/ratewise/hooks/useCurrencyConverter';
 import { FavoritesSkeleton } from '../components/SkeletonLoader';
 import { APP_ONLY_PAGE_SEO } from '../config/seo-metadata';
@@ -51,12 +51,7 @@ export default function Favorites() {
     setIsHydrated(true);
   }, []);
 
-  const {
-    rates: exchangeRates,
-    details,
-    isLoading: ratesLoading,
-    error: ratesError,
-  } = useBoardRates();
+  const { isLoading: ratesLoading, error: ratesError } = useFxBoardRates();
 
   const {
     favorites,
@@ -67,7 +62,7 @@ export default function Favorites() {
     reconvertFromHistory,
     setFromCurrency,
     setToCurrency,
-  } = useCurrencyConverter({ exchangeRates, details, rateType, mode: 'single' });
+  } = useCurrencyConverter({ rateType, mode: 'single' });
 
   /** 取得所有貨幣列表（已收藏 + 未收藏） */
   const allCurrencies = getAllCurrenciesSorted(favorites);

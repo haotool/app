@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   API_SEMANTICS_SCHEMA_VERSION,
@@ -10,14 +8,21 @@ import {
   enrichRatesPayload,
 } from '../api-semantics-v2';
 
-const buildTimeRatesPath = resolve(__dirname, '../generated/build-time-rates.json');
-const buildTimeRates = JSON.parse(readFileSync(buildTimeRatesPath, 'utf-8')) as {
-  timestamp: string;
-  updateTime: string;
-  details: Record<
+// v2 投影的固定測試資料（取自臺銀牌告格式）。
+const buildTimeRates = {
+  timestamp: '2026-12-07T10:58:50.054Z',
+  updateTime: '2026/12/07 18:58:50',
+  source: 'Taiwan Bank (臺灣銀行牌告匯率)',
+  sourceUrl: 'https://rate.bot.com.tw/xrt',
+  base: 'TWD',
+  rates: { USD: 33.23, JPY: 0.2091 },
+  details: {
+    USD: { name: '美金', spot: { buy: 32.885, sell: 33.035 }, cash: { buy: 32.56, sell: 33.23 } },
+    JPY: { name: '日圓', spot: { buy: 0.2031, sell: 0.2081 }, cash: { buy: 0.1963, sell: 0.2091 } },
+  } as Record<
     string,
-    { spot: { buy: number; sell: number }; cash: { buy: number; sell: number } }
-  >;
+    { name: string; spot: { buy: number; sell: number }; cash: { buy: number; sell: number } }
+  >,
 };
 
 const usdRates = buildTimeRates.details['USD']!;

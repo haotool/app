@@ -47,15 +47,11 @@ describe('PWA 離線功能測試', () => {
       expect(content).not.toContain('window.location.reload()');
     });
 
-    it('should show last known rates snapshot', () => {
-      const offlinePath = resolve(ROOT_PATH, 'public/offline.html');
-      const content = readFileSync(offlinePath, 'utf-8');
+    it('不再渲染已停用的 v2 最後已知匯率快照', () => {
+      const content = readFileSync(resolve(ROOT_PATH, 'public/offline.html'), 'utf-8');
 
-      // 應該渲染最後已知匯率唯讀快照（textContent 紀律，禁 innerHTML 拼接資料）
-      expect(content).toContain('last-known-rates');
-      expect(content).toContain("localStorage.getItem('exchangeRates')");
-      expect(content).toContain('renderLastKnownRates');
-      expect(content).not.toContain('innerHTML +=');
+      expect(content).not.toContain('last-known-rates');
+      expect(content).not.toContain("localStorage.getItem('exchangeRates')");
     });
 
     it('should keep offline.html zen theme-color aligned with manifest theme_color SSOT', () => {

@@ -2,11 +2,29 @@ import { useMemo } from 'react';
 import type { QuoteSnapshot } from '@app/shared/fx';
 import buildSnapshot from '../../../config/generated/fx-build-snapshot.json';
 import { botBoardFromQuotes, quotesFromBuildSnapshot } from '../../../config/fxBuildSnapshot';
-import { isFxV3Public } from '../../../config/api-endpoints';
 import { CURRENCY_DEFINITIONS } from '../constants';
 import type { CurrencyCode } from '../types';
 import { useFxQuotes } from './useFxQuotes';
-import { useExchangeRates, type ExchangeRatesState, type RateDetails } from './useExchangeRates';
+
+/** 單一幣別的臺銀牌告（每 1 外幣的臺幣價）。 */
+export interface RateDetails {
+  name: string;
+  spot: { buy: number | null; sell: number | null };
+  cash: { buy: number | null; sell: number | null };
+}
+
+export interface BoardRatesState {
+  rates: Record<CurrencyCode, number | null>;
+  details: Record<string, RateDetails>;
+  isLoading: boolean;
+  error: Error | null;
+  warning: Error | null;
+  lastUpdate: string | null;
+  sourcePublishedAt: string | null;
+  lastFetchedAt: string | null;
+  source: string | null;
+  isRefreshing: boolean;
+}
 
 let snapshotQuotes: QuoteSnapshot[] | null = null;
 /** v3 建置快照報價（首屏與離線冷啟動用）；首次使用時才重建。 */
@@ -73,7 +91,7 @@ export function boardRatesFromQuotes(quotes: readonly QuoteSnapshot[]) {
 const noopRefresh = () => Promise.resolve();
 
 /** v3 牌告狀態：已驗證 release 優先，尚未載入或失敗時使用建置快照。 */
-export function useFxBoardRates(): ExchangeRatesState & { refresh: () => Promise<void> } {
+export function useFxBoardRates(): BoardRatesState & { refresh: () => Promise<void> } {
   const fx = useFxQuotes();
   const live = fx.quotes.some((quote) => quote.providerId === 'bot');
   const quotes = live ? fx.quotes : getFxBuildSnapshotQuotes();
@@ -92,8 +110,3 @@ export function useFxBoardRates(): ExchangeRatesState & { refresh: () => Promise
     refresh: noopRefresh,
   };
 }
-
-/** 頁面牌告來源 SSOT：v3 公開時讀 v3；回滾旗標關閉時沿用 legacy（D2 移除）。 */
-export const useBoardRates: typeof useFxBoardRates = isFxV3Public()
-  ? useFxBoardRates
-  : useExchangeRates;

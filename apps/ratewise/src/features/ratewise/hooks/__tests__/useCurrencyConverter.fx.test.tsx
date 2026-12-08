@@ -6,17 +6,9 @@ import { getEstimateContextSubstitutions } from '../../fxEffectiveContext';
 import { estimateCrossPair } from '../../fxCrossEstimate';
 import { formatFxSubstitution } from '../../fxSubstitutionText';
 import { useConverterStore } from '../../../../stores/converterStore';
-import type * as ApiEndpointsModule from '../../../../config/api-endpoints';
-import { useFxCurrencyConverter as useCurrencyConverter } from '../useCurrencyConverter';
-vi.mock('../../../../config/api-endpoints', async (importOriginal) => ({
-  ...(await importOriginal<typeof ApiEndpointsModule>()),
-  FX_V3_PUBLIC: true,
-  isFxV3Public: () => true,
-}));
+import { useCurrencyConverter } from '../useCurrencyConverter';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('../../../../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock('../useMoneyBoxRates', () => ({ useMoneyBoxRates: () => ({ rate: null }) }));
-vi.mock('../useMoneyBoxRatesMap', () => ({ useMoneyBoxRatesMap: () => ({ rates: {} }) }));
 const fxFeed = vi.hoisted(() => ({
   quotes: [] as QuoteSnapshot[],
   providerStatuses: new Map<string, 'ok' | 'failed' | 'carried_forward'>(),

@@ -44,7 +44,6 @@ import type {
   RateSource,
   RateType,
 } from '../types';
-import type { RateDetails } from './useExchangeRates';
 import { logger } from '../../../utils/logger';
 import { getRelativeTimeString } from '../../../utils/timeFormatter';
 import { INP_LONG_TASK_THRESHOLD_MS } from '../../../utils/interactionBudget';
@@ -54,14 +53,6 @@ import {
   getSupportedExchangeShopCurrencies,
   hasExchangeShopProvider,
 } from '../../../config/exchangeShopProviders';
-import type {
-  ExchangeShopRate,
-  ExchangeShopRatesByCurrency,
-} from '../../../services/moneyboxRateService';
-import { useLegacyCurrencyConverter } from './useLegacyCurrencyConverter';
-import { isFxV3Public } from '../../../config/api-endpoints';
-
-export { resolveEffectiveRateSourceForConversion } from './useLegacyCurrencyConverter';
 
 const CURRENCY_CODES = Object.keys(CURRENCY_DEFINITIONS) as CurrencyCode[];
 const QUOTE_CONTEXT_REFRESH_MS = 60_000;
@@ -82,10 +73,6 @@ const sanitizeFavorites = (codes: CurrencyCode[]): CurrencyCode[] => {
     CURRENCY_CODES.includes(value as CurrencyCode);
   return unique.filter(isCurrencyCode);
 };
-
-// v3 換錢所只讀已驗證 quote；無報價時顯示暫無報價，不使用固定 fallback。
-const NO_EXCHANGE_SHOP_RATE: ExchangeShopRate | null = null;
-const NO_EXCHANGE_SHOP_RATES: ExchangeShopRatesByCurrency = {};
 
 /**
  * 建置快照的臺銀報價作為備援：與舊版相同標示 fixed_fallback、清除來源時間，
@@ -111,15 +98,14 @@ function buildSnapshotFallbackQuotes(now: string): QuoteSnapshot[] {
 
 interface UseCurrencyConverterOptions {
   fxQuotes?: QuoteSnapshot[];
-  exchangeRates?: Record<string, number | null>;
-  details?: Record<string, RateDetails>;
   rateType?: RateType;
   rateSource?: RateSource;
   mode?: ConverterMode;
   cardFeePercent?: number;
 }
 
-export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}) => {
+/** 換算 hook：v3 報價為唯一資料來源。 */
+export const useCurrencyConverter = (options: UseCurrencyConverterOptions = {}) => {
   const { rateType = DEFAULT_RATE_TYPE, rateSource, mode: requestedMode, cardFeePercent } = options;
   const fx = useFxQuotes(options.fxQuotes === undefined);
   const { t } = useTranslation();
@@ -767,9 +753,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     estimateFreshness,
     mode,
     rateMode,
-    moneyBoxRate: NO_EXCHANGE_SHOP_RATE,
     exchangeShopCurrency,
-    exchangeShopRatesByCurrency: NO_EXCHANGE_SHOP_RATES,
     effectiveRateSource: effectiveSource,
     resolvedProvider: {
       sourceKind: effectiveSource,
@@ -807,37 +791,3 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     reconvertFromHistory,
   };
 };
-
-const EMPTY_QUOTES: QuoteSnapshot[] = [];
-
-/**
- * FX_V3_PUBLIC=false：沿用 main 的 legacy 換算；v3 欄位回傳中性值，
- * UI 不顯示 v3 區塊、不讀取或輪詢 v3 current。
- */
-function useLegacyWithFxShape(options: UseCurrencyConverterOptions = {}) {
-  const legacy = useLegacyCurrencyConverter(options);
-  return {
-    ...legacy,
-    getRateAvailability: undefined,
-    fxQuotes: EMPTY_QUOTES,
-    fxError: null,
-    fxFallbackActive: false,
-    estimatePair: undefined,
-    fxEstimate: undefined,
-    selectedQuote: null,
-    selectedProviderStatus: null,
-    providerStatuses: undefined,
-    selectedQuoteEvidence: EMPTY_QUOTES,
-    contextSubstitutions: [],
-    estimateFreshness: 'fresh' as const,
-  };
-}
-
-type CurrencyConverterResult =
-  | ReturnType<typeof useFxCurrencyConverter>
-  | ReturnType<typeof useLegacyWithFxShape>;
-
-/** v3 公開切換 SSOT：模組載入時決定，hook 呼叫順序固定；建置期閘門見 shared/fx/public.ts。 */
-export const useCurrencyConverter: (
-  options?: UseCurrencyConverterOptions,
-) => CurrencyConverterResult = isFxV3Public() ? useFxCurrencyConverter : useLegacyWithFxShape;

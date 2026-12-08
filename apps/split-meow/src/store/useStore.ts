@@ -3,7 +3,6 @@ import { persist } from 'zustand/middleware';
 import { evaluateExpression } from '../lib/evaluateExpression';
 import { randomAvatarSeed } from '../lib/avatar';
 import { fetchMoneyboxRate } from '../lib/exchangeRate';
-import { isFxV3Public } from '@app/shared/fx/public';
 import i18n from '../i18n';
 import type { CurrencyCode } from '../config/currencies';
 
@@ -312,7 +311,7 @@ export const useStore = create<AppState>()(
             createdAt: Date.now(),
             currency: state.currency,
             exchangeRateKrwPerTwd: state.krwPerTwd,
-            ...(isFxV3Public() && state.rateIsFallback ? { rateIsFallback: true } : {}),
+            ...(state.rateIsFallback ? { rateIsFallback: true } : {}),
           };
 
           return {

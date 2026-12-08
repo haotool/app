@@ -18,13 +18,8 @@ import {
   FX_BANK_SOURCE_URL,
   FX_PROVIDER_OPEN_DATA_NAMES,
 } from '../../shared/fx/provider-metadata.mjs';
-import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
 import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL } from '../../shared/fx/publisher-metadata.mjs';
-import {
-  API_SEMANTICS_DOC,
-  API_SEMANTICS_SCHEMA_VERSION,
-  buildSemanticFieldMapping,
-} from '../src/config/api-semantics-v2.ts';
+import { API_SEMANTICS_DOC, API_SEMANTICS_SCHEMA_VERSION } from '../src/config/api-semantics-v2.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -61,41 +56,32 @@ for (const path of CURRENCY_SEO_PATHS) {
     pair: `${fromCode}/${toCode}`,
     from: fromCode,
     to: toCode,
-    ...(FX_V3_PUBLIC
-      ? { schemaVersion: '3.0', legacySchemaVersion: API_SEMANTICS_SCHEMA_VERSION }
-      : { schemaVersion: API_SEMANTICS_SCHEMA_VERSION }),
+    schemaVersion: '3.0',
+    legacySchemaVersion: API_SEMANTICS_SCHEMA_VERSION,
     semanticsDoc: API_SEMANTICS_DOC.publicUrl,
     // $schema 只屬於 ReleaseManifest／ProviderSnapshot；pair metadata 以 v3ContractUrl 指向 contract。
-    ...(FX_V3_PUBLIC ? {} : { semanticFieldMapping: buildSemanticFieldMapping() }),
     slug,
     pageUrl: `${SITE_CONFIG.url}${slug}/`,
     liveRateUrl: `${CDN_BASE_URL}/latest.json`,
-    ...(FX_V3_PUBLIC ? { legacyRateUrl: `${CDN_BASE_URL}/latest.json` } : {}),
-    ...(FX_V3_PUBLIC
-      ? {
-          v3CurrentUrl: `${FX_V3_CANONICAL_BASE_URL}current.json`,
-          v3CurrentUrlDescription:
-            'current pointer；解析後指向 v3 release manifest，不是匯率資料本體。',
-          v3ContractUrl: 'https://app.haotool.org/ratewise/api/v3/contract.schema.json',
-          v3Availability: FX_V3_AVAILABILITY,
-          canonicalFields: {
-            current: `${CDN_BASE_URL}/v3/current.json`,
-            quote: 'ProviderSnapshot.quotes[]',
-            direction: 'fromCurrency → toCurrency',
-            rate: 'decimal string: target units per 1 fromCurrency',
-            hash: 'SHA-256 over final UTF-8 bytes',
-          },
-        }
-      : {}),
+    legacyRateUrl: `${CDN_BASE_URL}/latest.json`,
+    v3CurrentUrl: `${FX_V3_CANONICAL_BASE_URL}current.json`,
+    v3CurrentUrlDescription: 'current pointer；解析後指向 v3 release manifest，不是匯率資料本體。',
+    v3ContractUrl: 'https://app.haotool.org/ratewise/api/v3/contract.schema.json',
+    v3Availability: FX_V3_AVAILABILITY,
+    canonicalFields: {
+      current: `${CDN_BASE_URL}/v3/current.json`,
+      quote: 'ProviderSnapshot.quotes[]',
+      direction: 'fromCurrency → toCurrency',
+      rate: 'decimal string: target units per 1 fromCurrency',
+      hash: 'SHA-256 over final UTF-8 bytes',
+    },
     rateFieldPath: `details.${fromCode}`,
     source: FX_PROVIDER_OPEN_DATA_NAMES.bot,
     sourceUrl: FX_BANK_SOURCE_URL,
     updateFrequency: 'every 5 minutes',
     rateTypes: RATE_TYPE_DESCRIPTIONS,
     rateModes: RATE_MODE_STRATEGIES,
-    note: FX_V3_PUBLIC
-      ? 'v3 以 fromCurrency → toCurrency 定義方向，rate 為每 1 單位來源幣可取得的目標幣數量；legacy sell/buy 僅供相容讀取。'
-      : '賣出（sell）= 銀行賣給你外幣的價格，即你拿台幣換外幣看此價；買入（buy）= 銀行收你外幣的價格，即你拿外幣換台幣看此價。若要與 App 顯示一致，請依 rateModes 選取對應欄位。',
+    note: 'v3 以 fromCurrency → toCurrency 定義方向，rate 為每 1 單位來源幣可取得的目標幣數量；legacy sell/buy 僅供相容讀取。',
     disclaimer: '匯率僅供參考，實際交易請以金融機構公告為準。',
   };
 

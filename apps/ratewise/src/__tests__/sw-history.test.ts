@@ -1,5 +1,4 @@
 import { expect, it, vi } from 'vitest';
-import type * as ApiEndpointsModule from '../config/api-endpoints';
 const { routes, listeners } = vi.hoisted(() => ({
   routes: [] as {
     match: (args: { url: URL; request: { destination: string } }) => boolean;
@@ -45,17 +44,10 @@ vi.mock('workbox-expiration', () => ({
     constructor(public options: unknown) {}
   },
 }));
-const loadSw = async (
-  v3Public: boolean,
-  manifest: { url: string; revision?: string | null }[] = [],
-) => {
+const loadSw = async (manifest: { url: string; revision?: string | null }[] = []) => {
   routes.length = 0;
   listeners.clear();
   vi.resetModules();
-  vi.doMock('../config/api-endpoints', async (importOriginal) => ({
-    ...(await importOriginal<typeof ApiEndpointsModule>()),
-    FX_V3_PUBLIC: v3Public,
-  }));
   const cacheDeletes: string[] = [];
   vi.stubGlobal('caches', {
     delete: vi.fn((name: string) => {
@@ -100,64 +92,36 @@ const loadSw = async (
 const DATA = 'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/';
 const RAW = 'https://raw.githubusercontent.com/haotool/app/data/public/rates/';
 
-it('keeps the main history cache strategies while FX_V3_PUBLIC is false', async () => {
-  const { handlerFor, activate } = await loadSw(false);
-  for (const path of ['history-30d.json', 'providers/moneybox/history-30d.json']) {
-    const handler = handlerFor(`${DATA}${path}`);
-    expect(handler?.kind).toBe('StaleWhileRevalidate');
-    expect(handler?.options['cacheName']).toBe('ratewise-history-aggregate-cache');
-  }
-  expect(handlerFor(`${DATA}history/2026-09-21.json`)?.options['cacheName']).toBe(
-    'ratewise-history-rates-cdn',
-  );
-  expect(handlerFor(`${DATA}history/2026-09-21.json`)?.kind).toBe('CacheFirst');
-  expect(handlerFor(`${RAW}history/2026-09-21.json`)?.options['cacheName']).toBe(
-    'ratewise-history-rates-raw',
-  );
-  expect(handlerFor(`${DATA}v3/current.json`)).toBeUndefined();
-  await activate();
-});
-
-it('revalidates mutable history with bounded timeout and isolates v3 once public', async () => {
-  const { handlerFor, activate } = await loadSw(true);
-  for (const path of [
-    'history/2026-09-21.json',
-    'providers/moneybox/history/2026-09-21.json',
-    'history-30d.json',
-    'providers/moneybox/history-30d.json',
+it('v3 端點走 NetworkOnly，v2 歷史與 latest 不再註冊快取路由', async () => {
+  const { handlerFor, activate } = await loadSw();
+  for (const url of [
+    `${DATA}history/2026-09-21.json`,
+    `${DATA}providers/moneybox/history/2026-09-21.json`,
+    `${DATA}history-30d.json`,
+    `${RAW}history/2026-09-21.json`,
+    `${RAW}latest.json`,
   ]) {
-    const handler = handlerFor(`${DATA}${path}`);
-    expect(handler?.kind).toBe('NetworkFirst');
-    expect(handler?.options['networkTimeoutSeconds']).toBe(5);
-    const expiry = (handler?.options['plugins'] as { options: { maxEntries?: number } }[]).find(
-      (plugin) => plugin.options.maxEntries !== undefined,
-    );
-    expect(expiry?.options.maxEntries).toBeGreaterThanOrEqual(4);
+    expect(handlerFor(url)).toBeUndefined();
   }
   expect(handlerFor(`${DATA}v3/current.json`)?.kind).toBe('NetworkOnly');
   await activate();
 });
 
-it('deletes only caches inactive for the current v3 flag during activation', async () => {
-  const legacy = await loadSw(false);
-  await legacy.activate();
-  expect(legacy.cacheDeletes).toContain('ratewise-history-validated-v2');
-  expect(legacy.cacheDeletes).not.toContain('ratewise-history-rates-cdn');
-
-  const v3 = await loadSw(true);
-  await v3.activate();
-  expect(v3.cacheDeletes).toEqual(
+it('activate 時刪除所有舊版匯率快取', async () => {
+  const sw = await loadSw();
+  await sw.activate();
+  expect(sw.cacheDeletes).toEqual(
     expect.arrayContaining([
       'ratewise-history-rates-cdn',
       'ratewise-history-rates-raw',
       'ratewise-history-aggregate-cache',
+      'ratewise-history-validated-v2',
     ]),
   );
-  expect(v3.cacheDeletes).not.toContain('ratewise-history-validated-v2');
 });
 
 it('foreign precache 先建立時，修復與健康檢查仍只存取自身 precache', async () => {
-  await loadSw(true, [
+  await loadSw([
     { url: 'assets/main.js', revision: null },
     { url: 'static-loader-data-manifest-oldhash.json', revision: 'loader-v1' },
   ]);

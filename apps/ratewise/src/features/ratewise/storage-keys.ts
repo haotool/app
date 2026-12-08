@@ -30,10 +30,10 @@ export const CONVERTER_STORE_KEY = 'ratewise-converter' as const;
 export const STORAGE_KEYS = {
   // === 快取數據 (可清除) ===
 
-  /** 匯率數據快取 - 5 分鐘過期，由 exchangeRateService.ts 管理 */
+  /** 舊版 v2 匯率快取（已停用）；保留 key 供版本更新時清除回訪用戶殘留。 */
   EXCHANGE_RATES: 'exchangeRates',
 
-  /** 換錢所匯率快取 key prefix - 5 分鐘過期，由 moneyboxRateService.ts 管理 */
+  /** 舊版 v2 換錢所匯率快取 prefix（已停用）；保留供版本更新時清除。 */
   EXCHANGE_SHOP_RATE_PREFIX: 'exchangeShopRate_',
 
   // === 系統數據 (版本管理) ===
@@ -62,7 +62,7 @@ export const STORAGE_KEYS = {
   /** 目標貨幣選擇 - 用戶最後選擇的目標貨幣 */
   TO_CURRENCY: 'toCurrency',
 
-  /** 匯率類型選擇 (spot/cash) - 目前 v3 預設為 cash，rollback v2 預設為 spot */
+  /** 匯率類型選擇 (spot/cash)，預設為 cash；現值存於 'ratewise-converter'，此獨立 key 僅供首次啟動遷移讀取。 */
   RATE_TYPE: 'rateType',
 
   /** 匯率來源選擇 (bank/exchange-shop) - 用戶偏好的匯率資料來源，預設為 bank */
