@@ -268,6 +268,21 @@ describe('SingleConverter - 核心功能測試', () => {
     });
   });
 
+  describe('計價基準揭露', () => {
+    it.each([
+      ['mid', '參考中間價（非交易報價）'],
+      ['sell', '以賣出牌告計算（賣外幣時非實際成交價）'],
+    ] as const)('rateMode=%s 時標示非成交基準', (rateMode, label) => {
+      render(<SingleConverter {...mockProps} rateMode={rateMode} />);
+      expect(screen.getByTestId('rate-basis')).toHaveTextContent(label);
+    });
+
+    it('auto 為方向性成交價，不顯示標示', () => {
+      render(<SingleConverter {...mockProps} rateMode="auto" />);
+      expect(screen.queryByTestId('rate-basis')).not.toBeInTheDocument();
+    });
+  });
+
   describe('匯率類型切換', () => {
     it('should call onRateTypeChange when switching to spot', () => {
       render(<SingleConverter {...mockProps} rateType="cash" />);

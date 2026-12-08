@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+445
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+446
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-rate-mode-v3
+- 原因：設定頁的匯率模式（自動／賣出／中間價）在 v3 換算完全沒作用，三種模式結果相同；換算紀錄也把模式寫死為 auto。
+- 解法：shared 新增 applyRateMode 依模式改寫估價基礎（quoteId 不變，證據仍顯示原始牌告），換算、比價、交叉匯率與趨勢圖共用；非成交基準於匯率卡揭露。
 
 - 日期：2026-12-08
 - ID：reward-root-devdeps-cleanup

@@ -111,6 +111,7 @@ const ja = {
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
   rateBasis: {
     mid: '仲値（取引レートではありません）',
+    sell: '売値で計算（外貨売却時の実際の取引レートではありません）',
     cross: 'クロス換算（TWD 経由、スプレッド 2 回分）',
   },
 
@@ -187,9 +188,10 @@ const ja = {
     rateModeAutoDesc:
       '方向別に自動切替：電信送金は即時レート、窓口両替は現金レートを適用。実際の換金コストに最も近い',
     rateModeSell: '売値',
-    rateModeSellDesc: '全換算に銀行売値を適用。電信送金（即時）・窓口現金どちらも対応',
+    rateModeSellDesc:
+      '両方向とも業者の売値で換算（銀行・両替所共通）。電信送金（即時）・窓口現金どちらも対応',
     rateModeMid: '参考値',
-    rateModeMidDesc: '売値と買値の中間レート。精度はやや低め。外為トレーダーの市場参考値として活用',
+    rateModeMidDesc: '業者の買値と売値の中間値。取引可能なレートではなく、相場の参考値として活用',
     // 起動画面セクション
     splashScreen: '起動画面',
     splashScreenDesc: 'インストール版アプリの起動時にブランドアニメーションを再生',

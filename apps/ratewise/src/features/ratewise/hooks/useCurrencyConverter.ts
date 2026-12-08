@@ -2,6 +2,7 @@ import { calculateCardAmount, getCardEstimate } from '../cardEstimate';
 import type { ProviderQuote } from '../rateProviderRanking';
 import { getRateProvider } from '../../../config/rateProviders';
 import {
+  applyRateMode,
   estimate,
   freshness,
   normalizeBankSnapshot,
@@ -201,6 +202,12 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
   }, [fx.quotes.length, options.details, options.fxQuotes]);
   const fxQuotes = options.fxQuotes ?? (fx.quotes.length > 0 ? fx.quotes : legacyFallbackQuotes);
   const providerStatuses = options.fxQuotes === undefined ? fx.providerStatuses : undefined;
+  // 估價一律用依匯率模式改寫的報價；證據與紀錄仍以 quoteId 查回 fxQuotes 的原始牌告。
+  const pricingQuotes = useMemo(
+    () =>
+      rateMode === 'auto' ? fxQuotes : fxQuotes.map((quote) => applyRateMode(quote, rateMode)),
+    [fxQuotes, rateMode],
+  );
 
   const pendingMultiRecalcRef = useRef<{ code: CurrencyCode; value: string } | null>(null);
   const multiRecalcFrameRef = useRef<number | null>(null);
@@ -238,9 +245,9 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
           providerPreference.mode === 'manual'
             ? providerPreference.manualProvider?.providerId
             : undefined,
-        quotes: fxQuotes,
+        quotes: pricingQuotes,
       }),
-    [activeContext, providerPreference, fxQuotes],
+    [activeContext, providerPreference, pricingQuotes],
   );
 
   const estimateQuotePair = useCallback(
@@ -254,8 +261,8 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
       const context = resolvePairContext(request).context;
       const quote =
         providerPreference.mode === 'best'
-          ? selectBestQuote(fxQuotes, request, context, providerStatuses)
-          : (fxQuotes.find(
+          ? selectBestQuote(pricingQuotes, request, context, providerStatuses)
+          : (pricingQuotes.find(
               (q) =>
                 q.providerId === providerPreference.manualProvider?.providerId &&
                 isQuoteApplicable(q, request, context),
@@ -265,14 +272,14 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
         estimateCrossPair({
           request,
           context: activeContext,
-          quotes: fxQuotes,
+          quotes: pricingQuotes,
           providerId: providerPreference.manualProvider?.providerId,
           best: providerPreference.mode === 'best',
           providerStatuses,
         }) ?? estimate(null, request)
       );
     },
-    [fxQuotes, providerPreference, resolvePairContext, providerStatuses, activeContext],
+    [pricingQuotes, providerPreference, resolvePairContext, providerStatuses, activeContext],
   );
 
   // 輸入邊界：計算機結果依輸入幣別 minor unit 正規化；負數以絕對值估算後還原符號。
@@ -406,12 +413,13 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
       const normalized = normalizeAmountInput(input, inputMode === 'EXACT_IN' ? from : to);
       const value = normalized?.amount ?? input;
       return {
-        ...getFxRateAvailability(from, to, fxQuotes, activeContext, value, inputMode),
+        ...getFxRateAvailability(from, to, pricingQuotes, activeContext, value, inputMode),
         current: getFxRateOption(estimatePair(value, from, to, inputMode), fxQuotes) ?? undefined,
       };
     },
     [
       fxQuotes,
+      pricingQuotes,
       activeContext,
       estimatePair,
       mode,
@@ -544,7 +552,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
         'bank',
       providerId: snapshot?.providerId ?? providerPreference.manualProvider?.providerId,
       providerSelectionMode: providerPreference.mode,
-      rateMode: 'auto',
+      rateMode,
       schemaVersion: 3,
       quoteSnapshot: snapshot,
       derivedLegs: historyContext.derivedLegs,
@@ -563,6 +571,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     toAmount,
     rateType,
     providerPreference,
+    rateMode,
     storeAddToHistory,
     estimatePair,
     fxQuotes,
@@ -699,7 +708,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
           providerPreference.mode === 'manual'
             ? providerPreference.manualProvider?.providerId
             : undefined,
-        quotes: fxQuotes,
+        quotes: pricingQuotes,
       });
     });
   }, [
@@ -708,7 +717,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     multiAmounts,
     activeRequest,
     estimatePair,
-    fxQuotes,
+    pricingQuotes,
     activeContext,
     providerPreference,
   ]);
@@ -734,17 +743,17 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
   );
   const providerQuotes = useMemo(
     () =>
-      fxQuotes
+      pricingQuotes
         .filter((quote) => isQuoteApplicable(quote, activeRequest, activeContext))
         .map((quote) => presentQuote(quote, estimate(quote, activeRequest))),
-    [fxQuotes, activeRequest, activeContext, presentQuote],
+    [pricingQuotes, activeRequest, activeContext, presentQuote],
   );
   const rankedProviderQuotes = useMemo(
     () =>
-      rankQuotes(fxQuotes, activeRequest, activeContext, providerStatuses).map(
+      rankQuotes(pricingQuotes, activeRequest, activeContext, providerStatuses).map(
         ({ quote, estimate: result }) => presentQuote(quote, result),
       ),
-    [fxQuotes, activeRequest, activeContext, providerStatuses, presentQuote],
+    [pricingQuotes, activeRequest, activeContext, providerStatuses, presentQuote],
   );
   return {
     cardEstimate,

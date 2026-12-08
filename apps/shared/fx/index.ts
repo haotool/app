@@ -240,6 +240,36 @@ function unavailable(reason: string, quoteId: string | null = null): EstimateRes
   };
 }
 // External objects receive one deep semantic validation; verified objects use the weak membership cache.
+/** 換算模式：auto＝方向性成交價；sell＝兩方向皆用業者賣出價；mid＝牌告中點（參考，非成交價）。 */
+export type FxRateMode = 'auto' | 'sell' | 'mid';
+/**
+ * 依換算模式改寫估價基礎；quoteId 不變，證據面板仍以 id 查回原始牌告。
+ * 買賣價一併改寫，讓 EXACT_IN（rate）與 EXACT_OUT（sourcePerTarget）同源。
+ */
+export function applyRateMode(quote: QuoteSnapshot, mode: FxRateMode): QuoteSnapshot {
+  if (mode === 'auto' || quote.status !== 'available') return quote;
+  const row = quote.sourceQuote;
+  const buy = row.providerBuyPrice,
+    sell = row.providerSellPrice;
+  const price =
+    mode === 'sell'
+      ? positive(sell)
+        ? sell
+        : null
+      : positive(buy) && positive(sell)
+        ? direct(new D(buy).plus(sell).div(2))
+        : null;
+  if (price === null)
+    return { ...quote, status: 'unavailable', rate: null, unavailableReason: 'not_quoted' };
+  return {
+    ...quote,
+    rate:
+      quote.fromCurrency === row.subjectCurrency
+        ? direct(new D(price).div(row.unitAmount))
+        : derived(new D(row.unitAmount).div(price)),
+    sourceQuote: { ...row, providerBuyPrice: price, providerSellPrice: price },
+  };
+}
 function hasUsableQuote(quote: QuoteSnapshot | null): quote is QuoteSnapshot {
   if (!quote || typeof quote !== 'object') return false;
   const source = quote.sourceQuote;

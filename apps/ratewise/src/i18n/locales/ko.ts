@@ -111,6 +111,7 @@ const ko = {
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
   rateBasis: {
     mid: '중간 환율 (거래 가능 호가 아님)',
+    sell: '매도 환율로 계산 (외화 매각 시 실제 거래 환율 아님)',
     cross: '교차 환산 (TWD 경유, 스프레드 2회 적용)',
   },
 
@@ -187,9 +188,10 @@ const ko = {
     rateModeAutoDesc:
       '방향별 자동 전환: 인터넷뱅킹 송금은 전신환율, 창구 환전은 현금율 적용 — 실제 환전 비용에 가장 근접',
     rateModeSell: '매도율',
-    rateModeSellDesc: '전 구간 은행 매도율 적용. 전신환(인터넷뱅킹)·창구 현금 매수 모두 동일 기준',
+    rateModeSellDesc:
+      '양방향 모두 업체 매도율 적용(은행·환전소 공통). 전신환(인터넷뱅킹)·창구 현금 매수 모두 동일 기준',
     rateModeMid: '참고율',
-    rateModeMidDesc: '매도·매입 중간값. 정밀도가 낮아 외환 트레이더의 시장 참고용으로 적합',
+    rateModeMidDesc: '업체 매입·매도율의 중간값. 거래 가능한 환율이 아니며 시세 참고용으로 적합',
     // 시작 화면 섹션
     splashScreen: '시작 화면',
     splashScreenDesc: '설치된 앱 실행 시 브랜드 애니메이션 재생',

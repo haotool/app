@@ -102,6 +102,42 @@ describe('v3 direction quotes', () => {
     await waitFor(() => expect(result.current.fromAmount).toBe('352'));
   });
 
+  // 牌告：業者買入 30、賣出 32；中點 31。
+  it.each([
+    ['auto', '10', '300'],
+    ['sell', '10', '320'],
+    ['mid', '10.32', '310'],
+  ] as const)('applies rateMode=%s to both directions', async (rateMode, usd, twd) => {
+    useConverterStore.setState({ rateMode });
+    const { result } = renderHook(() =>
+      useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),
+    );
+    act(() => result.current.handleFromAmountChange('320'));
+    await waitFor(() => expect(result.current.toAmount).toBe(usd));
+    act(() => result.current.swapCurrencies());
+    act(() => result.current.handleFromAmountChange('10'));
+    await waitFor(() => expect(result.current.toAmount).toBe(twd));
+    // 證據面板仍顯示原始牌告，而非改寫後的估價基礎。
+    expect(result.current.selectedQuote?.sourceQuote).toMatchObject({
+      providerBuyPrice: '30',
+      providerSellPrice: '32',
+    });
+  });
+
+  it('records the active rateMode in conversion history', async () => {
+    useConverterStore.setState({ rateMode: 'mid' });
+    const { result } = renderHook(() =>
+      useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),
+    );
+    act(() => result.current.handleFromAmountChange('320'));
+    await waitFor(() => expect(result.current.toAmount).toBe('10.32'));
+    act(() => result.current.addToHistory());
+    expect(useConverterStore.getState().history[0]).toMatchObject({
+      rateMode: 'mid',
+      result: '10.32',
+    });
+  });
+
   it('normalizes calculator results with excess decimals or a negative sign before estimating', async () => {
     const { result } = renderHook(() =>
       useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),
