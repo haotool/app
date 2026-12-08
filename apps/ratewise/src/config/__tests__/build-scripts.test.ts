@@ -127,11 +127,6 @@ async function readSeoRateExamplesScript() {
   return readFile(scriptPath, 'utf-8');
 }
 
-async function readExchangeRateService() {
-  const servicePath = path.resolve(__dirname, '../../../src/services/exchangeRateService.ts');
-  return readFile(servicePath, 'utf-8');
-}
-
 async function readSeoRateExamplesWorkflow() {
   const workflowPath = path.resolve(
     __dirname,
@@ -450,29 +445,32 @@ describe('ratewise build scripts', () => {
     expect(packageJson.scripts?.['verify']).toBe('pnpm verify:artifacts');
   });
 
-  it('should only update the committed fallback rate snapshot through the explicit refresh script', async () => {
+  it('should only update the committed v3 build snapshot through the explicit refresh script', async () => {
     const prebuildRatesScript = await readPrebuildFetchRatesScript();
-    const exchangeRateService = await readExchangeRateService();
+    const seoRateExamplesScript = await readSeoRateExamplesScript();
     const seoRateExamplesWorkflow = await readSeoRateExamplesWorkflow();
     const viteConfig = await readViteConfig();
 
     expect(prebuildRatesScript).toContain(
       "const SHOULD_WRITE_FALLBACK_SNAPSHOT = process.env.RATEWISE_WRITE_FALLBACK_RATES === '1';",
     );
-    expect(prebuildRatesScript).toContain(
-      "if (SHOULD_WRITE_FALLBACK_SNAPSHOT && rates.source === 'Default fallback rates')",
-    );
+    // 以 App 相同的 loadRelease() 驗證 v3 release，不再讀 v2 latest.json 或預設匯率。
+    expect(prebuildRatesScript).toContain('await loadRelease()');
+    expect(prebuildRatesScript).toContain('buildFxBuildSnapshot(release)');
     expect(prebuildRatesScript).toContain('if (SHOULD_WRITE_FALLBACK_SNAPSHOT) {');
-    expect(prebuildRatesScript).toContain(
-      "fs.writeFileSync(BUILD_TIME_RATES_PATH, payload, 'utf-8');",
-    );
-    expect(exchangeRateService).not.toContain('const FALLBACK_RATES');
-    expect(viteConfig).toContain('src/config/generated/build-time-rates.json');
+    expect(prebuildRatesScript).not.toContain('latest.json');
+    expect(prebuildRatesScript).not.toContain('build-time-rates.json');
+    expect(prebuildRatesScript).not.toContain('getDefaultRates');
+    expect(seoRateExamplesScript).toContain('fx-build-snapshot.json');
+    expect(seoRateExamplesScript).not.toContain('RATES_API');
+    expect(viteConfig).toContain('src/config/generated/fx-build-snapshot.json');
+    expect(viteConfig).not.toContain('build-time-rates.json');
     expect(viteConfig).not.toContain("resolve(__dirname, 'public/rates.json')");
     expect(seoRateExamplesWorkflow).toContain('pnpm --filter @app/ratewise refresh:fallback-rates');
     expect(seoRateExamplesWorkflow).toContain(
-      'apps/ratewise/src/config/generated/build-time-rates.json',
+      'apps/ratewise/src/config/generated/fx-build-snapshot.json',
     );
+    expect(seoRateExamplesWorkflow).not.toContain('build-time-rates.json');
     expect(seoRateExamplesWorkflow).toContain(
       '交由 branch protection / required checks / maintainer review 或 GitHub auto-merge 合併',
     );
@@ -508,13 +506,12 @@ describe('ratewise build scripts', () => {
     expect(verifySeoSsotScript).not.toMatch(/'jpy-twd':[\s\S]*?'FAQPage'/);
   });
 
-  it('should validate cached rates freshness before reusing public/rates.json during prebuild fallback', async () => {
+  it('should fail closed instead of falling back to stale cache or default rates during refresh', async () => {
     const prebuildFetchRatesScript = await readPrebuildFetchRatesScript();
 
-    expect(prebuildFetchRatesScript).toContain('const MAX_CACHE_AGE_MS = 24 * 60 * 60 * 1000;');
-    expect(prebuildFetchRatesScript).toContain('const cacheTimestamp = getCacheTimestamp(cached);');
-    expect(prebuildFetchRatesScript).toContain('緩存匯率已過舊');
-    expect(prebuildFetchRatesScript).toContain('忽略 public/rates.json');
+    expect(prebuildFetchRatesScript).toContain('process.exit(1);');
+    expect(prebuildFetchRatesScript).not.toContain('public/rates.json');
+    expect(prebuildFetchRatesScript).not.toContain('Default fallback rates');
   });
 
   it('should keep canonical index paths and supported dynamic amount route patterns as separate SSOT fields', async () => {
@@ -1018,7 +1015,8 @@ describe('ratewise build scripts', () => {
     expect(openDataPage).not.toContain("replace('/haotool/app/data'");
     expect(openDataPage).not.toContain('new URL(EXCHANGE_SHOP_PROVIDER');
 
-    expect(seoRateExamplesScript).toContain('RATES_API.moneyboxCdn');
+    // MoneyBox 範例改讀 v3 建置快照，不再直連 legacy provider 路徑。
+    expect(seoRateExamplesScript).toContain('fx-build-snapshot.json');
     expect(seoRateExamplesScript).not.toContain('/public/rates/moneybox.json');
     expect(seoRateExamplesScript).not.toContain('/public/rates/moneybox-history');
 

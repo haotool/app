@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, RefreshCw, Clock } from 'lucide-react';
 import { MultiConverter as MultiConverterComponent } from '../features/ratewise/components/MultiConverter';
 import { SEOHelmet } from '../components/SEOHelmet';
-import { useExchangeRates } from '../features/ratewise/hooks/useExchangeRates';
+import { useBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
 import { useCurrencyConverter } from '../features/ratewise/hooks/useCurrencyConverter';
 import { MultiConverterSkeleton } from '../components/SkeletonLoader';
 import { formatDisplayTime } from '../utils/timeFormatter';
@@ -51,7 +51,7 @@ export default function MultiConverter() {
     error: ratesError,
     lastUpdate,
     lastFetchedAt,
-  } = useExchangeRates();
+  } = useBoardRates();
 
   const {
     fxQuotes,

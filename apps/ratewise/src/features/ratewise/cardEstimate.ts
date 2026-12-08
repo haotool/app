@@ -1,6 +1,6 @@
+import type { SourceQuote } from '@app/shared/fx';
 import { CURRENCY_DEFINITIONS } from './constants';
 import type { CurrencyCode, RateType } from './types';
-import type { RateDetails } from './hooks/useExchangeRates';
 
 export const DEFAULT_CARD_FEE_PERCENT = 1.5;
 export const MAX_CARD_FEE_PERCENT = 3;
@@ -10,10 +10,24 @@ export interface CardEstimate {
   basis: RateType;
 }
 
+/** 刷卡估算只需臺銀牌告欄位；v3 QuoteSnapshot 直接適用。 */
+export interface CardBoardQuote {
+  sourceQuote: Pick<
+    SourceQuote,
+    | 'providerId'
+    | 'subjectCurrency'
+    | 'priceCurrency'
+    | 'deliveryMethod'
+    | 'unitAmount'
+    | 'providerBuyPrice'
+    | 'providerSellPrice'
+  >;
+}
+
 export function getCardEstimate(
   from: CurrencyCode,
   to: CurrencyCode,
-  details: Record<string, RateDetails> | undefined,
+  quotes: readonly CardBoardQuote[],
   feePercent: number,
 ): CardEstimate | null {
   if ((from === 'TWD') === (to === 'TWD')) return null;
@@ -22,11 +36,19 @@ export function getCardEstimate(
   }
 
   // 過渡期：卡組織匯率尚無合規來源，以臺銀牌告中間價近似卡組織批發匯率（docs/dev/050 §3.5）。
-  // 即期兩側齊全時用即期中間價，否則退回現金中間價並標示依據。
-  const board = details?.[from === 'TWD' ? to : from];
+  // 即期兩側齊全時用即期中間價，否則退回現金中間價並標示依據；牌告取自 v3 臺銀報價。
+  const foreign = from === 'TWD' ? to : from;
   const midpoint = (basis: RateType) => {
-    const buy = board?.[basis]?.buy ?? 0;
-    const sell = board?.[basis]?.sell ?? 0;
+    const row = quotes.find(
+      ({ sourceQuote: q }) =>
+        q.providerId === 'bot' &&
+        q.subjectCurrency === foreign &&
+        q.priceCurrency === 'TWD' &&
+        q.deliveryMethod === (basis === 'cash' ? 'cash' : 'account'),
+    )?.sourceQuote;
+    const unit = Number(row?.unitAmount);
+    const buy = Number(row?.providerBuyPrice ?? 0) / unit;
+    const sell = Number(row?.providerSellPrice ?? 0) / unit;
     return Number.isFinite(buy) && Number.isFinite(sell) && buy > 0 && sell > 0
       ? (buy + sell) / 2
       : null;

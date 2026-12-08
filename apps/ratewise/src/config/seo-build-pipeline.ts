@@ -1,8 +1,8 @@
 export const SEO_BUILD_PIPELINE = [
   {
     name: 'prebuild-fetch-rates.mjs',
-    output: 'public/rates.json',
-    desc: '建置前抓取最新牌告匯率快照',
+    output: 'src/config/generated/fx-build-snapshot.json',
+    desc: '抓取並驗證 v3 匯率 release，更新建置快照',
     required: true,
   },
   {

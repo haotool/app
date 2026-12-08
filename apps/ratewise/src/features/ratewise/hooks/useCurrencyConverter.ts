@@ -6,7 +6,7 @@ import {
   estimate,
   estimateDerived,
   freshness,
-  normalizeBankSnapshot,
+  normalizeQuote,
   rankQuotes,
   isQuoteApplicable,
   normalizeAmountInput,
@@ -25,6 +25,7 @@ import { estimateCrossPair } from '../fxCrossEstimate';
 import { selectBestQuote } from '../fxBestQuote';
 import { getFxRateAvailability, getFxRateOption } from '../fxRateAvailability';
 import { useFxQuotes } from './useFxQuotes';
+import { getFxBuildSnapshotQuotes } from './useFxBoardRates';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -50,16 +51,13 @@ import { INP_LONG_TASK_THRESHOLD_MS } from '../../../utils/interactionBudget';
 import { useToast } from '../../../components/Toast';
 import { useConverterStore } from '../../../stores/converterStore';
 import {
-  getExchangeShopProvider,
   getSupportedExchangeShopCurrencies,
   hasExchangeShopProvider,
 } from '../../../config/exchangeShopProviders';
-import {
-  type ExchangeShopRate,
-  type ExchangeShopRatesByCurrency,
+import type {
+  ExchangeShopRate,
+  ExchangeShopRatesByCurrency,
 } from '../../../services/moneyboxRateService';
-import { useMoneyBoxRates } from './useMoneyBoxRates';
-import { useMoneyBoxRatesMap } from './useMoneyBoxRatesMap';
 import { useLegacyCurrencyConverter } from './useLegacyCurrencyConverter';
 import { isFxV3Public } from '../../../config/api-endpoints';
 
@@ -85,23 +83,31 @@ const sanitizeFavorites = (codes: CurrencyCode[]): CurrencyCode[] => {
   return unique.filter(isCurrencyCode);
 };
 
-const buildFallbackExchangeShopRate = (currency: CurrencyCode): ExchangeShopRate | null => {
-  const provider = getExchangeShopProvider(currency);
-  if (!provider) return null;
+// v3 換錢所只讀已驗證 quote；無報價時顯示暫無報價，不使用固定 fallback。
+const NO_EXCHANGE_SHOP_RATE: ExchangeShopRate | null = null;
+const NO_EXCHANGE_SHOP_RATES: ExchangeShopRatesByCurrency = {};
 
-  return {
-    currency,
-    sell: provider.fallbackSell,
-    buy: provider.fallbackBuy,
-    updateTime: '—',
-    // fallback 是編譯期常數，沒有上游快照時間；null 使過期揭露不對它誤判年齡。
-    timestamp: null,
-    source: provider.source,
-    sourceUrl: provider.sourceUrl,
-    providerName: provider.providerName,
-    isFallback: true,
-  };
-};
+/**
+ * 建置快照的臺銀報價作為備援：與舊版相同標示 fixed_fallback、清除來源時間，
+ * 使其不進推薦排名、也不被誤判為已過期。
+ */
+function buildSnapshotFallbackQuotes(now: string): QuoteSnapshot[] {
+  return getFxBuildSnapshotQuotes()
+    .filter((quote) => quote.providerId === 'bot' && quote.fromCurrency !== 'TWD')
+    .flatMap((quote) => {
+      try {
+        return normalizeQuote({
+          ...quote.sourceQuote,
+          dataKind: 'fixed_fallback',
+          sourcePublishedAt: null,
+          fetchedAt: now,
+          lastSuccessfulCheckAt: now,
+        });
+      } catch {
+        return [];
+      }
+    });
+}
 
 interface UseCurrencyConverterOptions {
   fxQuotes?: QuoteSnapshot[];
@@ -143,12 +149,6 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     clearHistory: storeClearHistory,
   } = useConverterStore();
 
-  const cardEstimate =
-    requestedMode !== 'multi' && cardFeePercent !== undefined
-      ? getCardEstimate(fromCurrency, toCurrency, options.details, cardFeePercent)
-      : undefined;
-  const cardRate = cardEstimate === null ? null : cardEstimate?.rate;
-
   const [fromAmount, setFromAmount] = useState<string>(DEFAULT_CONVERTER_AMOUNT);
   const [toAmount, setToAmount] = useState<string>('');
   const [quoteContextTick, setQuoteContextTick] = useState(0);
@@ -164,45 +164,27 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     return null;
   }, [fromCurrency, toCurrency]);
 
-  const { rate: moneyBoxRate } = useMoneyBoxRates(exchangeShopCurrency);
-  const fallbackExchangeShopRate = useMemo((): ExchangeShopRate | null => {
-    if (!exchangeShopCurrency) return null;
-    return buildFallbackExchangeShopRate(exchangeShopCurrency);
-  }, [exchangeShopCurrency]);
-  const selectedExchangeShopRate = moneyBoxRate ?? fallbackExchangeShopRate;
-
   const multiExchangeShopCurrencies = useMemo((): CurrencyCode[] => {
     if (mode !== 'multi') return [];
     if (baseCurrency === 'TWD') return getSupportedExchangeShopCurrencies();
     return hasExchangeShopProvider(baseCurrency) ? [baseCurrency] : [];
   }, [mode, baseCurrency]);
-  const { rates: multiMoneyBoxRates } = useMoneyBoxRatesMap(multiExchangeShopCurrencies);
-  const multiExchangeShopRatesByCurrency = useMemo((): ExchangeShopRatesByCurrency => {
-    return multiExchangeShopCurrencies.reduce<ExchangeShopRatesByCurrency>((acc, currency) => {
-      const fallbackRate = buildFallbackExchangeShopRate(currency);
-      if (fallbackRate) {
-        acc[currency] = multiMoneyBoxRates[currency] ?? fallbackRate;
-      }
-      return acc;
-    }, {});
-  }, [multiExchangeShopCurrencies, multiMoneyBoxRates]);
 
-  const legacyFallbackQuotes = useMemo(() => {
-    if (options.fxQuotes !== undefined || fx.quotes.length > 0 || !options.details) return [];
-    const fetchedAt = new Date().toISOString();
-    try {
-      return normalizeBankSnapshot({
-        timestamp: fetchedAt,
-        sourcePublishedAt: null,
-        dataKind: 'fixed_fallback',
-        details: options.details,
-      });
-    } catch {
-      return [];
-    }
-  }, [fx.quotes.length, options.details, options.fxQuotes]);
-  const fxQuotes = options.fxQuotes ?? (fx.quotes.length > 0 ? fx.quotes : legacyFallbackQuotes);
+  const snapshotFallbackQuotes = useMemo(
+    () =>
+      options.fxQuotes !== undefined || fx.quotes.length > 0
+        ? []
+        : buildSnapshotFallbackQuotes(new Date().toISOString()),
+    [fx.quotes.length, options.fxQuotes],
+  );
+  const fxQuotes = options.fxQuotes ?? (fx.quotes.length > 0 ? fx.quotes : snapshotFallbackQuotes);
   const providerStatuses = options.fxQuotes === undefined ? fx.providerStatuses : undefined;
+  const cardEstimate =
+    requestedMode !== 'multi' && cardFeePercent !== undefined
+      ? getCardEstimate(fromCurrency, toCurrency, fxQuotes, cardFeePercent)
+      : undefined;
+  const cardRate = cardEstimate === null ? null : cardEstimate?.rate;
+
   // 選擇與排名一律依實際成交價；匯率模式只改變選中報價的計價基準。
   // quoteId 不變，證據與紀錄仍以 id 查回 fxQuotes 的原始牌告。
   const priced = useCallback((quote: QuoteSnapshot) => applyRateMode(quote, rateMode), [rateMode]);
@@ -773,7 +755,7 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     fxQuotes,
     fxError: options.fxQuotes === undefined ? fx.error : null,
     fxFallbackActive:
-      options.fxQuotes === undefined && fx.quotes.length === 0 && legacyFallbackQuotes.length > 0,
+      options.fxQuotes === undefined && fx.quotes.length === 0 && snapshotFallbackQuotes.length > 0,
     estimatePair,
     fxEstimate,
     selectedQuote,
@@ -785,9 +767,9 @@ export const useFxCurrencyConverter = (options: UseCurrencyConverterOptions = {}
     estimateFreshness,
     mode,
     rateMode,
-    moneyBoxRate: selectedExchangeShopRate,
+    moneyBoxRate: NO_EXCHANGE_SHOP_RATE,
     exchangeShopCurrency,
-    exchangeShopRatesByCurrency: multiExchangeShopRatesByCurrency,
+    exchangeShopRatesByCurrency: NO_EXCHANGE_SHOP_RATES,
     effectiveRateSource: effectiveSource,
     resolvedProvider: {
       sourceKind: effectiveSource,

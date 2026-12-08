@@ -27,7 +27,7 @@ import { AlertCircle, RefreshCw, Star, Clock, Trash2 } from 'lucide-react';
 import { segmentedSwitch, transitions } from '../config/animations';
 import { ConversionHistory } from '../features/ratewise/components/ConversionHistory';
 import { SEOHelmet } from '../components/SEOHelmet';
-import { useExchangeRates } from '../features/ratewise/hooks/useExchangeRates';
+import { useBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
 import { useCurrencyConverter } from '../features/ratewise/hooks/useCurrencyConverter';
 import { FavoritesSkeleton } from '../components/SkeletonLoader';
 import { APP_ONLY_PAGE_SEO } from '../config/seo-metadata';
@@ -56,7 +56,7 @@ export default function Favorites() {
     details,
     isLoading: ratesLoading,
     error: ratesError,
-  } = useExchangeRates();
+  } = useBoardRates();
 
   const {
     favorites,

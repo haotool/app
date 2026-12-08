@@ -163,8 +163,8 @@ git push origin main            # pre-push 自動跑 typecheck + test + build
 **RateWise generated artifact buckets**：
 
 - `pnpm --filter @app/ratewise refresh:data`：live snapshots
-  （`build-time-rates.json`、`seo-rate-examples.ts`、`rating-snapshot.ts`）。
-- `pnpm --filter @app/ratewise refresh:fallback-rates`：只更新 committed runtime fallback rate snapshot。
+  （`fx-build-snapshot.json`、`seo-rate-examples.ts`、`rating-snapshot.ts`）。
+- `pnpm --filter @app/ratewise refresh:fallback-rates`：以 `loadRelease()` 驗證 v3 release（canonical 優先、GitHub Raw 備援），只更新 committed `fx-build-snapshot.json`（SSG 金額頁、SEO 範例、首屏與離線冷啟動共用）；驗證失敗即非零結束。`build-time-rates.json` 已停止更新，僅供 v2 回滾路徑讀取，D2 刪除。
 - `pnpm --filter @app/ratewise generate:deterministic`：repo SSOT 可重建產物
   （sitemap、manifest、offline shell、LLMs text、Markdown mirrors、API JSON、OpenAPI）。
 - `pnpm --filter @app/ratewise verify:artifacts`：SSOT sync 與 image resource 檢查。

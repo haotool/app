@@ -14,6 +14,7 @@ export function useFxQuotes(enabled = true) {
   const [release, setRelease] = useState<ActiveRelease | null>(null);
   const [isLoading, setLoading] = useState(active);
   const [error, setError] = useState<string | null>(null);
+  const [lastFetchedAt, setLastFetchedAt] = useState<string | null>(null);
   useEffect(() => {
     if (!active) {
       clearFxV3Storage();
@@ -29,6 +30,7 @@ export function useFxQuotes(enabled = true) {
         if (isCurrent) {
           setRelease(next);
           setError(null);
+          setLastFetchedAt(new Date().toISOString());
         }
       } catch (cause) {
         if (isCurrent) setError(cause instanceof Error ? cause.message : '匯率暫時無法更新');
@@ -74,6 +76,8 @@ export function useFxQuotes(enabled = true) {
     providerStatuses,
     releaseId: visibleRelease?.current.releaseId ?? null,
     isLoading: active && isLoading,
+    /** 本頁最近一次成功刷新的時間（ISO）；尚未成功刷新為 null。 */
+    lastFetchedAt: active ? lastFetchedAt : null,
     error: active ? error : null,
   };
 }

@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+448
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+449
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-v3-app-readers
+- 原因：v3 公開後仍有 v2 讀取點：幣別金額頁預渲染、刷卡估算、頁尾、收藏與多幣別頁仍讀 build-time-rates 或 v2 服務。
+- 解法：新增已驗證的 v3 建置快照取代 build-time-rates；金額頁維持「台幣換外幣」語意（現金賣出價，xxx-twd 以 EXACT_OUT 計算）；其餘頁面改讀 v3；換錢所無報價顯示暫無報價、不再用固定備援匯率。
 
 - 日期：2026-12-08
 - ID：reward-fx-v3-native-history

@@ -24,11 +24,30 @@ const fxFeed = vi.hoisted(() => ({
 vi.mock('../useFxQuotes', () => ({
   useFxQuotes: () => ({ ...fxFeed, releaseId: null, isLoading: false, error: null }),
 }));
+const buildSnapshotFeed = vi.hoisted(() => ({ quotes: [] as QuoteSnapshot[] }));
+vi.mock('../useFxBoardRates', () => ({
+  getFxBuildSnapshotQuotes: () => buildSnapshotFeed.quotes,
+}));
 beforeEach(() => {
   fxFeed.quotes = [];
   fxFeed.providerStatuses.clear();
 });
 afterEach(() => vi.useRealTimers());
+const botRow = (deliveryMethod: 'cash' | 'account', buy: string, sell: string) => ({
+  providerId: 'bot',
+  subjectCurrency: 'USD',
+  priceCurrency: 'TWD',
+  unitAmount: '1',
+  providerBuyPrice: buy,
+  providerSellPrice: sell,
+  sourcePublishedAt: '2026-12-07T23:11:00.000Z',
+  fetchedAt: '2026-12-08T00:26:27.192Z',
+  lastSuccessfulCheckAt: '2026-12-08T00:26:27.192Z',
+  serviceCountry: 'TW',
+  deliveryMethod,
+  channel: deliveryMethod === 'cash' ? ('branch' as const) : ('online' as const),
+  dataKind: 'published_board' as const,
+});
 const quotes = normalizeQuote({
   providerId: 'second-bank',
   subjectCurrency: 'USD',
@@ -64,16 +83,10 @@ describe('v3 direction quotes', () => {
     const { result, rerender } = renderHook(
       ({ cardFeePercent }: { cardFeePercent?: number }) =>
         useCurrencyConverter({
-          fxQuotes: quotes,
+          // 刷卡估算讀 v3 臺銀即期報價。
+          fxQuotes: [...quotes, ...normalizeQuote(botRow('account', '28', '30'))],
           rateType: 'cash',
           cardFeePercent,
-          details: {
-            USD: {
-              name: '美元',
-              cash: { buy: 30, sell: 32 },
-              spot: { buy: 28, sell: 30 },
-            },
-          },
         }),
       { initialProps: { cardFeePercent: 2 as number | undefined } },
     );
@@ -246,7 +259,12 @@ it('does not substitute a missing manual provider, and distinguishes zero from u
   expect(result.current.history).toHaveLength(0);
 });
 
-it('keeps manual conversion usable through an explicitly marked legacy fallback while v3 is unavailable', async () => {
+it('keeps manual conversion usable through the explicitly marked v3 build snapshot while v3 is unavailable', async () => {
+  // 備援來自 v3 建置快照，不再讀 v2 details。
+  buildSnapshotFeed.quotes = [
+    ...normalizeQuote(botRow('cash', '30', '32')),
+    ...normalizeQuote(botRow('account', '30', '32')),
+  ];
   useConverterStore.setState({
     fromCurrency: 'TWD',
     toCurrency: 'USD',
@@ -255,24 +273,14 @@ it('keeps manual conversion usable through an explicitly marked legacy fallback 
       manualProvider: { providerId: 'bot', sourceKind: 'bank' },
     },
   });
-  const { result } = renderHook(() =>
-    useCurrencyConverter({
-      exchangeRates: { TWD: 1, USD: 32 },
-      details: {
-        USD: {
-          name: '美元',
-          cash: { buy: 30, sell: 32 },
-          spot: { buy: 30, sell: 32 },
-        },
-      },
-      rateType: 'cash',
-    }),
-  );
+  const { result } = renderHook(() => useCurrencyConverter({ rateType: 'cash' }));
   act(() => result.current.handleFromAmountChange('320'));
   await waitFor(() => expect(result.current.toAmount).toBe('10'));
   expect(result.current.fxQuotes[0]?.sourceQuote.dataKind).toBe('fixed_fallback');
   expect(result.current.rankedProviderQuotes).toEqual([]);
   expect(result.current.estimateFreshness).toBe('unknown');
+  expect(result.current.fxFallbackActive).toBe(true);
+  buildSnapshotFeed.quotes = [];
 });
 
 it('uses the same provider quote in multi mode and saves reproducible snapshot evidence', async () => {

@@ -23,7 +23,7 @@
 import { Link } from 'react-router-dom';
 import { ClientOnly } from 'vite-react-ssg';
 import { useTranslation } from 'react-i18next';
-import { useExchangeRates } from '../features/ratewise/hooks/useExchangeRates';
+import { useBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
 import { FOOTER_SECTIONS, POPULAR_RATE_LINKS } from '../config/footer-links';
 import { getDisplayVersion, getFormattedBuildTime } from '../config/version';
 import { APP_INFO, AUTHOR_CONTACT_LINK_MAP } from '../config/app-info';
@@ -76,7 +76,7 @@ function FooterUpdateTimeText({
 
 /** 獨立的時間顯示組件，用於 ClientOnly 渲染以避免 hydration mismatch */
 function UpdateTimeDisplay() {
-  const { lastUpdate, lastFetchedAt } = useExchangeRates();
+  const { lastUpdate, lastFetchedAt } = useBoardRates();
 
   return (
     <FooterUpdateTimeText

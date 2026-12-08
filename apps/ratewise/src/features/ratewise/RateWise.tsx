@@ -17,7 +17,7 @@ import { useMemo, useRef, useEffect, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useCurrencyConverter } from './hooks/useCurrencyConverter';
-import { useExchangeRates } from './hooks/useExchangeRates';
+import { useBoardRates } from './hooks/useFxBoardRates';
 import { SingleConverter } from './components/SingleConverter';
 import { ExchangeShopBadge } from './components/ExchangeShopBadge';
 import { buildExchangeShopBadgeFromQuote } from './fxExchangeShopBadge';
@@ -76,7 +76,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     lastFetchedAt,
     sourcePublishedAt,
     source: ratesSource,
-  } = useExchangeRates();
+  } = useBoardRates();
 
   // Pull-to-refresh: 使用共用流程確保快取與 Service Worker 更新一致
   const handlePullToRefresh = useCallback(async () => {

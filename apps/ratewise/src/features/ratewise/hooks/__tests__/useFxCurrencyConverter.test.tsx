@@ -537,7 +537,8 @@ describe('useCurrencyConverter', () => {
         expect(result.current.toAmount).toBe('44850');
       });
       expect(result.current.exchangeShopCurrency).toBe('KRW');
-      expect(result.current.moneyBoxRate).toEqual(moneyBoxRate);
+      // v3 換錢所只讀已驗證 quote，不再回傳 legacy 牌告物件。
+      expect(result.current.moneyBoxRate).toBeNull();
     });
 
     it('reverse-solves TWD→KRW target amount with the same MoneyBox sell quote', async () => {
@@ -596,11 +597,9 @@ describe('useCurrencyConverter', () => {
       await waitFor(() => {
         expect(result.current.toAmount).toBe('');
       });
-      expect(result.current.moneyBoxRate).toMatchObject({
-        sell: 46.0,
-        buy: 46.7,
-        isFallback: true,
-      });
+      // 無 v3 quote 時維持暫無報價，不以固定 fallback 匯率填補。
+      expect(result.current.moneyBoxRate).toBeNull();
+      expect(result.current.exchangeShopRatesByCurrency).toEqual({});
     });
 
     it('uses MoneyBox buy inverse for KRW→TWD result amount', async () => {

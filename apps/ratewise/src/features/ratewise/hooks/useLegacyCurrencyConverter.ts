@@ -1,4 +1,4 @@
-import { calculateCardAmount, getCardEstimate } from '../cardEstimate';
+import { calculateCardAmount, getCardEstimate, type CardBoardQuote } from '../cardEstimate';
 /**
  * v2 legacy 換算 hook（origin/main 行為凍結副本）。
  * FX_V3_PUBLIC=false 時 App 以此維持與 main 等價的換算、換錢所與趨勢行為；
@@ -118,6 +118,23 @@ export function resolveEffectiveRateSourceForConversion({
   return 'bank';
 }
 
+/** 回滾路徑：將 legacy 牌告轉為刷卡估算的臺銀牌告列（D2 移除）。 */
+function legacyBoardQuotes(details: Record<string, RateDetails> | undefined): CardBoardQuote[] {
+  return Object.entries(details ?? {}).flatMap(([currency, detail]) =>
+    (['cash', 'spot'] as const).map((basis) => ({
+      sourceQuote: {
+        providerId: 'bot',
+        subjectCurrency: currency,
+        priceCurrency: 'TWD',
+        deliveryMethod: basis === 'cash' ? ('cash' as const) : ('account' as const),
+        unitAmount: '1',
+        providerBuyPrice: detail[basis].buy === null ? null : String(detail[basis].buy),
+        providerSellPrice: detail[basis].sell === null ? null : String(detail[basis].sell),
+      },
+    })),
+  );
+}
+
 export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions = {}) => {
   const {
     exchangeRates,
@@ -154,7 +171,7 @@ export const useLegacyCurrencyConverter = (options: UseCurrencyConverterOptions 
 
   const cardEstimate =
     requestedMode !== 'multi' && cardFeePercent !== undefined
-      ? getCardEstimate(fromCurrency, toCurrency, details, cardFeePercent)
+      ? getCardEstimate(fromCurrency, toCurrency, legacyBoardQuotes(details), cardFeePercent)
       : undefined;
   const cardRate = cardEstimate === null ? null : cardEstimate?.rate;
 
