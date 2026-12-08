@@ -5,12 +5,14 @@ import {
   loadRelease,
   type ActiveRelease,
 } from '@app/shared/fx/release';
+import type { FxRateMode } from '@app/shared/fx';
 import { isFxV3Public } from '@app/shared/fx/public';
 
 const FX_CACHE_PREFIX = 'ratewise.fx.v3.';
 const HISTORY_CACHE_PREFIX = `${FX_CACHE_PREFIX}history:`;
-const historyCacheKey = (releaseId: string, quoteSeriesId: string) =>
-  `${HISTORY_CACHE_PREFIX}${releaseId}:${quoteSeriesId}`;
+// auto 沿用既有鍵，其他模式另存，避免不同計價基準共用快取。
+const historyCacheKey = (releaseId: string, quoteSeriesId: string, rateMode: FxRateMode) =>
+  `${HISTORY_CACHE_PREFIX}${releaseId}:${quoteSeriesId}${rateMode === 'auto' ? '' : `:${rateMode}`}`;
 const MAX_HISTORY_CACHE_KEYS = 4;
 const getStorage = (): Storage | null => {
   try {
@@ -182,9 +184,10 @@ export async function refreshActiveRelease(): Promise<ActiveRelease> {
 }
 
 /** History is a separate atomic unit; unavailable history never invalidates latest. */
-export async function fetchFxHistory(quoteSeriesId: string) {
+export async function fetchFxHistory(quoteSeriesId: string, rateMode: FxRateMode = 'auto') {
   const { fetchVerifiedObject } = await import('@app/shared/fx/release');
-  const { validateProviderSnapshot, compareCodePoints } = await import('@app/shared/fx');
+  const { applyRateMode, validateProviderSnapshot, compareCodePoints } =
+    await import('@app/shared/fx');
   const release = memoryRelease ?? (await readActiveRelease());
   if (!release) throw new Error('尚無已驗證的匯率快照');
   const selected = release.snapshots
@@ -197,7 +200,7 @@ export async function fetchFxHistory(quoteSeriesId: string) {
     .slice(0, 30)
     .reverse(); // 圖表需要日期遞增；先取最近 30 日，再反轉。
   if (!refs.length) throw new Error('尚無此來源的已驗證歷史');
-  const key = historyCacheKey(release.current.releaseId, quoteSeriesId);
+  const key = historyCacheKey(release.current.releaseId, quoteSeriesId, rateMode);
   try {
     const rows = await Promise.all(
       refs.map(async (entry) => {
@@ -207,7 +210,7 @@ export async function fetchFxHistory(quoteSeriesId: string) {
         const quote = snapshot.quotes.find((quote) => quote.quoteSeriesId === quoteSeriesId);
         return {
           date: entry.date,
-          rate: quote?.rate ?? null,
+          rate: quote ? applyRateMode(quote, rateMode).rate : null,
           quoteId: quote?.quoteId ?? '',
           sourcePublishedAt: quote?.sourceQuote.sourcePublishedAt ?? null,
         };

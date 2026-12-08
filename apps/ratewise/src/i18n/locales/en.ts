@@ -111,6 +111,7 @@ const en = {
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
   rateBasis: {
     mid: 'Mid-market rate (not a dealable quote)',
+    sell: 'Priced at the sell rate (not what you receive when selling foreign currency)',
     cross: 'Cross conversion (via TWD, two spreads applied)',
   },
 
@@ -189,10 +190,10 @@ const en = {
       'Direction-aware: spot rate for online wire, cash rate for counter exchange — mirrors your real FX cost',
     rateModeSell: 'Sell Rate',
     rateModeSellDesc:
-      'Bank sell rate throughout: spot for online banking wire, cash for counter exchange',
+      'Provider sell rate in both directions (banks and exchange shops): spot for online banking wire, cash for counter exchange',
     rateModeMid: 'Ref Rate',
     rateModeMidDesc:
-      'Buy/sell midpoint, less precise — useful as a forex market reference for traders',
+      'Midpoint of the provider buy and sell rates — not a dealable price, useful as a market reference',
     // Splash screen section
     splashScreen: 'Splash Screen',
     splashScreenDesc: 'Play the brand animation when launching the installed app',

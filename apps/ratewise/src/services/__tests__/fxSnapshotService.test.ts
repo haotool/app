@@ -11,6 +11,9 @@ vi.mock('@app/shared/fx/release', async (importOriginal) => ({
   restoreRelease: vi.fn((value: unknown) => Promise.resolve(value)),
 }));
 vi.mock('@app/shared/fx', () => ({
+  // 計價基準換算本身由 shared 測試覆蓋；此處只標記結果以驗證路由與快取隔離。
+  applyRateMode: (quote: { rate: string }, mode: string) =>
+    mode === 'auto' ? quote : { ...quote, rate: `${mode}:${quote.rate}` },
   compareCodePoints: (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0),
   validateProviderSnapshot: () => true,
 }));
@@ -344,4 +347,30 @@ it('returns the latest 30 historical dates in ascending chart order, including o
     JSON.stringify({ savedAt: Date.now(), rows: [...rows].reverse() }),
   );
   await expect(fetchFxHistory('series')).resolves.toEqual(rows);
+});
+
+it('applies the rate mode to history and caches each basis separately', async () => {
+  const history = {
+    current: { releaseId: 'modes' },
+    snapshots: [{ quotes: [{ quoteSeriesId: 'series', providerId: 'bot' }] }],
+    manifest: { history: [{ providerId: 'bot', date: '2026-09-01', snapshot: {} }] },
+  };
+  vi.mocked(loadRelease).mockResolvedValue(history as never);
+  vi.mocked(fetchVerifiedObject).mockResolvedValue({
+    providerId: 'bot',
+    quotes: [
+      {
+        quoteSeriesId: 'series',
+        rate: '42',
+        quoteId: 'q',
+        sourceQuote: { sourcePublishedAt: null },
+      },
+    ],
+  } as never);
+  await refreshActiveRelease();
+
+  await expect(fetchFxHistory('series', 'mid')).resolves.toMatchObject([{ rate: 'mid:42' }]);
+  await expect(fetchFxHistory('series')).resolves.toMatchObject([{ rate: '42' }]);
+  expect(localStorage.getItem('ratewise.fx.v3.history:modes:series:mid')).toContain('mid:42');
+  expect(localStorage.getItem('ratewise.fx.v3.history:modes:series')).not.toContain('mid:');
 });

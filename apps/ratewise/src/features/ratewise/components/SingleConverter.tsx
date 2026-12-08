@@ -177,6 +177,8 @@ export const SingleConverter = ({
           exchangeShopRate: moneyBoxRate,
         });
   const reverseRate = getReciprocalExchangeRate(exchangeRate);
+  // 非成交基準（中間價、全程賣出價）必須揭露；auto 為方向性成交價，不需標示。
+  const showRateBasis = !cardSelected && !rateUnavailable && rateMode !== 'auto';
   const emptyAmount = cardSelected ? '—' : '0.00';
   const displayedFromAmount = formatAmountDisplay(fromAmount, fromCurrency) || emptyAmount;
   const displayedToAmount = formatAmountDisplay(toAmount, toCurrency) || emptyAmount;
@@ -246,7 +248,7 @@ export const SingleConverter = ({
           }
           // 動態匯入：v3 驗證器與 decimal 只在 v3 路徑載入，不進首頁 initial JS。
           const { fetchFxHistory } = await import('../../../services/fxSnapshotService');
-          const points = await fetchFxHistory(fxQuote.quoteSeriesId);
+          const points = await fetchFxHistory(fxQuote.quoteSeriesId, rateMode);
           if (!isMounted) return;
           const hasGap = points.some((point) => point.rate === null);
           setHistoryGap(hasGap);
@@ -408,6 +410,7 @@ export const SingleConverter = ({
     moneyBoxRate,
     exchangeShopCurrency,
     fxQuote,
+    rateMode,
     cardSelected,
   ]);
 
@@ -584,13 +587,22 @@ export const SingleConverter = ({
                   </>
                 )}
               </div>
-              <div
-                className={singleConverterLayoutTokens.rateCard.rateBasisSlot}
-                aria-hidden="true"
-              >
-                <span className="invisible rounded-full border border-transparent px-2 py-0.5 text-xs">
-                  &#8203;
-                </span>
+              <div className={singleConverterLayoutTokens.rateCard.rateBasisSlot}>
+                {showRateBasis ? (
+                  <span
+                    data-testid="rate-basis"
+                    className="rounded-full border border-border px-2 py-0.5 text-xs text-text-muted"
+                  >
+                    {t(`rateBasis.${rateMode}`)}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="invisible rounded-full border border-transparent px-2 py-0.5 text-xs"
+                  >
+                    &#8203;
+                  </span>
+                )}
               </div>
             </div>
           </div>

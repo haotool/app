@@ -276,7 +276,8 @@ describe('useCurrencyConverter', () => {
         sourceKind: 'bank',
         providerId: 'bot',
         providerSelectionMode: 'manual',
-        rateMode: 'auto',
+        // 紀錄的是實際採用的匯率模式，重放時才能還原相同計價基準。
+        rateMode: 'sell',
         schemaVersion: 3,
       });
     });

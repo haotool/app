@@ -220,6 +220,18 @@ describe('MultiConverter', () => {
     });
   });
 
+  describe('計價基準揭露', () => {
+    it('非 auto 模式標示非成交基準', () => {
+      render(<MultiConverter {...defaultProps} rateMode="mid" />);
+      expect(screen.getByTestId('rate-basis')).toHaveTextContent('rateBasis.mid');
+    });
+
+    it('auto 不顯示標示', () => {
+      render(<MultiConverter {...defaultProps} rateMode="auto" />);
+      expect(screen.queryByTestId('rate-basis')).not.toBeInTheDocument();
+    });
+  });
+
   describe('快速金額功能', () => {
     it('點擊快速金額按鈕應該呼叫 onQuickAmount', () => {
       render(<MultiConverter {...defaultProps} />);

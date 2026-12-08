@@ -102,6 +102,42 @@ describe('v3 direction quotes', () => {
     await waitFor(() => expect(result.current.fromAmount).toBe('352'));
   });
 
+  // 牌告：業者買入 30、賣出 32；中點 31。
+  it.each([
+    ['auto', '10', '300'],
+    ['sell', '10', '320'],
+    ['mid', '10.32', '310'],
+  ] as const)('applies rateMode=%s to both directions', async (rateMode, usd, twd) => {
+    useConverterStore.setState({ rateMode });
+    const { result } = renderHook(() =>
+      useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),
+    );
+    act(() => result.current.handleFromAmountChange('320'));
+    await waitFor(() => expect(result.current.toAmount).toBe(usd));
+    act(() => result.current.swapCurrencies());
+    act(() => result.current.handleFromAmountChange('10'));
+    await waitFor(() => expect(result.current.toAmount).toBe(twd));
+    // 證據面板仍顯示原始牌告，而非改寫後的估價基礎。
+    expect(result.current.selectedQuote?.sourceQuote).toMatchObject({
+      providerBuyPrice: '30',
+      providerSellPrice: '32',
+    });
+  });
+
+  it('records the active rateMode in conversion history', async () => {
+    useConverterStore.setState({ rateMode: 'mid' });
+    const { result } = renderHook(() =>
+      useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),
+    );
+    act(() => result.current.handleFromAmountChange('320'));
+    await waitFor(() => expect(result.current.toAmount).toBe('10.32'));
+    act(() => result.current.addToHistory());
+    expect(useConverterStore.getState().history[0]).toMatchObject({
+      rateMode: 'mid',
+      result: '10.32',
+    });
+  });
+
   it('normalizes calculator results with excess decimals or a negative sign before estimating', async () => {
     const { result } = renderHook(() =>
       useCurrencyConverter({ fxQuotes: quotes, rateType: 'cash' }),
@@ -111,6 +147,47 @@ describe('v3 direction quotes', () => {
     act(() => result.current.handleFromAmountChange('-320'));
     await waitFor(() => expect(result.current.toAmount).toBe('-10'));
   });
+});
+
+it('ranks providers by executable price and only prices the winner by rateMode', async () => {
+  const board = (providerId: string, providerBuyPrice: string, providerSellPrice: string) =>
+    normalizeQuote({ ...quotes[0]!.sourceQuote, providerId, providerBuyPrice, providerSellPrice });
+  // 賣 USD 實拿：bank-b 31.5 優於 bank-a 31；但 sell 模式下 bank-a 的賣出價 32 較高。
+  const rows = [...board('bank-a', '31', '32'), ...board('bank-b', '31.5', '31.9')];
+  useConverterStore.setState({
+    fromCurrency: 'USD',
+    toCurrency: 'TWD',
+    rateMode: 'sell',
+    providerPreference: { mode: 'best' },
+  });
+  const { result } = renderHook(() => useCurrencyConverter({ fxQuotes: rows, rateType: 'cash' }));
+  act(() => result.current.handleFromAmountChange('100'));
+  await waitFor(() => expect(result.current.toAmount).toBe('3190'));
+  expect(result.current.selectedQuote?.providerId).toBe('bank-b');
+  expect(result.current.rankedProviderQuotes.map((quote) => quote.provider.providerId)).toEqual([
+    'bank-b',
+    'bank-a',
+  ]);
+  expect(result.current.rankedProviderQuotes[0]?.resultAmount).toBe(3190);
+});
+
+it.each([
+  ['auto', '13636'],
+  ['mid', '14762'],
+] as const)('prices both legs of a cross route by rateMode=%s', async (rateMode, jpy) => {
+  // USD 買 30／賣 32；JPY 買 0.2／賣 0.22（TWD）。中間價：100 × 31 ÷ 0.21 ≈ 14762。
+  const jpyBoard = normalizeQuote({
+    ...quotes[0]!.sourceQuote,
+    subjectCurrency: 'JPY',
+    providerBuyPrice: '0.2',
+    providerSellPrice: '0.22',
+  });
+  useConverterStore.setState({ fromCurrency: 'USD', toCurrency: 'JPY', rateMode });
+  const { result } = renderHook(() =>
+    useCurrencyConverter({ fxQuotes: [...quotes, ...jpyBoard], rateType: 'cash' }),
+  );
+  act(() => result.current.handleFromAmountChange('100'));
+  await waitFor(() => expect(result.current.toAmount).toBe(jpy));
 });
 
 it('names the non-TWD currency in reverse-pair delivery disclosures', async () => {
