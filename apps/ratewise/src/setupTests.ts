@@ -182,4 +182,7 @@ ensureStorage('sessionStorage');
 beforeEach(() => {
   ensureStorage('localStorage').clear();
   ensureStorage('sessionStorage').clear();
+  // 季節氛圍依真實日期（12 月）啟用；預設關閉，避免一般版面測試行為隨月份改變。
+  // 季節測試自行移除此 key。
+  ensureStorage('localStorage').setItem('ratewise-seasonal-ambience', 'off');
 });

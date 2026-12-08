@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
   CHRISTMAS_AMBIENCES,
@@ -32,6 +32,10 @@ it('isChristmasExpression 接受空白與斜線寫法', () => {
 });
 
 describe('useSeasonalAmbience', () => {
+  beforeEach(() => {
+    localStorage.removeItem(SEASONAL_STORAGE_KEY);
+  });
+
   afterEach(() => {
     vi.useRealTimers();
     localStorage.clear();
