@@ -632,9 +632,11 @@ describe('ratewise build scripts', () => {
     const latestWorkflow = await readLatestRatesWorkflow();
     const moneyBoxWorkflow = await readMoneyBoxWorkflow();
 
-    // 台銀 5 分鐘主觸發由 fx-scheduler Worker 的 workflow_dispatch 負責；GitHub cron 只做每小時備援。
+    // 台銀 5 分鐘節奏由 chain-next 自我 workflow_dispatch 接續；GitHub cron 只負責鏈中斷時重啟。
     expect(latestWorkflow).toContain("cron: '17 * * * *'");
     expect(latestWorkflow).toMatch(/^\s+workflow_dispatch:/m);
+    expect(latestWorkflow).toContain('gh workflow run update-latest-rates.yml --ref main');
+    expect(latestWorkflow).toContain('actions: write');
     // MoneyBox 依上游 max-age=14400 每 4 小時輪詢（049 §18.2）。
     expect(moneyBoxWorkflow).toContain("cron: '47 */4 * * *'");
     expect(latestWorkflow).toContain('Workflow event:');

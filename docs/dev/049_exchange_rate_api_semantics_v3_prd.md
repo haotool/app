@@ -902,7 +902,7 @@ cf-cache-status: HIT / age: 21
 
 **裁決：停用每 5 分鐘輪詢，改依 `max-age=14400` 排程，並帶 `If-Modified-Since` 條件式請求。**
 
-> 2026-12-08 實作：`update-moneybox-rates.yml` cron 改為每 4 小時（`47 */4 * * *`）；`If-Modified-Since` 尚未實作（4 小時輪詢下效益有限）。台銀依 §20.2 B1 判準實測：GitHub 5 分鐘 cron 每日僅觸發 3–6 次，且 2026-09-28～12-08 觀測到 227 個不同 `sourcePublishedAt`、週一至週六全天皆有發布，幾乎每次輪詢都取到新牌告，屬取樣不足；主觸發改由 `fx-scheduler` Cloudflare Worker 每 5 分鐘 `workflow_dispatch`，GitHub cron 留每小時備援。
+> 2026-12-08 實作：`update-moneybox-rates.yml` cron 改為每 4 小時（`47 */4 * * *`）；`If-Modified-Since` 尚未實作（4 小時輪詢下效益有限）。台銀依 §20.2 B1 判準實測：GitHub 5 分鐘 cron 每日僅觸發 3–6 次，且 2026-09-28～12-08 觀測到 227 個不同 `sourcePublishedAt`、週一至週六全天皆有發布，幾乎每次輪詢都取到新牌告，屬取樣不足；改由 workflow 末尾 `chain-next` job 以 `GITHUB_TOKEN` 自我 `workflow_dispatch` 接續約每 5 分鐘，cron 只負責鏈中斷時重啟。
 
 > **精準主張不受影響**——「精準」指的是**價格語意正確**（實際牌告買賣價而非中間價），不是輪詢頻率。
 

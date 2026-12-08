@@ -8,9 +8,10 @@ name: Update Latest Exchange Rates
 
 on:
   schedule:
-    # 主觸發：Cloudflare fx-scheduler Worker 每 5 分鐘 workflow_dispatch（GitHub schedule 高負載會丟單）。
-    # 此 cron 僅為 Worker 故障時的每小時備援；避開整點降低延遲。
+    # 主節奏：chain-next job 以 workflow_dispatch 自我接續（約每 5 分鐘）；GitHub schedule 高負載會丟單，
+    # cron 只負責接續鏈中斷時重啟（每小時一次 + 每日一次保底，避開整點）。
     - cron: '17 * * * *'
+    - cron: '41 3 * * *'
   workflow_dispatch:
   # 腳本變更時觸發測試
   # 資料更新 workflow 具有 data branch 寫入權限，push 事件只允許已審查的 main。
@@ -316,3 +317,38 @@ jobs:
     with:
       provider: bot
       fetch-failed: ${{ needs.update-latest.outputs.fetch_ok != 'true' }}
+
+  # GitHub schedule 高負載會丟單（5 分鐘 cron 實測每日僅 3–6 次），改以 workflow_dispatch 自我接續維持約 5 分鐘節奏；
+  # GITHUB_TOKEN 觸發 workflow_dispatch 屬 GitHub 官方允許的例外，不需額外 PAT。
+  # 去重：只有「最新且未完成」的 run 接續，cron／push 重啟造成的多條鏈會在下一輪收斂為一條。
+  chain-next:
+    needs: [update-latest, publish-v3]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait for next 5-minute slot
+        run: sleep $(( 300 - $(date +%s) % 300 ))
+
+      - name: Dispatch next Taiwan Bank run
+        run: |
+          NEWER=$(gh run list --workflow update-latest-rates.yml --limit 20 --json databaseId,status \
+            --jq "[.[] | select(.databaseId > ${GITHUB_RUN_ID} and .status != \"completed\")] | length")
+          if [ "$NEWER" -gt 0 ]; then
+            echo "ℹ️ 已有較新的 run 進行中，由其接續"
+            exit 0
+          fi
+          gh workflow run update-latest-rates.yml --ref main
+
+      # MoneyBox 依上游 max-age=14400 每 4 小時（049 §18.2）；其 cron 同樣可能被丟，由此補觸發。
+      - name: Catch up MoneyBox when last run is 4h+ old
+        run: |
+          LAST=$(gh run list --workflow update-moneybox-rates.yml --limit 1 --json createdAt --jq '.[0].createdAt // "1970-01-01T00:00:00Z"')
+          AGE=$(( $(date +%s) - $(date -d "$LAST" +%s) ))
+          echo "MoneyBox last run ${LAST} (${AGE}s ago)"
+          if [ "$AGE" -ge 14400 ]; then gh workflow run update-moneybox-rates.yml --ref main; fi

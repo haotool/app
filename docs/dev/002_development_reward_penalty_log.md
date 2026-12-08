@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+451
+> 本次分數變化：+0（reward 0、penalty 0、neutral 1）｜累計總分：+451
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：neutral-fx-schedule-self-chain
+- 原因：#1322 以 Cloudflare Worker 觸發 workflow_dispatch 需額外 PAT，使用者要求排程完全交給 GitHub Actions；部署後實測 GitHub 每小時 cron 也整段被丟（4/4）
+- 解法：移除 fx-scheduler Worker；update-latest-rates.yml 新增 chain-next job 以 GITHUB_TOKEN 自我 workflow_dispatch 接續約每 5 分鐘，最新未完成 run 才接續以收斂多鏈，cron 僅重啟並補觸發 MoneyBox 4 小時節奏
 
 - 日期：2026-12-08
 - ID：reward-fx-schedule-external-dispatch
