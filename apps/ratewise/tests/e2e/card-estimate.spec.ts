@@ -38,10 +38,10 @@ test('switches to a TWD card estimate and applies the selected fee', async ({ pa
   const card = page.getByRole('button', { name: '刷卡估算', exact: true });
   await card.click();
   await expect(card).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('依臺灣銀行即期中間價估算')).toBeVisible();
+  await expect(page.getByText(/臺銀即期中價/)).toBeVisible();
   await expect(page.getByTestId('amount-output')).toHaveText(expected(1.5));
 
-  const fee = page.getByRole('slider', { name: '海外交易手續費' });
+  const fee = page.getByRole('slider', { name: '手續費', exact: true });
   await fee.focus();
   await fee.press('End');
   await expect(fee).toHaveValue('3');

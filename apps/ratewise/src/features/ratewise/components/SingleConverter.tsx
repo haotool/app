@@ -15,6 +15,7 @@ import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 // RefreshCw 已替換為自定義雙箭頭 SVG
 import { useTranslation } from 'react-i18next';
+import { AlertCircle } from 'lucide-react';
 import {
   CURRENCY_DEFINITIONS,
   CURRENCY_QUICK_AMOUNTS,
@@ -683,11 +684,19 @@ export const SingleConverter = ({
         </div>
       </div>
 
+      {/* 只常駐需要使用者知道的異常；一般說明收在頁面下方「報價詳情」。 */}
       {fxNotices.length > 0 && (
-        <div role="status" aria-label="報價來源狀態" className="mb-2 text-xs text-warning-text">
-          {fxNotices.map((notice) => (
-            <p key={notice}>{notice}</p>
-          ))}
+        <div
+          role="status"
+          aria-label="報價來源狀態"
+          className="mb-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs leading-5 text-warning-text"
+        >
+          <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <div>
+            {fxNotices.map((notice) => (
+              <p key={notice}>{notice}</p>
+            ))}
+          </div>
         </div>
       )}
 

@@ -1,6 +1,5 @@
-import { getRateProvider } from '../../config/rateProviders';
-import { boardMidpoint } from '@app/shared/fx';
 import { FxContextControls } from './components/FxContextControls';
+import { FxQuoteDetails } from './components/FxQuoteDetails';
 /**
  * RateWise - 單幣別轉換器組件
  *
@@ -272,7 +271,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
             <div className={rateWiseLayoutTokens.card.className}>
               <SingleConverter
                 fxEstimate={cardSelected ? undefined : fxEstimate}
-                fxNotices={cardSelected ? [] : fxNotices}
+                fxNotices={cardSelected ? [] : fxNotices.alerts}
                 card={{
                   estimate: cardEstimate,
                   feePercent: cardFeePercent,
@@ -320,52 +319,11 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
           </section>
 
           {!cardSelected && fxEstimate && (
-            <details className="mt-2 text-xs text-text-muted" data-testid="fx-quote-details">
-              <summary className="cursor-pointer">{t('fxUi.quoteDetails')}</summary>
-              <p>依牌告試算，未含未知費用；不保證成交或可交付面額。</p>
-              {'legs' in fxEstimate &&
-                selectedQuoteEvidence.map((quote) => (
-                  <p className="px-3 text-sm" key={quote.quoteId}>
-                    {quote.fromCurrency} → {quote.toCurrency}：來源發布時間{' '}
-                    {formatIsoTimestamp(quote.sourceQuote.sourcePublishedAt, {
-                      includeYear: true,
-                    }) || '未知'}
-                    。
-                  </p>
-                ))}
-              {selectedQuote && (
-                <div className="px-3 text-sm">
-                  <p>
-                    {getRateProvider(selectedQuote.providerId)?.label ?? selectedQuote.providerId}
-                    ：業者
-                    {selectedQuote.fromCurrency === selectedQuote.sourceQuote.subjectCurrency
-                      ? '買入'
-                      : '賣出'}{' '}
-                    {selectedQuote.sourceQuote.subjectCurrency}。來源發布時間：
-                    {formatIsoTimestamp(selectedQuote.sourceQuote.sourcePublishedAt, {
-                      includeYear: true,
-                    }) || '未知'}
-                    。
-                  </p>
-                  <div>
-                    <p className="font-medium">原始牌告與牌告中點</p>
-                    <p>
-                      每 {selectedQuote.sourceQuote.unitAmount}{' '}
-                      {selectedQuote.sourceQuote.subjectCurrency}：業者買入{' '}
-                      {selectedQuote.sourceQuote.providerBuyPrice ?? '未提供'}、賣出{' '}
-                      {selectedQuote.sourceQuote.providerSellPrice ?? '未提供'}{' '}
-                      {selectedQuote.sourceQuote.priceCurrency}。
-                    </p>
-                    <p>
-                      每 1 {selectedQuote.sourceQuote.subjectCurrency} 的牌告中點：
-                      {boardMidpoint(selectedQuote.sourceQuote) ?? '無法計算'}{' '}
-                      {selectedQuote.sourceQuote.priceCurrency}
-                      。此為該業者買賣價平均，非市場中價或交易報價。
-                    </p>
-                  </div>
-                </div>
-              )}
-            </details>
+            <FxQuoteDetails
+              selectedQuote={selectedQuote}
+              legs={'legs' in fxEstimate ? selectedQuoteEvidence : []}
+              notes={fxNotices.details}
+            />
           )}
           {!cardSelected && <FxContextControls quotes={fxQuotes} />}
 

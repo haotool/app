@@ -41,6 +41,11 @@ export function isExchangeShopRateStale(
   return ageHours !== null && ageHours >= EXCHANGE_SHOP_STALE_THRESHOLD_HOURS;
 }
 
+const checkedLabel = (checkedAt: string | null | undefined) => {
+  const formatted = checkedAt ? formatIsoTimestamp(checkedAt) : '';
+  return formatted ? `${formatted} 檢查` : '未知';
+};
+
 /**
  * v3 公開後，頁尾來源徽章由實際採用的已驗證 quote 建立，
  * 不再讀取 legacy MoneyBox 端點，避免換算與揭露的來源／新鮮度不一致。
@@ -57,9 +62,10 @@ export function buildExchangeShopBadgeFromQuote(
   const publishedAt = quote.sourceQuote.sourcePublishedAt;
   return {
     currency,
+    // 上游未提供發布時間時顯示最後成功檢查時間（明確標示「檢查」），不顯示令人困惑的「未知」。
     updateTime: publishedAt
       ? formatIsoTimestamp(publishedAt, { includeYear: true }) || '未知'
-      : '未知',
+      : checkedLabel(quote.sourceQuote.lastSuccessfulCheckAt),
     timestamp: publishedAt,
     source: provider.source,
     sourceUrl: provider.sourceUrl,
