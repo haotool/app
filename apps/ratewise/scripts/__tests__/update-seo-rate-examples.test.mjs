@@ -1,15 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { getBoardDate, getMoneyBoxExample, getValidCashBuy } from '../update-seo-rate-examples.mjs';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  formatTaipeiDateTime,
+  getBoardDate,
+  getMoneyBoxExample,
+  getValidCashBuy,
+  readBuildSnapshotRates,
+} from '../update-seo-rate-examples.mjs';
 
 describe('getMoneyBoxExample', () => {
-  const snapshot = {
-    timestamp: '2026-12-01T07:00:00Z',
+  // v3 MoneyBox TWD/KRW SourceQuote：業者買入 TWD 40.8、業者賣出 TWD 41.1。
+  const row = {
+    providerId: 'moneybox',
+    subjectCurrency: 'TWD',
+    priceCurrency: 'KRW',
+    unitAmount: '1',
+    providerBuyPrice: '40.8',
+    providerSellPrice: '41.1',
     sourcePublishedAt: '2026-11-26T05:12:03.708Z',
-    rates: { TWD: { sell: 40.8, buy: 41.1 } },
   };
 
   it('保留來源日期與原始雙向牌告', () => {
-    expect(getMoneyBoxExample(snapshot)).toMatchObject({
+    expect(getMoneyBoxExample(row)).toMatchObject({
       rateDate: '2026-11-26',
       rate: 40.8,
       rateBuy: 41.1,
@@ -18,14 +31,33 @@ describe('getMoneyBoxExample', () => {
   });
 
   it('缺少來源發布日期時省略範例', () => {
-    expect(getMoneyBoxExample({ ...snapshot, sourcePublishedAt: undefined })).toBeNull();
+    expect(getMoneyBoxExample({ ...row, sourcePublishedAt: null })).toBeNull();
   });
 
   it('拒絕缺漏或反向的買賣價', () => {
-    expect(getMoneyBoxExample({ ...snapshot, rates: { TWD: { sell: 40.8 } } })).toBeNull();
+    expect(getMoneyBoxExample({ ...row, providerSellPrice: null })).toBeNull();
     expect(
-      getMoneyBoxExample({ ...snapshot, rates: { TWD: { sell: 41.1, buy: 40.8 } } }),
+      getMoneyBoxExample({ ...row, providerBuyPrice: '41.1', providerSellPrice: '40.8' }),
     ).toBeNull();
+    expect(getMoneyBoxExample(undefined)).toBeNull();
+  });
+});
+
+describe('readBuildSnapshotRates', () => {
+  it('由 v3 建置快照取臺銀牌告與臺北時間', () => {
+    const snapshot = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../src/config/generated/fx-build-snapshot.json'),
+        'utf-8',
+      ),
+    );
+    const { details, updateTime } = readBuildSnapshotRates(snapshot);
+    expect(details.USD.cash.sell).toBeGreaterThan(details.USD.cash.buy);
+    expect(updateTime).toMatch(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/);
+  });
+
+  it('臺北時間跨日', () => {
+    expect(formatTaipeiDateTime('2026-12-07T16:30:00.000Z')).toBe('2026/12/08 00:30:00');
   });
 });
 

@@ -14,22 +14,21 @@ vi.mock('../../config/api-endpoints', async (importOriginal) => ({
   isFxV3Public: () => true,
 }));
 vi.mock('../../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+// v3 公開時頁面不得讀取 v2 牌告或 MoneyBox legacy 端點。
 vi.mock('../../features/ratewise/hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
-    rates: {},
-    details: {},
-    isLoading: false,
-    error: null,
-    warning: null,
-    lastUpdate: null,
-    lastFetchedAt: null,
-  }),
+  useExchangeRates: () => {
+    throw new Error('v3 頁面不得讀取 v2 牌告');
+  },
 }));
 vi.mock('../../features/ratewise/hooks/useMoneyBoxRates', () => ({
-  useMoneyBoxRates: () => ({ rate: null }),
+  useMoneyBoxRates: () => {
+    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
+  },
 }));
 vi.mock('../../features/ratewise/hooks/useMoneyBoxRatesMap', () => ({
-  useMoneyBoxRatesMap: () => ({ rates: {} }),
+  useMoneyBoxRatesMap: () => {
+    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
+  },
 }));
 const fxState = vi.hoisted(() => ({
   error: null as string | null,

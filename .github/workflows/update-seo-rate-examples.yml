@@ -56,7 +56,7 @@ jobs:
       - name: 安裝依賴
         run: pnpm install --frozen-lockfile
 
-      - name: 更新 build-time fallback 匯率 snapshot
+      - name: 更新 v3 建置快照（已驗證 release）
         run: pnpm --filter @app/ratewise refresh:fallback-rates
 
       - name: 執行匯差範例更新腳本（雙重驗證模式）
@@ -72,7 +72,7 @@ jobs:
           commit-message: |
             chore(seo): 每日更新匯差範例數據
 
-            - 自動更新 build-time fallback 匯率 snapshot
+            - 自動更新 v3 建置快照（fx-build-snapshot.json）
             - 自動更新各幣別現金賣出 vs 市場中間價差距（換 3 萬台幣情境）
             - 雙重驗證：open.er-api.com 中間價 vs 台銀自身 (買入+賣出)/2 中間價
             - 差距超過 2% 幣別已警告（東南亞幣別預期偏高）
@@ -82,7 +82,7 @@ jobs:
           delete-branch: true
           title: 'chore(seo): 每日更新匯差範例數據'
           body: |
-            ## 自動更新：RateWise 匯率 fallback 與 SEO 匯差範例數據
+            ## 自動更新：RateWise v3 建置快照與 SEO 匯差範例數據
 
             由 GitHub Actions 排程每日自動執行。腳本：[`update-seo-rate-examples.mjs`](apps/ratewise/scripts/update-seo-rate-examples.mjs)
 
@@ -90,7 +90,7 @@ jobs:
 
             | 來源 | 說明 |
             |------|------|
-            | `cdn.jsdelivr.net` 台銀牌告 | 現金賣出價（臨櫃實際到手） |
+            | v3 release（`app.haotool.org/ratewise/api/v3/`，SHA-256 驗證） | 台銀現金買入／賣出價 |
             | `open.er-api.com` | 市場中間價（Google / XE / Wise / Apple 基準） |
             | 台銀 `(買入+賣出)/2` | 雙重驗證，差距 ≤ 2% 才通過 |
 
@@ -108,7 +108,7 @@ jobs:
             automated
             seo
           add-paths: |
-            apps/ratewise/src/config/generated/build-time-rates.json
+            apps/ratewise/src/config/generated/fx-build-snapshot.json
             apps/ratewise/src/config/generated/seo-rate-examples.ts
 
       # GITHUB_TOKEN 建立的 PR 其 pull_request workflow 常停在 action_required；

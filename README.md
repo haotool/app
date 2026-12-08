@@ -345,8 +345,8 @@ finished so an older SHA cannot become active after the release SHA.
 RateWise generated files are bucketed by package scripts:
 `prebuild` runs deterministic generation and verification only,
 `refresh:data` explicitly updates live snapshots, and
-`refresh:fallback-rates` is the only script that writes the committed fallback
-rate snapshot. Local tool output such as `lighthouse-report.json` and
+`refresh:fallback-rates` is the only script that writes the committed v3 build
+snapshot (`fx-build-snapshot.json`, verified via the v3 release client). Local tool output such as `lighthouse-report.json` and
 `*.tsbuildinfo` must remain untracked.
 
 ### License

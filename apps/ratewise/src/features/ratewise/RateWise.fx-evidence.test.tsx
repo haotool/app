@@ -14,23 +14,22 @@ vi.mock('../../config/api-endpoints', async (importOriginal) => ({
   isFxV3Public: () => true,
 }));
 vi.mock('../../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+// v3 公開時頁面不得讀取 v2 牌告或 MoneyBox legacy 端點。
 vi.mock('./hooks/useExchangeRates', () => ({
-  useExchangeRates: () => ({
-    rates: {},
-    details: fxState.fallback
-      ? { USD: { name: '美元', spot: { buy: 30, sell: 32 }, cash: { buy: 29, sell: 33 } } }
-      : {},
-    isLoading: false,
-    error: null,
-    warning: null,
-    lastUpdate: fxState.lastUpdate,
-    lastFetchedAt: null,
-  }),
+  useExchangeRates: () => {
+    throw new Error('v3 頁面不得讀取 v2 牌告');
+  },
 }));
 vi.mock('./hooks/useMoneyBoxRates', () => ({
-  useMoneyBoxRates: () => ({ rate: fxState.legacyMoneyBoxRate }),
+  useMoneyBoxRates: () => {
+    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
+  },
 }));
-vi.mock('./hooks/useMoneyBoxRatesMap', () => ({ useMoneyBoxRatesMap: () => ({ rates: {} }) }));
+vi.mock('./hooks/useMoneyBoxRatesMap', () => ({
+  useMoneyBoxRatesMap: () => {
+    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
+  },
+}));
 const fxState = vi.hoisted(() => ({
   error: null as string | null,
   fallback: false,

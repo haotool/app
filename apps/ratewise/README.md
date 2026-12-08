@@ -85,9 +85,9 @@ RateWise 將 build 產物分成三類，避免 live data、deterministic artifac
 報告混在同一個 commit：
 
 - `pnpm --filter @app/ratewise refresh:data`：更新 live data snapshot
-  （`build-time-rates.json`、`seo-rate-examples.ts`、`rating-snapshot.ts`）。
-- `pnpm --filter @app/ratewise refresh:fallback-rates`：只更新已提交的 runtime
-  fallback 匯率 snapshot，供首次離線或 LHCI fallback 使用。
+  （`fx-build-snapshot.json`、`seo-rate-examples.ts`、`rating-snapshot.ts`）。
+- `pnpm --filter @app/ratewise refresh:fallback-rates`：驗證 v3 release 後只更新已提交的
+  `fx-build-snapshot.json`，供 SSG 金額頁、SEO 範例、首屏與離線冷啟動使用。
 - `pnpm --filter @app/ratewise generate:deterministic`：由 repo SSOT 重建 sitemap、
   manifest、offline shell、LLMs text、Markdown mirrors、API JSON 與 OpenAPI。
 - `pnpm --filter @app/ratewise verify:artifacts`：驗證 SSOT sync 與圖片資源。

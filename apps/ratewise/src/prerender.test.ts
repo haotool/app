@@ -7,6 +7,8 @@ import { APP_ONLY_NOINDEX_PATHS } from './config/seo-paths';
 import { APP_INFO } from './config/app-info';
 import { FX_V3_PUBLIC } from './config/api-endpoints';
 import { ensurePrerenderDist } from './__tests__/helpers/ensurePrerenderDist';
+import { botBoardFromQuotes, quotesFromBuildSnapshot } from './config/fxBuildSnapshot';
+import fxBuildSnapshot from './config/generated/fx-build-snapshot.json';
 
 const distPath = resolve(__dirname, '../dist');
 const projectRoot = resolve(__dirname, '..');
@@ -368,9 +370,29 @@ describe('Prerendering Static HTML Generation (SEOHelmet Architecture)', () => {
 
       const content = readFileSync(usdAmountHtml, 'utf-8');
       expect(content).toContain('id="ssg-amount-result"');
-      expect(content).toContain('換算結果（台銀現金賣出參考）');
+      // 外幣→台幣金額卡以台銀現金買入價換算。
+      expect(content).toContain('換算結果（台銀現金買入參考）');
+      expect(content).not.toContain('換算結果（台銀現金賣出參考）');
       expect(content).toContain('500 USD');
       expect(content).toContain('在換算器查看最新匯率');
+    });
+
+    it('金額頁預渲染換算依方向取臺銀現金買入／賣出價', () => {
+      const twdUsdHtml = resolve(distPath, 'twd-usd/10000/index.html');
+      if (!existsSync(usdAmountHtml) || !existsSync(twdUsdHtml)) return;
+      const injected = (file: string) =>
+        JSON.parse(
+          /id="ssg-amount-result">([^<]+)<\/script>/.exec(readFileSync(file, 'utf-8'))?.[1] ??
+            'null',
+        ) as { result: number; boardPrice: string } | null;
+      const usd = botBoardFromQuotes(quotesFromBuildSnapshot(fxBuildSnapshot))['USD']!;
+
+      const toTwd = injected(usdAmountHtml);
+      expect(Number(toTwd?.boardPrice)).toBe(usd.cash.buy);
+      expect(toTwd?.result).toBeCloseTo(500 * usd.cash.buy!, 2);
+      const toUsd = injected(twdUsdHtml);
+      expect(Number(toUsd?.boardPrice)).toBe(usd.cash.sell);
+      expect(toUsd?.result).toBeCloseTo(10000 / usd.cash.sell!, 1);
     });
 
     it('USD/TWD amount page should expose self-canonical ExchangeRateSpecification', () => {

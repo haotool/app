@@ -41,6 +41,8 @@ const SSG_SOURCE_PATHS = [
   'src/components/CurrencyLandingPage.tsx',
   'src/components/HomepageSEOSection.tsx',
   'src/components/ExchangeRateApiAttribution.tsx',
+  'src/config/fxBuildSnapshot.ts',
+  'src/config/generated/fx-build-snapshot.json',
 ];
 const isMissingFile = (error: unknown): boolean =>
   (error as NodeJS.ErrnoException).code === 'ENOENT';

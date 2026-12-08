@@ -11,28 +11,26 @@
  *
  * 執行時機：
  *   - GitHub Actions 每日自動執行（.github/workflows/update-seo-rate-examples.yml）
- *   - 手動：node apps/ratewise/scripts/update-seo-rate-examples.mjs
+ *   - 手動：先執行 pnpm refresh:fallback-rates，再執行本腳本
  *
  * SSOT：
- *   - 台灣銀行匯率：RATES_API.latestCdn
+ *   - 台灣銀行與明洞換匯所匯率：v3 建置快照 src/config/generated/fx-build-snapshot.json
+ *     （由 prebuild-fetch-rates.mjs 從已驗證的 v3 release 產生）
  *   - 市場中間價：https://open.er-api.com/v6/latest/TWD
- *   - 明洞換匯所匯率：RATES_API.moneyboxCdn
  *   - 輸出：apps/ratewise/src/config/generated/seo-rate-examples.ts
  */
 
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RATES_API } from '../src/config/api-endpoints.ts';
+import { botBoardFromQuotes, quotesFromBuildSnapshot } from '../src/config/fxBuildSnapshot.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 const OUTPUT = resolve(ROOT, 'src/config/generated/seo-rate-examples.ts');
 const OPTIONAL_MODE = process.env.SEO_RATE_EXAMPLES_OPTIONAL === '1';
 
-const CDN_URL = RATES_API.latestCdn;
-/** MoneyBox CDN URL（每5分鐘由 GitHub Actions 更新，見 update-moneybox-rates.yml） */
-const MONEYBOX_CDN_URL = RATES_API.moneyboxCdn;
+const FX_BUILD_SNAPSHOT_PATH = resolve(ROOT, 'src/config/generated/fx-build-snapshot.json');
 /**
  * 免費市場中間匯率 API（以 TWD 為基準，rates[code] = 1 TWD 可換多少 code）。
  * 與 Google（Morningstar）、XE、Wise、Apple Calculator（Yahoo Finance）使用相同的
@@ -135,14 +133,22 @@ export function getBoardDate(sourcePublishedAt) {
   return null;
 }
 
-/** 雙向比較使用同一筆來源牌告的買賣價與發布日期。 */
-export function getMoneyBoxExample(data) {
-  const { sell, buy } = data?.rates?.TWD ?? {};
-  const rateDate = getBoardDate(data?.sourcePublishedAt);
+/**
+ * 雙向比較使用同一筆來源牌告的買賣價與發布日期。
+ * 輸入為 v3 MoneyBox 的 TWD/KRW SourceQuote：業者買入 TWD＝1 TWD 可換 KRW（rate），
+ * 業者賣出 TWD＝換回 1 TWD 需付 KRW（rateBuy）。
+ */
+export function getMoneyBoxExample(row) {
+  const unit = Number(row?.unitAmount);
+  const sell = Number(row?.providerBuyPrice) / unit;
+  const buy = Number(row?.providerSellPrice) / unit;
+  const rateDate = getBoardDate(row?.sourcePublishedAt);
   if (
     !rateDate ||
-    typeof sell !== 'number' ||
-    typeof buy !== 'number' ||
+    row?.subjectCurrency !== 'TWD' ||
+    row?.priceCurrency !== 'KRW' ||
+    row?.providerBuyPrice == null ||
+    row?.providerSellPrice == null ||
     !(sell > 30 && buy < 100 && sell <= buy)
   ) {
     return null;
@@ -161,35 +167,61 @@ export function getMoneyBoxExample(data) {
   };
 }
 
-async function fetchMoneyBoxExample() {
-  try {
-    const res = await fetch(MONEYBOX_CDN_URL, {
-      headers: { 'cache-control': 'no-cache' },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const example = getMoneyBoxExample(await res.json());
-    if (!example) {
-      console.warn('[MoneyBox CDN] 缺少有效的雙向報價或來源發布日期，省略比較範例。');
-    }
-    return example;
-  } catch (e) {
-    console.warn(`[MoneyBox CDN] 無法取得匯率（${e.message}），省略比較範例。`);
-    return null;
-  }
+/** 以臺北時間輸出 YYYY/MM/DD HH:mm:ss，與舊版牌告時間格式一致。 */
+export function formatTaipeiDateTime(iso) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date(iso))
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
+/** 由 v3 建置快照取臺銀牌告與 MoneyBox 範例。 */
+export function readBuildSnapshotRates(snapshot) {
+  const quotes = quotesFromBuildSnapshot(snapshot);
+  const botRows = quotes
+    .map((quote) => quote.sourceQuote)
+    .filter((row) => row.providerId === 'bot');
+  if (botRows.length === 0) throw new Error('v3 建置快照缺少臺銀報價');
+  const latest = (key) =>
+    botRows
+      .map((row) => row[key])
+      .filter(Boolean)
+      .sort()
+      .at(-1) ?? null;
+  const moneyBoxRow = quotes.find(
+    (quote) =>
+      quote.providerId === 'moneybox' &&
+      quote.sourceQuote.subjectCurrency === 'TWD' &&
+      quote.sourceQuote.priceCurrency === 'KRW',
+  )?.sourceQuote;
+  return {
+    details: botBoardFromQuotes(quotes),
+    updateTime: formatTaipeiDateTime(latest('lastSuccessfulCheckAt')),
+    sourcePublishedAt: latest('sourcePublishedAt'),
+    moneyBoxRow,
+  };
 }
 
 async function main() {
   console.log('=== 更新 SEO 匯差範例數據（雙重驗證模式）===\n');
 
-  // 取得台灣銀行匯率。
+  // 讀取 v3 建置快照（臺銀與 MoneyBox）。
   let twData;
   try {
-    const res = await fetch(CDN_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    twData = await res.json();
+    twData = readBuildSnapshotRates(JSON.parse(readFileSync(FX_BUILD_SNAPSHOT_PATH, 'utf-8')));
   } catch (e) {
-    exitWithOptionalFallback('[錯誤] 無法取得台灣銀行匯率', e);
+    exitWithOptionalFallback('[錯誤] 無法讀取 v3 建置快照', e);
   }
 
   // 取得市場中間匯率（open.er-api.com，以 TWD 為基準）。
@@ -202,14 +234,15 @@ async function main() {
     exitWithOptionalFallback('[錯誤] 無法取得市場中間匯率', e);
   }
 
-  const details = twData.details ?? {};
-  // 移除不規則空白字元（台灣銀行 API 回傳的時間戳可能含 U+202F 窄不換行空格）。
-  const updateTime = (twData.updateTime ?? new Date().toISOString()).replace(/\s/g, ' ').trim();
+  const { details, updateTime } = twData;
 
   console.log(`台灣銀行牌告時間：${updateTime}`);
   console.log(`open.er-api.com 更新時間：${erData.time_last_update_utc ?? 'unknown'}\n`);
 
-  const moneyBoxProvider = await fetchMoneyBoxExample();
+  const moneyBoxProvider = getMoneyBoxExample(twData.moneyBoxRow);
+  if (!moneyBoxProvider) {
+    console.warn('[MoneyBox] 缺少有效的雙向報價或來源發布日期，省略比較範例。');
+  }
 
   const results = {};
   const errors = [];

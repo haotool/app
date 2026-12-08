@@ -557,35 +557,32 @@ export default defineConfig(({ mode }) => {
         const [, fromCode, toCode, amountStr] = amountRouteMatch;
         const amount = parseFloat(amountStr);
 
-        // 讀取每日流程更新的 build-time fallback snapshot，避免 clean checkout 依賴 ignored cache。
-        let rates: Record<string, any> = {};
+        // 讀取 v3 建置快照（已提交、可重建），依報價方向取臺銀現金買入／賣出。
+        const { quotesFromBuildSnapshot, ssgAmountResult } =
+          await import('./src/config/fxBuildSnapshot');
+        let snapshot: unknown;
         try {
-          const ratesPath = resolve(__dirname, 'src/config/generated/build-time-rates.json');
-          const ratesJson = readFileSync(ratesPath, 'utf-8');
-          rates = JSON.parse(ratesJson);
+          snapshot = JSON.parse(
+            readFileSync(
+              resolve(__dirname, 'src/config/generated/fx-build-snapshot.json'),
+              'utf-8',
+            ),
+          );
         } catch (error) {
-          console.warn(`⚠️ 無法讀取 build-time-rates.json：${error}`);
+          console.warn(`⚠️ 無法讀取 fx-build-snapshot.json：${error}`);
           return indexHTML;
         }
-
-        // 判断方向：twd-xxx 为反向（出国），xxx-twd 为正向（进口）
-        const isTwdToForeign = fromCode.toUpperCase() === 'TWD';
-        // 始终获取外币的 cashSell（rates 中存储的是外币对 TWD 的价格）
-        const targetCode = isTwdToForeign ? toCode.toUpperCase() : fromCode.toUpperCase();
-        const cashSell = rates.details?.[targetCode]?.cash?.sell;
-
-        if (!cashSell || cashSell <= 0) {
-          console.warn(`⚠️ 無效匯率：${targetCode} cashSell=${cashSell}`);
+        const from = fromCode.toUpperCase();
+        const to = toCode.toUpperCase();
+        const computed = ssgAmountResult(quotesFromBuildSnapshot(snapshot), from, to, amountStr);
+        if (!computed) {
+          console.warn(`⚠️ 無可用臺銀現金報價：${from}-${to}`);
           return indexHTML;
         }
-
-        // 計算換算結果
-        const result = isTwdToForeign
-          ? Math.round((amount / cashSell) * 100) / 100
-          : Math.round(amount * cashSell);
+        const { result, rate, boardPrice, quoteId } = computed;
 
         // 在 </head> 前注入轉換結果為 window 變數（供 JS 讀取）
-        const injectionScript = `<script type="application/json" id="ssg-amount-result">{"amount":${amount},"result":${result},"fromCode":"${fromCode.toUpperCase()}","toCode":"${toCode.toUpperCase()}","cashSell":${cashSell}}</script>`;
+        const injectionScript = `<script type="application/json" id="ssg-amount-result">${JSON.stringify({ amount, result, fromCode: from, toCode: to, rate, boardPrice, quoteId })}</script>`;
         const modifiedHtml = indexHTML.replace('</head>', `${injectionScript}</head>`);
         console.log(`✅ Injected amount data: ${fromCode}-${toCode} ${amount} → ${result}`);
 

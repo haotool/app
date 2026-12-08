@@ -172,13 +172,14 @@ describe('SEO SSOT', () => {
   });
 
   describe('正向幣別頁（外幣→TWD URL）台銀賣出價語意', () => {
-    it('金額頁 SEO 文案應描述買外幣所需台幣，避免誤導為持外幣換回台幣', () => {
+    it('金額頁 SEO 文案應描述外幣換回台幣並標示現金買入價，與換算結果一致', () => {
       const copy = buildPairAmountSeo(100, 'USD', '美金', 'to-twd');
 
-      expect(copy.title).toContain('買 100 美金要多少新台幣');
-      expect(copy.title).not.toContain('100 美金換新台幣');
-      expect(copy.description).toContain('買 100 美金');
-      expect(copy.description).toContain('所需台幣金額');
+      expect(copy.title).toContain('100 美金換多少新台幣');
+      expect(copy.title).toContain('台銀現金買入價');
+      expect(copy.title).not.toContain('賣出價');
+      expect(copy.description).toContain('現金買入價');
+      expect(copy.description).not.toContain('賣出價');
     });
 
     it('幣別頁 FAQ 與 schema 名稱應使用買外幣語意對齊 cashSell', () => {
