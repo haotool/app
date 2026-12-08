@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+0（reward 0、penalty 0、neutral 2）｜累計總分：+447
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+448
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-v3-native-history
+- 原因：v3 歷史每次發布都由 v2 歷史檔重算遷移，發布仍受 RATEWISE_FX_V3_ENABLED 變數控制，v3 無法獨立於 v2 運作。
+- 解法：publisher 原生 upsert history-index（僅最新日可取代、過去日不可變）並以 30 日窗口產生 manifest.history；刪除遷移腳本與變數 gate，v2 連結欄位依 050 L2 延到停更時一次寫入。
 
 - 日期：2026-12-08
 - ID：neutral-rate-mode-plain-labels

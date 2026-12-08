@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   legacyPayload,
+  publishProviderRelease,
   publishRelease,
   retainedHistory,
   sunsetAt,
@@ -530,193 +531,6 @@ it('preserves bank detail and side metadata for spot-only and missing-side legac
   }
 });
 
-const historicalFiles = vi.hoisted(() => new Map<string, string>());
-const removeScratchIfEmpty = (path: string) => {
-  try {
-    rmdirSync(path);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== 'ENOENT' && code !== 'ENOTEMPTY') throw error;
-  }
-};
-vi.mock('node:child_process', () => ({
-  execFileSync: (_command: string, args: string[]) => {
-    if (args[0] === 'ls-tree') return [...historicalFiles.keys()].join('\n');
-    const path = args[1]?.split(':').slice(1).join(':') ?? '';
-    const source = historicalFiles.get(path);
-    if (args[0] === 'show' && source !== undefined) return Buffer.from(source);
-    throw new Error('Unexpected git fixture read');
-  },
-}));
-import { migrateHistory } from '../migrate-fx-history.mjs';
-
-it('requires a full 40-hex commit SHA only in Git revision mode', () => {
-  expect(() => migrateHistory('revision', '/tmp/fx-migration-output')).toThrow(
-    /full 40-character commit SHA/,
-  );
-});
-
-it('quarantines conflicting historical identities and preserves known legacy without a schema version', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'fx-migration-identities-'));
-  const bank = {
-    timestamp: '2026-09-01T00:00:00Z',
-    base: 'TWD',
-    source: 'Taiwan Bank',
-    details: { USD: { cash: { buy: 31, sell: 32 } } },
-    rates: { USD: 32 },
-  };
-  const variants = [
-    bank,
-    { ...bank, base: 'USD' },
-    { ...bank, source: 'Another Bank' },
-    { ...bank, schemaVersion: '99.0' },
-    { ...bank, providerId: 'moneybox' },
-  ];
-  historicalFiles.clear();
-  variants.forEach((payload, index) =>
-    historicalFiles.set(`public/rates/history/2026-09-0${index + 1}.json`, JSON.stringify(payload)),
-  );
-  historicalFiles.set(
-    'public/rates/providers/moneybox/history/2026-09-01.json',
-    JSON.stringify({
-      timestamp: bank.timestamp,
-      base: 'KRW',
-      source: 'MoneyBox',
-      rates: { TWD: { buy: 43, sell: 42, spbuy: null, spsell: null } },
-    }),
-  );
-  try {
-    const result = migrateHistory('a'.repeat(40), dir);
-    expect(result).toMatchObject({ total: 6, converted: 2, quarantined: 4 });
-    expect(
-      result.entries
-        .filter((entry) => entry.status === 'quarantined')
-        .every((entry) => entry.reason),
-    ).toBe(true);
-  } finally {
-    historicalFiles.clear();
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-it('converts a legacy MoneyBox snapshot when only one side is declared', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'fx-migration-missing-side-'));
-  historicalFiles.clear();
-  historicalFiles.set(
-    'public/rates/providers/moneybox/history/2026-09-01.json',
-    JSON.stringify({
-      timestamp: '2026-09-01T00:00:00Z',
-      base: 'KRW',
-      source: 'MoneyBox',
-      rates: { TWD: { sell: 45 } },
-    }),
-  );
-  try {
-    expect(migrateHistory('b'.repeat(40), dir)).toMatchObject({
-      total: 1,
-      converted: 1,
-      quarantined: 0,
-    });
-  } finally {
-    historicalFiles.clear();
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-it('migrates real-shaped 30-day bank histories with gaps and the MoneyBox Seoul filename day', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'fx-migration-window-'));
-  historicalFiles.clear();
-  for (let day = 1; day <= 30; day++) {
-    if (day === 7) continue;
-    const date = `2026-05-${String(day).padStart(2, '0')}`;
-    historicalFiles.set(
-      `public/rates/history/${date}.json`,
-      JSON.stringify({
-        timestamp: `${date}T00:05:00.000Z`,
-        updateTime: `${date.replaceAll('-', '/')} 08:05:00`,
-        base: 'TWD',
-        source: 'Taiwan Bank',
-        details: { USD: { cash: { buy: 31, sell: 32 } } },
-        rates: { USD: 32 },
-      }),
-    );
-  }
-  historicalFiles.set(
-    'public/rates/providers/moneybox/history/2026-05-12.json',
-    JSON.stringify({
-      timestamp: '2026-05-12T15:01:00.000Z', // 2026-05-13 00:01 KST
-      updateTime: '2026/05/12 23:59:58',
-      base: 'KRW',
-      source: 'MoneyBox',
-      rates: { TWD: { buy: 43, sell: 42, spbuy: null, spsell: null } },
-    }),
-  );
-  try {
-    const result = migrateHistory('c'.repeat(40), dir);
-    expect(result).toMatchObject({ total: 30, converted: 30, quarantined: 0 });
-    const history = JSON.parse(readFileSync(join(dir, 'history-index.json'), 'utf8'));
-    expect(history).toContainEqual(
-      expect.objectContaining({ providerId: 'moneybox', date: '2026-05-12' }),
-    );
-    expect(history).not.toContainEqual(
-      expect.objectContaining({ providerId: 'moneybox', date: '2026-05-13' }),
-    );
-  } finally {
-    historicalFiles.clear();
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-it('quarantines an old MoneyBox file whose Seoul snapshot day differs from its filename and continues migration', () => {
-  const scratch = join(process.cwd(), '.tmp');
-  mkdirSync(scratch, { recursive: true });
-  const dir = mkdtempSync(join(scratch, 'fx-migration-quarantine-old-moneybox-'));
-  historicalFiles.clear();
-  historicalFiles.set(
-    'public/rates/history/2026-05-12.json',
-    JSON.stringify({
-      timestamp: '2026-05-12T10:00:00.000Z',
-      base: 'TWD',
-      source: 'Taiwan Bank',
-      details: { USD: { cash: { buy: 31, sell: 32 } } },
-      rates: { USD: 32 },
-    }),
-  );
-  historicalFiles.set(
-    'public/rates/providers/moneybox/history/2026-05-12.json',
-    JSON.stringify({
-      timestamp: '2026-05-12T15:15:00.000Z',
-      updateTime: '2026/05/13 00:15:00',
-      base: 'KRW',
-      source: 'MoneyBox',
-      rates: { TWD: { buy: 43, sell: 42, spbuy: null, spsell: null } },
-    }),
-  );
-  try {
-    const result = migrateHistory('d'.repeat(40), dir);
-    expect(result).toMatchObject({ total: 2, converted: 1, quarantined: 1 });
-    expect(result.entries).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          path: 'public/rates/providers/moneybox/history/2026-05-12.json',
-          status: 'quarantined',
-          reason: 'MoneyBox history date differs from legacy Seoul snapshot date',
-          evidence: expect.objectContaining({ path: expect.stringContaining('evidence/') }),
-        }),
-      ]),
-    );
-    const entry = result.entries.find((candidate) => candidate.status === 'quarantined');
-    expect(readFileSync(join(dir, entry!.evidence!.path), 'utf8')).toContain('2026/05/13 00:15:00');
-    expect(JSON.parse(readFileSync(join(dir, 'history-index.json'), 'utf8'))).toContainEqual(
-      expect.objectContaining({ providerId: 'bot', date: '2026-05-12' }),
-    );
-  } finally {
-    historicalFiles.clear();
-    rmSync(dir, { recursive: true, force: true });
-    removeScratchIfEmpty(scratch);
-  }
-});
-
 it('retains a 30-day bank calendar window and the latest 30 MoneyBox snapshots', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fx-retained-window-'));
   const v3 = join(dir, 'v3');
@@ -908,4 +722,108 @@ it('parses an optional comma-separated required-provider list while defaulting t
   expect(() => parseRequiredProviders(['--require-providers', 'unknown'])).toThrow(
     '--require-providers',
   );
+});
+
+describe('v3 原生歷史索引', () => {
+  interface IndexEntry {
+    providerId: string;
+    date: string;
+    snapshot: { sha256: string };
+  }
+  const bankInput = (time: string, sell: string) => ({
+    timestamp: time,
+    fetchedAt: time,
+    sourcePublishedAt: time,
+    base: 'TWD',
+    rates: { USD: Number(sell) },
+    details: { USD: { cash: { buy: '31', sell } } },
+  });
+  const setup = (prefix: string) => {
+    const dataRoot = mkdtempSync(join(tmpdir(), prefix));
+    mkdirSync(join(dataRoot, 'providers/moneybox'), { recursive: true });
+    return dataRoot;
+  };
+  const writeLatest = (dataRoot: string, path: string, data: unknown) =>
+    writeFileSync(join(dataRoot, path), JSON.stringify(data, null, 2));
+  const readIndex = (dataRoot: string): IndexEntry[] =>
+    JSON.parse(readFileSync(join(dataRoot, 'v3/history-index.json'), 'utf8'));
+  const publishBot = (dataRoot: string, time: string, sell: string) => {
+    writeLatest(dataRoot, 'latest.json', bankInput(time, sell));
+    return publishProviderRelease(dataRoot, 'bot', { now: new Date(time) });
+  };
+
+  it('新日期附加、同日以最後快照取代、過去日期不可變', async () => {
+    const dataRoot = setup('fx-native-upsert-');
+    try {
+      await publishBot(dataRoot, '2026-09-21T01:00:00Z', '32');
+      const morning = readIndex(dataRoot);
+      expect(morning.map(({ providerId, date }) => `${providerId}:${date}`)).toEqual([
+        'bot:2026-09-21',
+      ]);
+      await publishBot(dataRoot, '2026-09-21T08:00:00Z', '33');
+      const close = readIndex(dataRoot);
+      expect(close).toHaveLength(1);
+      expect(close[0]!.snapshot.sha256).not.toBe(morning[0]!.snapshot.sha256);
+      const next = await publishBot(dataRoot, '2026-09-22T01:00:00Z', '34');
+      const index = readIndex(dataRoot);
+      expect(index.map(({ date }) => date)).toEqual(['2026-09-21', '2026-09-22']);
+      expect(index[0]).toEqual(close[0]);
+      // 台銀當日條目僅進索引；前一日收盤快照進入 manifest.history。
+      expect(next.manifest.history).toEqual([close[0]]);
+      // 晚於最新日期的既有索引存在時，不得回寫較早日期。
+      writeFileSync(
+        join(dataRoot, 'v3/history-index.json'),
+        JSON.stringify([...index, { ...index[1]!, date: '2026-09-23' }]) + '\n',
+      );
+      const before = readFileSync(join(dataRoot, 'v3/history-index.json'), 'utf8');
+      await publishBot(dataRoot, '2026-09-22T09:00:00Z', '35');
+      expect(readFileSync(join(dataRoot, 'v3/history-index.json'), 'utf8')).toBe(before);
+    } finally {
+      rmSync(dataRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('索引保留完整歷史，manifest.history 僅取 30 日窗口', async () => {
+    const dataRoot = setup('fx-native-window-');
+    try {
+      const first = await publishBot(dataRoot, '2026-09-21T01:00:00Z', '32');
+      const old = {
+        providerId: 'bot',
+        date: '2026-08-01',
+        snapshot: first.manifest.providers[0]!.snapshot,
+      };
+      writeFileSync(
+        join(dataRoot, 'v3/history-index.json'),
+        JSON.stringify([old, ...readIndex(dataRoot)]) + '\n',
+      );
+      const next = await publishBot(dataRoot, '2026-09-22T01:00:00Z', '32');
+      expect(readIndex(dataRoot)).toContainEqual(old);
+      expect(next.manifest.history.map(({ date }) => date)).toEqual(['2026-09-21']);
+    } finally {
+      rmSync(dataRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('MoneyBox 以首爾掛牌日（updateTime）作為歷史日期', async () => {
+    const dataRoot = setup('fx-native-moneybox-');
+    try {
+      const time = '2026-09-21T15:01:00.000Z'; // 2026-09-22 00:01 KST
+      writeLatest(dataRoot, 'providers/moneybox/latest.json', {
+        timestamp: time,
+        fetchedAt: time,
+        updateTime: '2026/09/21 23:59:58',
+        base: 'KRW',
+        rates: { TWD: { buy: 43, sell: 42 } },
+      });
+      const result = await publishProviderRelease(dataRoot, 'moneybox', {
+        now: new Date('2026-09-21T15:05:00Z'),
+      });
+      expect(readIndex(dataRoot).map(({ date }) => date)).toEqual(['2026-09-21']);
+      expect(
+        result.manifest.history.map(({ providerId, date }) => `${providerId}:${date}`),
+      ).toEqual(['moneybox:2026-09-21']);
+    } finally {
+      rmSync(dataRoot, { recursive: true, force: true });
+    }
+  });
 });

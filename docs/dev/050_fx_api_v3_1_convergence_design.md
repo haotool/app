@@ -153,7 +153,7 @@ fetch-moneybox-rates ────┘   (SourceQuote，非公開)│             
 
 - fetch 腳本只輸出 staging 檔，不再寫公開路徑；`api-semantics-v2` 依賴移除。
 - v2 檔案在 sunset 前由 `publish-fx-release` 從 v3 投影產生（單向），之後停寫並保留凍結檔。
-- 移除 `migrate-fx-history.mjs`（只保留一次性遷移的結果）、`RATEWISE_FX_V3_ENABLED` gate、`update-historical-rates.yml`。
+- 移除 `migrate-fx-history.mjs`（只保留一次性遷移的結果）、`RATEWISE_FX_V3_ENABLED` gate（✅ 已完成：publisher 原生寫入歷史、v3 常駐發布）、`update-historical-rates.yml`（待 v2 停更後）。
 - 新鮮度守門統一看 manifest 的 `lastSuccessfulCheckAt`（台銀 36h、MoneyBox 24h）。
 
 ## 5. App 只讀 v3（修 E5）

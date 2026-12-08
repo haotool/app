@@ -743,9 +743,8 @@ describe('ratewise build scripts', () => {
     );
 
     for (const workflow of [latestWorkflow, moneyBoxWorkflow]) {
-      expect(workflow).toContain(
-        "if: ${{ !cancelled() && vars.RATEWISE_FX_V3_ENABLED == 'true' }}",
-      );
+      expect(workflow).toContain('if: ${{ !cancelled() }}');
+      expect(workflow).not.toContain('RATEWISE_FX_V3_ENABLED');
       expect(workflow).toContain('fetch-failed:');
       expect(workflow).not.toContain('git add public/rates/v3/');
     }

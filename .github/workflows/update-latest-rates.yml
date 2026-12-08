@@ -308,7 +308,7 @@ jobs:
   # 失敗時該 job 標紅，不使用 continue-on-error；v2 資料已於前一個 job 完成 commit／purge。
   publish-v3:
     needs: update-latest
-    if: ${{ !cancelled() && vars.RATEWISE_FX_V3_ENABLED == 'true' }}
+    if: ${{ !cancelled() }}
     permissions:
       contents: write
     uses: ./.github/workflows/publish-fx-v3.yml

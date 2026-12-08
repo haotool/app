@@ -30,11 +30,22 @@ export function publishRelease(
   inputs: Record<string, unknown | null>,
   now?: string,
   history?: ReleaseManifest['history'],
+  options?: { nativeHistory?: boolean },
+): Promise<PublicationResult>;
+
+export function publishProviderRelease(
+  dataRoot: string,
+  provider: 'bot' | 'moneybox',
+  options?: { fetchFailed?: boolean; now?: Date },
 ): Promise<PublicationResult>;
 
 export function sunsetAt(activatedAt: string | null): string | null;
 export function bytesHash(bytes: string | Uint8Array): string;
-export function retainedHistory(dataRoot: string, now?: Date): ReleaseManifest['history'];
+export function retainedHistory(
+  dataRoot: string,
+  now?: Date,
+  entries?: ReleaseManifest['history'],
+): ReleaseManifest['history'];
 export function verifyRelease(root: string): ReleaseManifest;
 
 export function legacyPayload(

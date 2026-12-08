@@ -10,8 +10,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { migrateHistory } from '../migrate-fx-history.mjs';
-import { publishRelease, retainedHistory } from '../publish-fx-release.mjs';
+import { publishProviderRelease, publishRelease } from '../publish-fx-release.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const workflow = (name: string) => readFileSync(join(ROOT, '.github/workflows', name), 'utf8');
@@ -112,7 +111,7 @@ describe('data workflow contract', () => {
   ])('%s keeps v2 fetch/commit/purge independent of installs and v3 publish', (file, v2) => {
     const text = workflow(file);
     const v2Job = job(text, v2);
-    expect(v2Job).not.toMatch(/pnpm install|generate:fx|publish-fx-release|RATEWISE_FX_V3_ENABLED/);
+    expect(v2Job).not.toMatch(/pnpm install|generate:fx|publish-fx-release/);
     expect(v2Job).not.toContain('public/rates/v3');
     const commitStep = text.slice(
       text.indexOf('      - name: Commit and push changes'),
@@ -133,7 +132,9 @@ describe('data workflow contract', () => {
     expect(v2Job).toMatch(/concurrency:\n\s+group: data-branch-push/);
     const v3Job = job(text, 'publish-v3');
     expect(v3Job).toContain(`needs: ${v2}`);
-    expect(v3Job).toContain("vars.RATEWISE_FX_V3_ENABLED == 'true'");
+    // v3 發布常駐執行，不再受 repository variable gate 控制。
+    expect(v3Job).toContain('if: ${{ !cancelled() }}');
+    expect(text).not.toContain('RATEWISE_FX_V3_ENABLED');
     expect(v3Job).toContain('uses: ./.github/workflows/publish-fx-v3.yml');
     expect(v3Job).toContain('!cancelled()');
     expect(v3Job).not.toContain('always()');
@@ -263,49 +264,32 @@ describe('data workflow contract', () => {
     expect(readFileSync(join(update, 'public/rates/v3/current.json'), 'utf8')).toContain('v3');
   });
 
-  it('keeps two unchanged migration and publish runs clean in a git checkout', async () => {
+  it('同一日兩次未變動的原生發布在 git checkout 中保持乾淨', async () => {
     const root = tempDir();
     const dataRoot = join(root, 'public/rates');
-    const v3 = join(dataRoot, 'v3');
-    const historyDate = '2026-09-20';
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
+    mkdirSync(dataRoot, { recursive: true });
     writeFileSync(
-      join(dataRoot, `history/${historyDate}.json`),
+      join(dataRoot, 'latest.json'),
       JSON.stringify({
-        timestamp: `${historyDate}T10:00:00.000Z`,
-        base: 'TWD',
-        source: 'Taiwan Bank',
+        timestamp: '2026-09-21T01:00:00Z',
+        sourcePublishedAt: '2026-09-21T01:00:00Z',
         details: { USD: { cash: { buy: '31', sell: '32' } } },
-        rates: { USD: '32' },
       }),
     );
     git(root, 'init', '--initial-branch=data');
     configureGit(root);
-    git(root, 'add', 'public/rates/history');
-    git(root, 'commit', '-m', 'chore(rates): add history input');
-    const input = {
-      timestamp: '2026-09-21T01:00:00Z',
-      sourcePublishedAt: '2026-09-21T01:00:00Z',
-      details: { USD: { cash: { buy: '31', sell: '32' } } },
-    };
-    const runPublish = async (time: string) => {
-      migrateHistory(git(root, 'rev-parse', 'HEAD'), v3, dataRoot);
-      return publishRelease(
-        v3,
-        { bot: input },
-        time,
-        retainedHistory(dataRoot, new Date('2026-09-21T02:00:00Z')),
-      );
-    };
-    const first = await runPublish('2026-09-21T01:00:00Z');
-    expect(first.manifest.history).toHaveLength(1);
-    git(root, 'add', 'public/rates/v3');
+    const first = await publishProviderRelease(dataRoot, 'bot', {
+      now: new Date('2026-09-21T01:00:00Z'),
+    });
+    expect(first.unchanged).toBeUndefined();
+    git(root, 'add', 'public/rates');
     git(root, 'commit', '-m', 'chore(rates): publish first v3 release');
-    git(root, 'commit', '--allow-empty', '-m', 'chore(rates): unchanged source run');
 
-    const second = await runPublish('2026-09-21T01:05:00Z');
+    const second = await publishProviderRelease(dataRoot, 'bot', {
+      now: new Date('2026-09-21T01:05:00Z'),
+    });
     expect(second.unchanged).toBe(true);
-    expect(git(root, 'status', '--porcelain', '--', 'public/rates/v3')).toBe('');
+    expect(git(root, 'status', '--porcelain', '--', 'public/rates')).toBe('');
   });
 });
 
@@ -355,219 +339,6 @@ it('keeps MoneyBox publishedAt monotonic across runs and leaves unchanged state 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-describe('history directory reads', () => {
-  const botHistory = (date: string) => ({
-    timestamp: `${date}T10:00:00.000Z`,
-    base: 'TWD',
-    source: 'Taiwan Bank',
-    details: { USD: { cash: { buy: '31', sell: '32' } } },
-    rates: { USD: '32' },
-  });
-  const dateAt = (offset: number) => {
-    const date = new Date();
-    date.setUTCDate(date.getUTCDate() + offset);
-    return date.toISOString().slice(0, 10);
-  };
-
-  it('aborts when a previously published history directory is emptied', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    mkdirSync(output, { recursive: true });
-    writeFileSync(
-      join(output, 'history-index.json'),
-      JSON.stringify([{ providerId: 'bot', date: dateAt(-2) }]),
-    );
-    expect(() => migrateHistory('revision', output, dataRoot)).toThrow(
-      /Missing previously published bot history/,
-    );
-  });
-
-  it('aborts when one previously published in-window date is deleted', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    mkdirSync(output, { recursive: true });
-    const missing = dateAt(-3);
-    const present = dateAt(-2);
-    writeFileSync(join(dataRoot, `history/${missing}.json`), JSON.stringify(botHistory(missing)));
-    writeFileSync(join(dataRoot, `history/${present}.json`), JSON.stringify(botHistory(present)));
-    migrateHistory('revision', output, dataRoot);
-    const previous = JSON.parse(readFileSync(join(output, 'history-index.json'), 'utf8'));
-    expect(previous).toHaveLength(2);
-    expect(previous.find((entry: { date: string }) => entry.date === missing)).toMatchObject({
-      providerId: 'bot',
-      snapshot: {
-        path: expect.stringMatching(/\.json$/),
-        sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
-      },
-    });
-    rmSync(join(dataRoot, `history/${missing}.json`));
-    expect(() => migrateHistory('revision', output, dataRoot)).toThrow(
-      new RegExp(`Missing previously published bot history source file for ${missing}`),
-    );
-    expect(JSON.parse(readFileSync(join(output, 'history-index.json'), 'utf8'))).toEqual(previous);
-  });
-
-  it.each(['bot', 'moneybox'])(
-    'aborts a shared-history migration when a published in-window %s source is missing',
-    (providerId) => {
-      const root = tempDir();
-      const dataRoot = join(root, 'public/rates');
-      const output = join(dataRoot, 'v3');
-      mkdirSync(join(dataRoot, 'history'), { recursive: true });
-      mkdirSync(join(dataRoot, 'providers/moneybox/history'), { recursive: true });
-      mkdirSync(output, { recursive: true });
-      const missing = dateAt(-3);
-      if (providerId === 'bot')
-        writeFileSync(
-          join(dataRoot, `providers/moneybox/history/${missing}.json`),
-          JSON.stringify({}),
-        );
-      else writeFileSync(join(dataRoot, `history/${missing}.json`), JSON.stringify({}));
-      writeFileSync(
-        join(output, 'history-index.json'),
-        JSON.stringify([
-          { providerId: 'bot', date: missing },
-          { providerId: 'moneybox', date: missing },
-        ]),
-      );
-      expect(() => migrateHistory('revision', output, dataRoot)).toThrow(
-        new RegExp(`Missing previously published ${providerId} history source file for ${missing}`),
-      );
-    },
-  );
-
-  it('allows a normal daily roll when only the oldest bank date leaves retention', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    mkdirSync(output, { recursive: true });
-    const previous = Array.from({ length: 30 }, (_, index) => dateAt(index - 31));
-    const current = Array.from({ length: 30 }, (_, index) => dateAt(index - 30));
-    for (const date of current)
-      writeFileSync(join(dataRoot, `history/${date}.json`), JSON.stringify(botHistory(date)));
-    writeFileSync(
-      join(output, 'history-index.json'),
-      JSON.stringify(previous.map((date) => ({ providerId: 'bot', date }))),
-    );
-    expect(() => migrateHistory('revision', output, dataRoot)).not.toThrow();
-  });
-
-  it('allows an absent MoneyBox history directory when no prior MoneyBox history exists', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    writeFileSync(
-      join(dataRoot, 'history/2026-09-20.json'),
-      JSON.stringify(botHistory('2026-09-20')),
-    );
-    expect(() => migrateHistory('revision', join(dataRoot, 'v3'), dataRoot)).not.toThrow();
-  });
-
-  it('fails closed when prior MoneyBox history exists but its directory is missing', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    mkdirSync(output, { recursive: true });
-    writeFileSync(
-      join(dataRoot, 'history/2026-09-20.json'),
-      JSON.stringify(botHistory('2026-09-20')),
-    );
-    writeFileSync(
-      join(output, 'history-index.json'),
-      JSON.stringify([{ providerId: 'moneybox', date: '2026-09-20' }]),
-    );
-    expect(() => migrateHistory('revision', output, dataRoot)).toThrow(
-      /Missing moneybox history directory/,
-    );
-  });
-
-  it('retains an in-window published snapshot when its source becomes corrupt', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    const date = '2026-09-15';
-    const now = new Date('2026-09-29T12:00:00Z');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    writeFileSync(join(dataRoot, `history/${date}.json`), JSON.stringify(botHistory(date)));
-    migrateHistory('revision', output, dataRoot, now);
-    const previous = JSON.parse(readFileSync(join(output, 'history-index.json'), 'utf8'))[0];
-    expect(previous.snapshot).toMatchObject({
-      path: expect.stringMatching(/\.json$/),
-      sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
-    });
-    writeFileSync(join(dataRoot, `history/${date}.json`), '{"broken":true}');
-    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      const result = migrateHistory('revision', output, dataRoot, now);
-      expect(result).toMatchObject({ total: 1, converted: 0, quarantined: 1 });
-      expect(JSON.parse(readFileSync(join(output, 'history-index.json'), 'utf8'))).toContainEqual(
-        previous,
-      );
-      expect(warning).toHaveBeenCalledWith(
-        expect.stringContaining('Retaining previously published bot history'),
-      );
-      expect(result.entries[0]).toMatchObject({
-        status: 'quarantined',
-        reason: expect.any(String),
-      });
-    } finally {
-      warning.mockRestore();
-    }
-  });
-
-  it('quarantines a corrupt source date that was never published without adding history', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    writeFileSync(join(dataRoot, 'history/2026-09-15.json'), '{"broken":true}');
-    const result = migrateHistory('revision', output, dataRoot, new Date('2026-09-29T12:00:00Z'));
-    expect(result).toMatchObject({ total: 1, converted: 0, quarantined: 1 });
-    expect(JSON.parse(readFileSync(join(output, 'history-index.json'), 'utf8'))).toEqual([]);
-  });
-
-  it('aborts when the prior snapshot needed for retention fails hash verification', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    const output = join(dataRoot, 'v3');
-    const date = '2026-09-15';
-    const now = new Date('2026-09-29T12:00:00Z');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    writeFileSync(join(dataRoot, `history/${date}.json`), JSON.stringify(botHistory(date)));
-    migrateHistory('revision', output, dataRoot, now);
-    const previous = JSON.parse(readFileSync(join(output, 'history-index.json'), 'utf8')) as {
-      snapshot: { path: string };
-    }[];
-    expect(previous).toHaveLength(1);
-    const snapshotPath = previous[0]?.snapshot.path;
-    if (!snapshotPath) throw new Error('Missing migrated snapshot path');
-    writeFileSync(join(output, snapshotPath), '{}');
-    writeFileSync(join(dataRoot, `history/${date}.json`), '{"broken":true}');
-    expect(() => migrateHistory('revision', output, dataRoot, now)).toThrow(
-      `Invalid previously published bot history object for ${date}`,
-    );
-  });
-
-  it('fails closed on non-ENOENT history directory read errors', () => {
-    const root = tempDir();
-    const dataRoot = join(root, 'public/rates');
-    mkdirSync(join(dataRoot, 'history'), { recursive: true });
-    mkdirSync(join(dataRoot, 'providers'), { recursive: true });
-    writeFileSync(
-      join(dataRoot, 'history/2026-09-20.json'),
-      JSON.stringify(botHistory('2026-09-20')),
-    );
-    writeFileSync(join(dataRoot, 'providers/moneybox'), 'not a directory');
-    expect(() => migrateHistory('revision', join(dataRoot, 'v3'), dataRoot)).toThrow(/ENOTDIR/);
-  });
 });
 
 describe('fetch scripts', () => {
