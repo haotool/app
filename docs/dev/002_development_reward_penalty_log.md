@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+444
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+445
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-root-devdeps-cleanup
+- 原因：dependabot 持續為未使用的 @changesets/changelog-github 開 major 升級 PR（config 實際用 changelog-git），lint-staged 17 PR 也因 lockfile 衝突卡住。
+- 解法：移除未使用的 changelog-github，lint-staged 升至 17.7.0 並以本次 commit 的 pre-commit 實跑驗證。
 
 - 日期：2026-12-08
 - ID：reward-fx-v2-deprecation-notice
