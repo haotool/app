@@ -360,6 +360,10 @@ jobs:
           echo "🔐 Deploying security-headers worker for app.haotool.org/ratewise/* ..."
           npx --prefix security-headers wrangler deploy --config security-headers/wrangler.jsonc
 
+          # 匯率排程觸發器（Cron → workflow_dispatch）；GITHUB_DISPATCH_TOKEN 為 Worker secret，不經 CI。
+          echo "⏱️ Deploying fx-scheduler worker ..."
+          npx --prefix security-headers wrangler deploy --config fx-scheduler/wrangler.jsonc
+
       # 公開匯率 API v3 正式網址由 Worker 交付；部署後以 App 相同的驗證鏈確認可用。
       - name: Verify FX API v3 canonical delivery
         if: success()

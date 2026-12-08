@@ -221,9 +221,9 @@ export default tseslint.config(
     },
   },
 
-  // Cloudflare Workers 全域變數（security-headers worker）
+  // Cloudflare Workers 全域變數（security-headers / fx-scheduler worker）
   {
-    files: ['security-headers/src/**/*.js'],
+    files: ['security-headers/src/**/*.js', 'fx-scheduler/src/**/*.js'],
     languageOptions: {
       globals: {
         URL: 'readonly',

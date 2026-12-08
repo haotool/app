@@ -628,14 +628,15 @@ describe('ratewise build scripts', () => {
     );
   });
 
-  it('should stagger the 5-minute rate workflows away from the top of the hour and emit schedule diagnostics for log triage', async () => {
+  it('should keep GitHub rate crons low-frequency off the hour and emit schedule diagnostics for log triage', async () => {
     const latestWorkflow = await readLatestRatesWorkflow();
     const moneyBoxWorkflow = await readMoneyBoxWorkflow();
 
-    expect(latestWorkflow).not.toContain("cron: '*/5 * * * *'");
-    expect(moneyBoxWorkflow).not.toContain("cron: '*/5 * * * *'");
-    expect(latestWorkflow).toContain("cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'");
-    expect(moneyBoxWorkflow).toContain("cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'");
+    // 台銀 5 分鐘主觸發由 fx-scheduler Worker 的 workflow_dispatch 負責；GitHub cron 只做每小時備援。
+    expect(latestWorkflow).toContain("cron: '17 * * * *'");
+    expect(latestWorkflow).toMatch(/^\s+workflow_dispatch:/m);
+    // MoneyBox 依上游 max-age=14400 每 4 小時輪詢（049 §18.2）。
+    expect(moneyBoxWorkflow).toContain("cron: '47 */4 * * *'");
     expect(latestWorkflow).toContain('Workflow event:');
     expect(latestWorkflow).toContain('Workflow schedule:');
     expect(moneyBoxWorkflow).toContain('Workflow event:');

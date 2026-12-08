@@ -1,0 +1,16 @@
+{
+	"$schema": "../security-headers/node_modules/wrangler/config-schema.json",
+	"name": "fx-scheduler",
+	"main": "src/worker.js",
+	"workers_dev": false,
+	"preview_urls": false,
+	"compatibility_date": "2026-12-01",
+	// GitHub schedule 高負載時會丟單（5 分鐘 cron 實測每日僅 3–6 次）；由 Cloudflare Cron 觸發 workflow_dispatch。
+	"triggers": {
+		"crons": ["*/5 * * * *"],
+	},
+	"observability": {
+		"enabled": true,
+		"logs": { "enabled": true, "invocation_logs": true },
+	},
+}

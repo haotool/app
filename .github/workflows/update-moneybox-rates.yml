@@ -8,8 +8,9 @@ name: Update MoneyBox Exchange Rates
 
 on:
   schedule:
-    # 與台銀 latest workflow 錯開 2 分鐘，降低 GitHub schedule 高峰與同 repo concurrency 衝突。
-    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
+    # 依上游 cache-control max-age=14400 每 4 小時輪詢（049 §18.2）；更密只會拿到上游快取。
+    # 避開整點與台銀備援（:17）錯開，降低 GitHub 高負載掉單與 data-branch-push 搶鎖。
+    - cron: '47 */4 * * *'
   workflow_dispatch:
   # 資料更新 workflow 具有 data branch 寫入權限，push 事件只允許已審查的 main。
   push:

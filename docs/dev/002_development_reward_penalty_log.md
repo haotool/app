@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+0（reward 0、penalty 0、neutral 1）｜累計總分：+450
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+451
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-schedule-external-dispatch
+- 原因：匯率排程宣稱每 5 分鐘，實際 GitHub schedule 高負載丟單、每日僅觸發 3–6 次；台銀 10 週觀測 227 個不同發布時間且週一至週六全天皆有，幾乎每次輪詢都取到新牌告，資料新鮮度長期取樣不足
+- 解法：新增 fx-scheduler Cloudflare Worker 以 Cron 每 5 分鐘 workflow_dispatch 台銀 workflow，GitHub cron 降為每小時備援；MoneyBox 依 049 §18.2 上游 max-age=14400 改每 4 小時；token 僅存 Worker secret
 
 - 日期：2026-12-08
 - ID：neutral-fx-v3-convergence-docs
