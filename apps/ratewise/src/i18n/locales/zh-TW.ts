@@ -110,7 +110,6 @@ const zhTW = {
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
   rateBasis: {
     mid: '參考中間價（非交易報價）',
-    sell: '以賣出牌告計算（賣外幣時非實際成交價）',
     cross: '交叉換算（經台幣中轉，計入兩次價差）',
   },
 
@@ -183,12 +182,12 @@ const zhTW = {
     reactTailwind: 'React + Tailwind',
     // 匯率模式區塊
     rateMode: '匯率模式',
-    rateModeAuto: '自動方向',
+    rateModeAuto: '實際成交',
     rateModeAutoDesc:
-      '依換算方向切換：即期匯率用於網銀換匯，現金匯率用於臨櫃換外幣，最接近真實換匯成本',
-    rateModeSell: '賣出價',
+      '依換算方向套用實際買賣價：即期適用網銀換匯，現金適用臨櫃換外幣，最接近真實換匯成本',
+    rateModeSell: '買外幣價',
     rateModeSellDesc:
-      '兩個方向都以業者賣出牌告計算（銀行與換錢所皆適用）；即期適用網銀換匯，現金適用臨櫃買外幣現鈔',
+      '一律以台幣買外幣的價格計算（銀行與換錢所皆適用）；外幣換回台幣時不是實拿金額',
     rateModeMid: '參考價',
     rateModeMidDesc: '業者買入與賣出牌告的中點，非可成交價格，適合作為行情參考',
     // 啟動畫面區塊

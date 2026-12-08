@@ -111,7 +111,6 @@ const ko = {
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
   rateBasis: {
     mid: '중간 환율 (거래 가능 호가 아님)',
-    sell: '매도 환율로 계산 (외화 매각 시 실제 거래 환율 아님)',
     cross: '교차 환산 (TWD 경유, 스프레드 2회 적용)',
   },
 
@@ -184,12 +183,12 @@ const ko = {
     reactTailwind: 'React + Tailwind',
     // 환율 모드 섹션
     rateMode: '환율 모드',
-    rateModeAuto: '자동 방향',
+    rateModeAuto: '실거래 환율',
     rateModeAutoDesc:
-      '방향별 자동 전환: 인터넷뱅킹 송금은 전신환율, 창구 환전은 현금율 적용 — 실제 환전 비용에 가장 근접',
-    rateModeSell: '매도율',
+      '환전 방향에 맞춰 실제 매매 환율 적용: 인터넷뱅킹 송금은 전신환율, 창구 환전은 현금율 — 실제 환전 비용에 가장 근접',
+    rateModeSell: '외화 구매 환율',
     rateModeSellDesc:
-      '양방향 모두 업체 매도율 적용(은행·환전소 공통). 전신환(인터넷뱅킹)·창구 현금 매수 모두 동일 기준',
+      '항상 대만달러로 외화를 살 때의 환율로 계산(은행·환전소 공통). 외화를 대만달러로 되바꿀 때의 실수령액은 아님',
     rateModeMid: '참고율',
     rateModeMidDesc: '업체 매입·매도율의 중간값. 거래 가능한 환율이 아니며 시세 참고용으로 적합',
     // 시작 화면 섹션

@@ -226,8 +226,8 @@ describe('MultiConverter', () => {
       expect(screen.getByTestId('rate-basis')).toHaveTextContent('rateBasis.mid');
     });
 
-    it('auto 不顯示標示', () => {
-      render(<MultiConverter {...defaultProps} rateMode="auto" />);
+    it.each(['auto', 'sell'] as const)('rateMode=%s 不顯示標示', (rateMode) => {
+      render(<MultiConverter {...defaultProps} rateMode={rateMode} />);
       expect(screen.queryByTestId('rate-basis')).not.toBeInTheDocument();
     });
   });
