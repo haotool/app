@@ -112,8 +112,6 @@ apps/ratewise/src/
 │   └── version.ts                  # 版本管理 SSOT
 │
 ├── utils/                          # 共用工具函數（23+）
-│   ├── exchangeRateCalculation.ts  # 匯率計算純函數
-│   ├── offlineStorage.ts           # IndexedDB 雙重儲存
 │   ├── networkStatus.ts            # 網路狀態偵測
 │   ├── versionManager.ts           # PWA 版本管理
 │   ├── timeFormatter.ts            # 時間格式化
@@ -190,7 +188,7 @@ apps/ratewise/src/
 │               Infrastructure Layer                   │
 │  utils/            config/                          │
 │  ┌──────────────┐  ┌───────────────────────────────┐ │
-│  │offlineStorage│  │ design-tokens.ts (SSOT)       │ │
+│  │versionManager│  │ design-tokens.ts (SSOT)       │ │
 │  │networkStatus │  │ version.ts (SSOT)             │ │
 │  │logger        │  │ seo-paths.ts (SSOT)           │ │
 │  │requestId     │  │ animations.ts                 │ │

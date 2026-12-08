@@ -3,6 +3,8 @@
 **建立時間**: 2025-10-13T22:52:21+08:00  
 **目的**: 解決自動匯率更新產生大量 commit 的問題
 
+> **2026-12-08 註**：本文程式範例中的 `apps/ratewise/src/services/exchangeRateService.ts` 已於 #1319 刪除。App 現行只讀 FX API v3：`fxSnapshotService` 以 `loadRelease()` 依 canonical `https://app.haotool.org/ratewise/api/v3/` → GitHub Raw 載入並驗證 release，`useFxQuotes` 提供報價，SSG／離線冷啟動讀建置快照 `src/config/generated/fx-build-snapshot.json`；詳見 `docs/dev/049_exchange_rate_api_v3_implementation.md`。
+
 ---
 
 ## 問題描述

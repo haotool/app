@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+450
+> 本次分數變化：+0（reward 0、penalty 0、neutral 1）｜累計總分：+450
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：neutral-fx-v3-convergence-docs
+- 原因：C／D1／D2 合併後，049／050 與多份現行文件仍描述 FX_V3_PUBLIC 回滾、遷移腳本與已刪除的 v2 服務。
+- 解法：更新 049 實作與 PRD 狀態、050 進度表與 Phase F 待辦、037 狀態機與歷史匯率文件；歷史審查文件僅加註已移除。
 
 - 日期：2026-12-08
 - ID：reward-fx-v3-remove-legacy

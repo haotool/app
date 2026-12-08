@@ -246,6 +246,8 @@ async function fetchFromCDN(): Promise<ExchangeRateData> {
 
 **參考**: `apps/ratewise/src/services/exchangeRateService.ts:104-147`
 
+> 註（2026-12-08）：`exchangeRateService.ts` 已於 #1319 移除；現行 v3 載入改由 `apps/shared/fx/release.ts` 的 `loadRelease()` 驗證 SHA-256 與 schema。
+
 ---
 
 ## 四、配置文件安全

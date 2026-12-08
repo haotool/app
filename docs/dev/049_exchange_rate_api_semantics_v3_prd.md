@@ -2,18 +2,18 @@
 
 > **建立時間**: 2026-08-26T14:00:00+08:00
 > **版本**: v11.8
-> **狀態**: ✅ 欄位語意定案；✅ PR 1 已合併（#1051）；✅ FX API v3 公開切換於 S4d（`FX_V3_PUBLIC=true`）；✅ v3 data 常駐發佈（原 data 發佈 gate 已移除）；⚠️ 上游再散布權利仍未知，依 §17 #6／§21 F8 保留為獨立人工發佈 gate；✅ API 標示與 SEO 策略定案及 S3 實作完成（§21）
+> **狀態**: ✅ 欄位語意定案；✅ PR 1 已合併（#1051）；✅ FX API v3 為唯一公開與 App 讀取路徑（`FX_V3_PUBLIC` 開關於 #1319 刪除）；✅ v3 data 常駐發佈並原生寫入歷史（#1315）；⏳ v2 停更 2027-01-07 後凍結（Phase F）；⚠️ 上游再散布權利仍未知，依 §17 #6／§21 F8 保留為獨立人工發佈 gate；✅ API 標示與 SEO 策略定案及 S3 實作完成（§21）
 > **作者**: Claude Code（研究與盤點）+ Codex（獨立第二意見）
 > **上位文件**: `CLAUDE.md`、`AGENTS.md`
 > **相關**: PR #472（v2 導入）、PR #1039（MoneyBox 中斷處理）
 
 ---
 
-## 0. 實作現況（2026-09-29）
+## 0. 實作現況（2026-12-08）
 
 - **PR 1 已完成**：MoneyBox ingest 安全切換已合併至 main（#1051，`e06af11b4`）。
 - **PR 2 + PR 3 合併為單一 PR #1104**：含 v3 model、歷史轉換與 OpenAPI／OpenData 同步；契約 SSOT 為 `apps/shared/fx/schema.json`，建置時由 `generate-api-json.mjs` 發佈副本至 `apps/ratewise/public/api/v3/contract.schema.json`。
-- **S4d 公開切換**：`apps/shared/fx/public.ts` 的 `FX_V3_PUBLIC=true` 控制 App 讀取與站台宣告 v3；data branch v3 常駐發佈並已驗證 current pointer／provider／歷史資料（原 data 發佈 gate 已移除）。回滾只需關閉 public switch。
+- **S4d 公開切換（已收斂）**：#1315 publisher 原生寫入 `v3/history-index.json` 並移除遷移工具與 `RATEWISE_FX_V3_ENABLED` gate；#1316 App 改讀 v3 建置快照 `fx-build-snapshot.json`；#1319 刪除 `FX_V3_PUBLIC` 開關與全部 v2 App 模組，回滾改為 git revert。v2 端點於文件標示 deprecated，停更日 2027-01-07（Asia/Taipei）；停更後凍結 v2 檔案並移除 v2 writers 與 `api-semantics-v2.ts`（`docs/dev/050_fx_api_v3_1_convergence_design.md` Phase F）。
 - **v2 資料 additive 變動**：台銀 `latest.json` 的 `details` 新增 ZAR／SEK 等只有即期報價的幣別（`cash` 兩側為 `null`，`rates` 不含，因主匯率為現金賣出），另新增 `sourceQuotes`（來源原文）、`fetchedAt`、`sourcePublishedAt`；既有欄位與數值不變。
 - **正式切換阻塞項未變**：§17 #1／#6 與 §19.8 #8／#11（再散布授權、中間價來源授權、CDN 原子發布）。
 - **S4 啟用檢查清單**：R5 裁決延後至 S4 的項目（v3 `manifest.history` 接線、多幣每鍵效能、rollback 後 localStorage 清理、首爾日期檢查、per-currency denominator、再散布條款 human gate、MoneyBox 9 位有效數字倒數評估等）集中記錄於 `docs/dev/049_exchange_rate_api_v3_implementation.md`「S4 啟用檢查清單」。
@@ -1211,6 +1211,7 @@ v3 `publisher` 物件依 ADR B3 納入 `apps/shared/fx/schema.json` 的 `Release
 
 | 日期       | 版本  | 變更                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | v12.0 | 同步 #1315／#1316／#1319：狀態列與 §0 改為 v3 唯一路徑、`FX_V3_PUBLIC` 刪除、回滾改 git revert、v2 停更 2027-01-07 與 Phase F 剩餘項目；歷史修訂列保留原文                                                                                                                                                                                                                                                                                  |
 | 2026-09-28 | v11.9 | 新增 F9 記錄 ExchangeRate-API Open Access attribution 與禁止再散布；RateWise 衍生匯差頁面加入上游 attribution                                                                                                                                                                                                                                                                                                                               |
 | 2026-09-28 | v11.8 | S3 完成 API 使用標示與 SEO：共用 v2／v3 publisher SSOT，termsUrl 指向 `#api-terms`，加入 Pages Link header、OpenData 條款與片段、Dataset JSON-LD、生成鏡像及 guard tests；§17 #6 保留上游再散布未證實狀態                                                                                                                                                                                                                                   |
 | 2026-09-28 | v11.7 | 依最終修正輪：header／§0／§5 改稱 `RATEWISE_FX_V3_ENABLED` 為 data 發佈 gate、公開開關為 `FX_V3_PUBLIC`；§0 記錄 v2 details 新增 ZAR／SEK spot-only 等 additive 欄位；§19.2 JSON-LD 列改為 flag off 沿用 main 生成器（幣別頁雙向搜尋意圖改寫移至 S3 SEO PR）                                                                                                                                                                                |
