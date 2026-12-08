@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+454
+> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+455
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-open-data-simplified
+- 原因：開放資料 API 頁文字牆、彩色管線方塊、寬表格橫向捲動與舊版端點同權重，手機難以掃讀
+- 解法：重排為快速開始→端點→格式→條款→原理；次要內容收進 details、表格改 dl、標示文字可複製，保留 #api-terms 與 SSG 內容
 
 - 日期：2026-12-09
 - ID：reward-ratewise-pwa-premium-layout
