@@ -19,6 +19,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { performFullRefresh } from '../utils/swUtils';
 import { useUrlNormalization } from '../hooks/useUrlNormalization';
 import { NonCriticalLazyBoundary } from './NonCriticalLazyBoundary';
+import { SeasonalAmbienceRoot } from '../features/seasonal/SeasonalAmbienceRoot';
 import { PwaAppReadyBeacon } from './PwaAppReadyBeacon';
 import { BrandWordmark } from './BrandWordmark';
 import { BrandMark } from './BrandMark';
@@ -261,6 +262,9 @@ export function AppLayout() {
       <NonCriticalLazyBoundary resetKey={location.pathname}>
         {(attempt) => <AppLazyGlobalPrompts attempt={attempt} ratingPrompt={ratingPrompt} />}
       </NonCriticalLazyBoundary>
+
+      {/* 季節氛圍（12 月或計算機彩蛋時才動態載入） */}
+      <SeasonalAmbienceRoot />
     </ToastProvider>
   );
 }

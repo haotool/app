@@ -192,6 +192,8 @@ const ko = {
     // 시작 화면 섹션
     splashScreen: '시작 화면',
     splashScreenDesc: '설치된 앱 실행 시 브랜드 애니메이션 재생',
+    seasonal: '연말 분위기',
+    seasonalDesc: '12월에 눈과 조명 효과 표시',
     splashPreview: '시작 화면 미리보기',
     // 지원 및 정보 섹션
     supportInfo: '지원 및 정보',

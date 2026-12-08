@@ -91,7 +91,6 @@ apps/ratewise/src/
 │       │   ├── useKeyboard.ts
 │       │   ├── useHapticFeedback.ts
 │       │   └── useCalculatorHistory.ts
-│       ├── easter-eggs/            # 聖誕節彩蛋
 │       └── utils/
 │           ├── calculate.ts
 │           ├── validateExpression.ts
@@ -107,7 +106,7 @@ apps/ratewise/src/
 │   ├── seo-paths.ts                # SEO 路徑清單
 │   ├── animations.ts               # 轉場動畫配置
 │   ├── design-tokens.ts            # 設計系統 Token SSOT
-│   ├── themes.ts                   # 主題定義（Light/Dark/December）
+│   ├── themes.ts                   # 主題定義（7 種風格）
 │   ├── footer-links.ts             # Footer 連結
 │   └── version.ts                  # 版本管理 SSOT
 │
@@ -123,8 +122,7 @@ apps/ratewise/src/
 │
 ├── hooks/                          # 全局 Hooks
 │   ├── useAppTheme.ts              # 主題切換
-│   ├── usePullToRefresh.ts         # 拉動刷新（PWA）
-│   └── useDecemberTheme.ts         # 聖誕主題自動切換
+│   └── usePullToRefresh.ts         # 拉動刷新（PWA）
 │
 ├── pages/                          # 頁面（20 個 SSG 預渲染）
 │   ├── index.tsx                   # 首頁 /
@@ -533,14 +531,17 @@ design-tokens.ts (SSOT)
             └── confirm       (確認鍵)
 ```
 
+### 季節氛圍（`features/seasonal/`）
+
+- 12 月（客戶端日期）由 `SeasonalAmbienceRoot` 動態載入，AppLayout 與內容頁 Layout 共用同一掛載點
+- 氛圍依日期輪替：落雪、暖光、燈串、霜邊；12/24–25 為完整節日版；每層各自分包，只下載當天用到的層
+- 計算機輸入 `106575 ÷ 1225` 全年觸發一陣暴風雪（`ratewise:seasonal-burst` 事件）
+- 設定頁 12 月顯示「節慶氛圍」開關（`ratewise-seasonal-ambience`）；`prefers-reduced-motion` 時不下雪、裝飾靜態
+
 ### 9.2 主題切換狀態機
 
 ```
               App 啟動
-                 │
-                 ├── 12月1日至1月6日? ──YES──► DECEMBER_THEME
-                 │                             (雪花動畫+聖誕色)
-                 │   NO
                  │
                  ├── 用戶設定 = 'dark'? ──YES──► DARK_THEME
                  │
