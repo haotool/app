@@ -28,46 +28,25 @@ const MiniTrendChart = lazy(() =>
 );
 import type { MiniTrendDataPoint } from './MiniTrendChart';
 import { TrendChartSkeleton } from './TrendChartSkeleton';
-import type { RateDetails } from '../../../utils/offlineStorage';
-import {
-  fetchHistoricalRatesRange,
-  fetchLatestRates,
-} from '../../../services/exchangeRateHistoryService';
 import { formatExchangeRate, formatAmountDisplay } from '../../../utils/currencyFormatter';
 import { singleConverterLayoutTokens } from '../../../config/design-tokens';
-import { isFxV3Public } from '../../../config/api-endpoints';
 // 直接 import 以確保離線冷啟動可用
 import { CalculatorKeyboard } from '../../calculator/components/CalculatorKeyboard';
 import { logger } from '../../../utils/logger';
-import {
-  getReciprocalExchangeRate,
-  getUnitExchangeRate,
-} from '../../../utils/exchangeRateCalculation';
-import type { RateTypeAvailability } from '../../../utils/exchangeRateCalculation';
+import type { RateTypeAvailability } from '../fxRateAvailability';
 import { useCalculatorModal } from '../hooks/useCalculatorModal';
 import { TREND_CHART_DEFER_MS, TREND_CHART_IDLE_TIMEOUT_MS } from '../../../config/performance';
 import { RateSelector } from './RateSelector';
 import { CardEstimateInfo } from './CardEstimateInfo';
 import type { CardEstimate } from '../cardEstimate';
-import {
-  computeConverterRate,
-  fetchExchangeShopHistoricalRatesRange,
-  type ExchangeShopRate,
-} from '../../../services/moneyboxRateService';
 
 const CURRENCY_CODES = Object.keys(CURRENCY_DEFINITIONS) as CurrencyCode[];
-const MAX_TREND_DAYS = 30;
 
 function getLocalDateKey(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-}
-
-function getDateKeyFromUpdateTime(updateTime: string | undefined, fallback: string): string {
-  const datePart = updateTime?.match(/\d{4}\/\d{2}\/\d{2}/)?.[0];
-  return datePart ? datePart.replace(/\//g, '-') : fallback;
 }
 
 interface SingleConverterProps {
@@ -87,8 +66,6 @@ interface SingleConverterProps {
   toCurrency: CurrencyCode;
   fromAmount: string;
   toAmount: string;
-  exchangeRates: Record<CurrencyCode, number | null>;
-  details?: Record<string, RateDetails>;
   rateType: RateType;
   rateMode?: RateMode;
   rateTypeAvailability?: RateTypeAvailability;
@@ -101,8 +78,6 @@ interface SingleConverterProps {
   onAddToHistory: () => void;
   onRateTypeChange: (type: RateType) => void;
   rateSource?: RateSource;
-  moneyBoxRate?: ExchangeShopRate | null;
-  exchangeShopCurrency?: CurrencyCode | null;
   onRateSourceChange?: (source: RateSource) => void;
 }
 
@@ -115,8 +90,6 @@ export const SingleConverter = ({
   toCurrency,
   fromAmount,
   toAmount,
-  exchangeRates,
-  details,
   rateType,
   rateMode = DEFAULT_RATE_MODE,
   rateTypeAvailability = { spot: true, cash: true },
@@ -129,9 +102,7 @@ export const SingleConverter = ({
   onAddToHistory,
   onRateTypeChange,
   rateSource = DEFAULT_RATE_SOURCE,
-  moneyBoxRate = null,
-  exchangeShopCurrency = null,
-  hasExchangeShop = !!exchangeShopCurrency,
+  hasExchangeShop = false,
   onRateSourceChange,
 }: SingleConverterProps) => {
   const { t } = useTranslation();
@@ -168,15 +139,8 @@ export const SingleConverter = ({
   const rateUnavailable = cardSelected
     ? card.estimate === null
     : fxEstimate?.status === 'unavailable';
-  const exchangeRate = cardSelected
-    ? (card.estimate?.rate ?? 0)
-    : fxEstimate
-      ? Number(fxEstimate.rate ?? 0)
-      : getUnitExchangeRate(fromCurrency, toCurrency, details, rateType, rateMode, exchangeRates, {
-          rateSource,
-          exchangeShopRate: moneyBoxRate,
-        });
-  const reverseRate = getReciprocalExchangeRate(exchangeRate);
+  const exchangeRate = cardSelected ? (card.estimate?.rate ?? 0) : Number(fxEstimate?.rate ?? 0);
+  const reverseRate = Number.isFinite(exchangeRate) && exchangeRate > 0 ? 1 / exchangeRate : 0;
   // 非成交基準（中間價、全程賣出價）必須揭露；auto 為方向性成交價，不需標示。
   // 只標示參考中間價；賣出價模式不另加標籤。
   const showRateBasis = !cardSelected && !rateUnavailable && rateMode === 'mid';
@@ -241,111 +205,19 @@ export const SingleConverter = ({
       try {
         if (!isMounted) return;
         setLoadingTrend(true);
-        // 建置期閘門：flag off 時整段（含動態匯入）於建置期消除。
-        if (isFxV3Public() && fxQuote !== undefined) {
-          if (!fxQuote) {
-            setTrendData([]);
-            return;
-          }
-          // 動態匯入：v3 驗證器與 decimal 只在 v3 路徑載入，不進首頁 initial JS。
-          const { fetchFxHistory } = await import('../../../services/fxSnapshotService');
-          const points = await fetchFxHistory(fxQuote.quoteSeriesId, rateMode);
-          if (!isMounted) return;
-          const hasGap = points.some((point) => point.rate === null);
-          setHistoryGap(hasGap);
-          setTrendData(
-            hasGap ? [] : points.map((point) => ({ date: point.date, rate: Number(point.rate) })),
-          );
+        if (!fxQuote) {
+          setTrendData([]);
           return;
         }
-
-        const exchangeShopLatestRate = moneyBoxRate
-          ? computeConverterRate(moneyBoxRate, fromCurrency, toCurrency)
-          : null;
-        const shouldUseExchangeShopTrend =
-          rateSource === 'exchange-shop' &&
-          moneyBoxRate !== null &&
-          !!exchangeShopCurrency &&
-          exchangeShopLatestRate !== null;
-
-        if (shouldUseExchangeShopTrend) {
-          const historicalRates = await fetchExchangeShopHistoricalRatesRange(
-            exchangeShopCurrency,
-            MAX_TREND_DAYS,
-          );
-
-          if (!isMounted) return;
-
-          const historyPoints = historicalRates
-            .map(({ date, rate }) => {
-              const converterRate = computeConverterRate(rate, fromCurrency, toCurrency);
-              return converterRate && Number.isFinite(converterRate) && converterRate > 0
-                ? { date, rate: converterRate }
-                : null;
-            })
-            .filter((item): item is MiniTrendDataPoint => item !== null)
-            .reverse();
-
-          const latestDate = getDateKeyFromUpdateTime(moneyBoxRate.updateTime, trendDateKey);
-          const mergedPoints =
-            Number.isFinite(exchangeShopLatestRate) && exchangeShopLatestRate > 0
-              ? [
-                  ...historyPoints.filter((point) => point.date !== latestDate),
-                  { date: latestDate, rate: exchangeShopLatestRate },
-                ]
-              : historyPoints;
-
-          const sortedPoints = mergedPoints.sort((a, b) => a.date.localeCompare(b.date));
-          setTrendData(sortedPoints.slice(-MAX_TREND_DAYS));
-          return;
-        }
-
-        const [historicalData, latestRates] = await Promise.all([
-          fetchHistoricalRatesRange(MAX_TREND_DAYS),
-          fetchLatestRates().catch(() => null),
-        ]);
-
+        // 動態匯入：v3 驗證器與 decimal 只在趨勢載入時取用，不進首頁 initial JS。
+        const { fetchFxHistory } = await import('../../../services/fxSnapshotService');
+        const points = await fetchFxHistory(fxQuote.quoteSeriesId, rateMode);
         if (!isMounted) return;
-
-        const historyPoints: MiniTrendDataPoint[] = historicalData
-          .map((item) => {
-            const fromRate = item.data.rates[fromCurrency] ?? 1;
-            const toRate = item.data.rates[toCurrency] ?? 1;
-            const rate = fromRate / toRate;
-
-            return {
-              date: item.date, // Keep full YYYY-MM-DD format for lightweight-charts
-              rate,
-            };
-          })
-          .filter((item): item is MiniTrendDataPoint => item !== null)
-          .reverse();
-
-        // 整合即時匯率到歷史數據
-        let mergedPoints = historyPoints;
-
-        if (latestRates) {
-          const latestFromRate = latestRates.rates[fromCurrency] ?? 1;
-          const latestToRate = latestRates.rates[toCurrency] ?? 1;
-          const latestRate = latestFromRate / latestToRate;
-
-          if (Number.isFinite(latestRate) && latestRate > 0) {
-            // 提取日期並轉換為 YYYY-MM-DD 格式
-            const latestDate =
-              latestRates.updateTime?.split(/\s+/)[0]?.replace(/\//g, '-') ??
-              new Date().toISOString().slice(0, 10);
-
-            // 去重：過濾掉相同日期的歷史數據，添加最新數據點
-            mergedPoints = [
-              ...historyPoints.filter((point) => point.date !== latestDate),
-              { date: latestDate, rate: latestRate },
-            ];
-          }
-        }
-
-        // 按日期排序並限制最多30天
-        const sortedPoints = mergedPoints.sort((a, b) => a.date.localeCompare(b.date));
-        setTrendData(sortedPoints.slice(-MAX_TREND_DAYS));
+        const hasGap = points.some((point) => point.rate === null);
+        setHistoryGap(hasGap);
+        setTrendData(
+          hasGap ? [] : points.map((point) => ({ date: point.date, rate: Number(point.rate) })),
+        );
       } catch {
         if (!isMounted) return;
         setTrendData([]);
@@ -403,17 +275,7 @@ export const SingleConverter = ({
         clearTimeout(idleHandle as ReturnType<typeof setTimeout>);
       }
     };
-  }, [
-    fromCurrency,
-    toCurrency,
-    trendDateKey,
-    rateSource,
-    moneyBoxRate,
-    exchangeShopCurrency,
-    fxQuote,
-    rateMode,
-    cardSelected,
-  ]);
+  }, [fromCurrency, toCurrency, trendDateKey, fxQuote, rateMode, cardSelected]);
 
   // 開發工具：強制觸發骨架屏效果（僅開發模式）
   /* v8 ignore next 22 */
@@ -650,13 +512,7 @@ export const SingleConverter = ({
                       <MiniTrendChart
                         data={trendData}
                         currencyCode={toCurrency}
-                        basisLabel={
-                          fxQuote !== undefined
-                            ? `${fromCurrency} → ${toCurrency}`
-                            : rateSource === 'exchange-shop'
-                              ? undefined
-                              : t('trend.cashSellBasis')
-                        }
+                        basisLabel={`${fromCurrency} → ${toCurrency}`}
                       />
                     </Suspense>
                   )}

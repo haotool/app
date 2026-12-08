@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { normalizeQuote, normalizeMoneyboxSnapshot, type SelectionContext } from '@app/shared/fx';
-import { getFxRateAvailability } from '../fxRateAvailability';
+import { getFxRateAvailability, resolveRateTypeByAvailability } from '../fxRateAvailability';
 
 const context: SelectionContext = {
   now: '2026-10-02T00:00:00Z',
@@ -80,4 +80,10 @@ it('supports the exchange-shop pivot without changing the requested location or 
   const before = { ...requested };
   expect(getFxRateAvailability('USD', 'JPY', quotes, requested).exchangeShop).toBe(true);
   expect(requested).toEqual(before);
+});
+
+it('偏好匯率類型不可用時回退至可用類型，皆不可用時維持偏好', () => {
+  expect(resolveRateTypeByAvailability('spot', { spot: false, cash: true })).toBe('cash');
+  expect(resolveRateTypeByAvailability('cash', { spot: true, cash: true })).toBe('cash');
+  expect(resolveRateTypeByAvailability('spot', { spot: false, cash: false })).toBe('spot');
 });

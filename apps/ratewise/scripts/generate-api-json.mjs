@@ -19,10 +19,8 @@ import {
   API_SEMANTICS_DOC,
   API_SEMANTICS_SCHEMA_VERSION,
   buildProviderSemanticFieldMapping,
-  buildSemanticFieldMapping,
 } from '../src/config/api-semantics-v2.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
-import { FX_V3_PUBLIC } from '../src/config/api-endpoints.ts';
 import {
   FX_PUBLISHER,
   FX_V3_CANONICAL_BASE_URL,
@@ -79,18 +77,14 @@ const latestJson = {
   publisher: { ...FX_PUBLISHER },
   name: `${APP_INFO.shortName} Exchange Rate API`,
   version: pkg.version,
-  ...(FX_V3_PUBLIC
-    ? { schemaVersion: '3.0', legacySchemaVersion: API_SEMANTICS_SCHEMA_VERSION }
-    : { schemaVersion: API_SEMANTICS_SCHEMA_VERSION }),
+  schemaVersion: '3.0',
+  legacySchemaVersion: API_SEMANTICS_SCHEMA_VERSION,
   semanticsDoc: API_SEMANTICS_DOC.publicUrl,
   // contract 根層只有 $defs，$schema 只用於 ReleaseManifest／ProviderSnapshot（PRD §19.3）；
   // 站台 metadata 不是其中任何一種，故以 v3ContractUrl 指向，不宣稱驗證關係。
-  ...(FX_V3_PUBLIC
-    ? { v3ContractUrl: FX_V3_SCHEMA_URL }
-    : { semanticFieldMapping: buildSemanticFieldMapping() }),
-  description: FX_V3_PUBLIC
-    ? '匯率 API v3 — 以不可變 release manifest、SHA-256 objects 與 fromCurrency→toCurrency quote 為 canonical contract；legacy latest/history 端點僅作相容投影。'
-    : '臺灣銀行牌告匯率靜態 API — 資料約每 5 分鐘檢查更新，並提供 App 匯率模式欄位對照',
+  v3ContractUrl: FX_V3_SCHEMA_URL,
+  description:
+    '匯率 API v3 — 以不可變 release manifest、SHA-256 objects 與 fromCurrency→toCurrency quote 為 canonical contract；legacy latest/history 端點僅作相容投影。',
   source: FX_PROVIDER_OPEN_DATA_NAMES.bot,
   sourceUrl: FX_BANK_SOURCE_URL,
   updateFrequency: 'every 5 minutes',
@@ -111,7 +105,7 @@ const latestJson = {
     moneybox: exchangeShopProvider?.cdnCurrentEndpoint,
     moneyboxHistory: exchangeShopProvider?.cdnHistoryEndpoint,
   },
-  ...(FX_V3_PUBLIC ? { v3: buildV3Descriptor() } : {}),
+  v3: buildV3Descriptor(),
   providerSelection,
   providers: providers.map((provider) => ({
     ...provider,

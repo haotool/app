@@ -3,7 +3,8 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest';
 import { SingleConverter } from '../SingleConverter';
 import type { CurrencyCode } from '../../types';
-import * as exchangeRateHistoryService from '../../../../services/exchangeRateHistoryService';
+import * as fxSnapshotService from '../../../../services/fxSnapshotService';
+import { boardEstimate, boardQuote } from '../../../../__tests__/helpers/fxFixtures';
 
 vi.mock('../../../../config/performance', () => ({
   TREND_CHART_DEFER_MS: 1,
@@ -14,10 +15,9 @@ vi.mock('../../../../config/performance', () => ({
   PWA_STORAGE_IDLE_TIMEOUT_MS: 1,
 }));
 
-// Mock exchangeRateHistoryService
-vi.mock('../../../../services/exchangeRateHistoryService', () => ({
-  fetchHistoricalRatesRange: vi.fn(),
-  fetchLatestRates: vi.fn(),
+// v3 歷史只經 fxSnapshotService 讀取已驗證 release。
+vi.mock('../../../../services/fxSnapshotService', () => ({
+  fetchFxHistory: vi.fn(),
 }));
 
 // Mock lightweight-charts
@@ -71,34 +71,20 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
     });
   };
 
-  const mockExchangeRates: Record<CurrencyCode, number | null> = {
-    TWD: 1,
-    USD: 31.025,
-    EUR: 36.07,
-    JPY: 0.2061,
-    GBP: 41.78,
-    AUD: 20.28,
-    CAD: 22.33,
-    SGD: 23.99,
-    CHF: 38.74,
-    KRW: 0.02366,
-    CNY: 4.372,
-    HKD: 4.004,
-    // 新增幣別 mock 資料
-    NZD: 17.83,
-    THB: 1.0194,
-    PHP: 0.5924,
-    IDR: 0.00218,
-    VND: 0.00134,
-    MYR: 7.93,
-  };
+  const twdUsdQuote = boardQuote('TWD', 'USD', '0.0322');
+  const history = [
+    { date: '2025-10-14', rate: '0.0322' },
+    { date: '2025-10-15', rate: '0.0321' },
+    { date: '2025-10-16', rate: '0.0320' },
+  ];
 
   const mockProps = {
     fromCurrency: 'TWD' as CurrencyCode,
     toCurrency: 'USD' as CurrencyCode,
     fromAmount: '1000',
     toAmount: '32.23',
-    exchangeRates: mockExchangeRates,
+    fxQuote: twdUsdQuote,
+    fxEstimate: boardEstimate('TWD', 'USD', '0.0322'),
     rateType: 'spot' as const,
     onFromCurrencyChange: vi.fn(),
     onToCurrencyChange: vi.fn(),
@@ -112,338 +98,148 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // Mock ResizeObserver
     global.ResizeObserver = vi.fn().mockImplementation(() => ({
       observe: vi.fn(),
       unobserve: vi.fn(),
       disconnect: vi.fn(),
     })) as unknown as typeof ResizeObserver;
-
-    vi.mocked(exchangeRateHistoryService.fetchLatestRates).mockResolvedValue({
-      updateTime: '2025/10/17 08:00:00',
-      source: 'Taiwan Bank',
-      rates: { ...mockExchangeRates, USD: 31.5, EUR: 36.5 },
-    });
+    vi.mocked(fxSnapshotService.fetchFxHistory).mockResolvedValue(history as never);
   });
 
-  describe('真實歷史數據自動載入', () => {
-    it('應該在組件掛載時自動載入歷史匯率', async () => {
-      const mockHistoricalData = [
-        {
-          date: '2025-10-14',
-          data: {
-            updateTime: '2025/10/14 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.025, EUR: 36.07 },
-          },
-        },
-        {
-          date: '2025-10-15',
-          data: {
-            updateTime: '2025/10/15 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.125, EUR: 36.15 },
-          },
-        },
-        {
-          date: '2025-10-16',
-          data: {
-            updateTime: '2025/10/16 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.245, EUR: 36.22 },
-          },
-        },
-      ];
-
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue(
-        mockHistoricalData,
-      );
-
+  describe('歷史匯率自動載入', () => {
+    it('應在組件掛載時依報價序列載入已驗證歷史', async () => {
       render(<SingleConverter {...mockProps} />);
-
       await flushDeferredTrendLoad();
 
-      // 驗證自動呼叫歷史匯率服務（30 天上限）
       await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledWith(30);
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(1);
+        expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledWith(
+          twdUsdQuote.quoteSeriesId,
+          'auto',
+        );
       });
     });
 
-    it('應該在載入失敗時優雅處理（不崩潰）', async () => {
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockRejectedValue(
-        new Error('Network error'),
-      );
-      vi.mocked(exchangeRateHistoryService.fetchLatestRates).mockRejectedValue(
-        new Error('Latest failed'),
-      );
+    it('應在載入失敗時優雅處理（不崩潰）', async () => {
+      vi.mocked(fxSnapshotService.fetchFxHistory).mockRejectedValue(new Error('Network error'));
 
       expect(() => render(<SingleConverter {...mockProps} />)).not.toThrow();
-
       await flushDeferredTrendLoad();
 
-      await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalled();
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalled();
-      });
+      await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalled());
+      expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
+    });
+
+    it('無可用報價時不請求歷史', async () => {
+      render(<SingleConverter {...mockProps} fxQuote={null} />);
+      await flushDeferredTrendLoad();
+
+      expect(fxSnapshotService.fetchFxHistory).not.toHaveBeenCalled();
+      expect(screen.getByText('尚無此方向的可驗證歷史。')).toBeInTheDocument();
     });
   });
 
   describe('趨勢圖呈現狀態', () => {
     it('在取得歷史數據後會渲染迷你趨勢圖', async () => {
-      const mockHistoricalData = [
-        {
-          date: '2025-10-14',
-          data: {
-            updateTime: '2025/10/14 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.025 },
-          },
-        },
-        {
-          date: '2025-10-15',
-          data: {
-            updateTime: '2025/10/15 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.125 },
-          },
-        },
-      ];
-
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue(
-        mockHistoricalData,
-      );
-
       render(<SingleConverter {...mockProps} />);
-
       await flushDeferredTrendLoad();
 
-      // Wait for lazy loaded MiniTrendChart with extended timeout for CI environments
       await waitFor(() => expect(screen.getByTestId('mini-trend-chart')).toBeInTheDocument(), {
         timeout: 10000,
       });
     }, 15000);
 
-    it('歷史資料為空時顯示骨架且不渲染迷你趨勢圖', async () => {
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue([]);
-      vi.mocked(exchangeRateHistoryService.fetchLatestRates).mockResolvedValue({
-        updateTime: '2025/10/17 08:00:00',
-        source: 'Taiwan Bank',
-        rates: { ...mockExchangeRates },
-      });
+    it('歷史資料為空時顯示無歷史提示且不渲染迷你趨勢圖', async () => {
+      vi.mocked(fxSnapshotService.fetchFxHistory).mockResolvedValue([]);
 
       render(<SingleConverter {...mockProps} />);
+      await flushDeferredTrendLoad();
 
-      await waitFor(() => expect(screen.getByTestId('trend-chart-skeleton')).toBeInTheDocument());
+      await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalled());
+      expect(screen.getByText('尚無此方向的可驗證歷史。')).toBeInTheDocument();
+      expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
+    });
+
+    it('歷史含缺值時不連線並揭露原因', async () => {
+      vi.mocked(fxSnapshotService.fetchFxHistory).mockResolvedValue([
+        { date: '2025-10-14', rate: '0.0322' },
+        { date: '2025-10-15', rate: null },
+      ] as never);
+
+      render(<SingleConverter {...mockProps} />);
+      await flushDeferredTrendLoad();
+
+      await waitFor(() => expect(screen.getByText('歷史含缺值，暫不連線。')).toBeInTheDocument());
       expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
     });
   });
 
   describe('貨幣交換時趨勢圖自動更新', () => {
-    it('應該在點擊交換按鈕時重新載入趨勢圖數據', async () => {
-      const mockHistoricalData = [
-        {
-          date: '2025-10-14',
-          data: {
-            updateTime: '2025/10/14 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.025, EUR: 36.07 },
-          },
-        },
-        {
-          date: '2025-10-15',
-          data: {
-            updateTime: '2025/10/15 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.125, EUR: 36.15 },
-          },
-        },
-      ];
-
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue(
-        mockHistoricalData,
-      );
-
+    it('應該在交換幣別後重新載入趨勢圖數據', async () => {
       const onSwapCurrencies = vi.fn();
       const { rerender } = render(
         <SingleConverter {...mockProps} onSwapCurrencies={onSwapCurrencies} />,
       );
-
       await flushDeferredTrendLoad();
+      await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1));
 
-      // 初始載入
-      await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledTimes(1);
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(1);
-      });
-
-      // 點擊交換按鈕
-      const swapButton = screen.getByLabelText('交換幣別');
-      fireEvent.click(swapButton);
-
+      fireEvent.click(screen.getByLabelText('交換幣別'));
       expect(onSwapCurrencies).toHaveBeenCalled();
 
-      // 模擬幣別交換後的重新渲染
+      const usdTwdQuote = boardQuote('USD', 'TWD', '31.05');
       rerender(
         <SingleConverter
           {...mockProps}
           fromCurrency="USD"
           toCurrency="TWD"
+          fxQuote={usdTwdQuote}
+          fxEstimate={boardEstimate('USD', 'TWD', '31.05')}
           onSwapCurrencies={onSwapCurrencies}
         />,
       );
-
       await flushDeferredTrendLoad();
 
-      // 驗證因為 fromCurrency 和 toCurrency 改變，useEffect 重新執行
       await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledTimes(2);
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(2);
+        expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(2);
+        expect(fxSnapshotService.fetchFxHistory).toHaveBeenLastCalledWith(
+          usdTwdQuote.quoteSeriesId,
+          'auto',
+        );
       });
     });
 
-    it('應該在貨幣改變時計算新的匯率比值', async () => {
-      const mockHistoricalData = [
-        {
-          date: '2025-10-14',
-          data: {
-            updateTime: '2025/10/14 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.025, EUR: 36.07 },
-          },
-        },
-        {
-          date: '2025-10-15',
-          data: {
-            updateTime: '2025/10/15 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.125, EUR: 36.15 },
-          },
-        },
-      ];
-
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue(
-        mockHistoricalData,
-      );
-
+    it('應該在貨幣改變時顯示新的匯率並重新載入趨勢', async () => {
       const { rerender } = render(<SingleConverter {...mockProps} />);
-
       await flushDeferredTrendLoad();
-
-      await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledTimes(1);
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(1);
-      });
-
-      // 驗證初始匯率顯示 (TWD → USD)
+      await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1));
       expect(screen.getByText(/1 USD =/)).toBeInTheDocument();
 
-      // 改變目標幣別為 EUR
-      rerender(<SingleConverter {...mockProps} toCurrency="EUR" />);
-
+      rerender(
+        <SingleConverter
+          {...mockProps}
+          toCurrency="EUR"
+          fxQuote={boardQuote('TWD', 'EUR', '0.0277')}
+          fxEstimate={boardEstimate('TWD', 'EUR', '0.0277')}
+        />,
+      );
       await flushDeferredTrendLoad();
 
-      // 驗證匯率顯示更新為 EUR
-      await waitFor(() => {
-        expect(screen.getByText(/1 EUR =/)).toBeInTheDocument();
-      });
-
-      // 驗證重新載入趨勢圖（因為 toCurrency 改變）
-      expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledTimes(2);
-      expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(screen.getByText(/1 EUR =/)).toBeInTheDocument());
+      expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(2);
     });
   });
 
   describe('無需刷新頁面的自動更新機制', () => {
-    it('應該透過 useEffect 依賴自動觸發更新', async () => {
-      const mockHistoricalData = [
-        {
-          date: '2025-10-14',
-          data: {
-            updateTime: '2025/10/14 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.025 },
-          },
-        },
-        {
-          date: '2025-10-15',
-          data: {
-            updateTime: '2025/10/15 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 31.125 },
-          },
-        },
-      ];
-
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue(
-        mockHistoricalData,
-      );
-
+    it('試算匯率更新時即時顯示，同一報價序列不重新載入歷史', async () => {
       const { rerender } = render(<SingleConverter {...mockProps} />);
-
       await flushDeferredTrendLoad();
+      await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1));
 
-      // 初始載入
-      await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledTimes(1);
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(1);
-      });
-
-      // 模擬外部匯率數據更新（無需刷新頁面）
-      const updatedRates = {
-        ...mockExchangeRates,
-        USD: 31.5, // 匯率變動
-      };
-
-      rerender(<SingleConverter {...mockProps} exchangeRates={updatedRates} />);
-
-      // 即時匯率應立即更新（無需重新載入歷史數據）
-      expect(screen.getByText(/31.5000/)).toBeInTheDocument();
-
-      // 歷史數據不需重新載入（exchangeRates 不在 useEffect 依賴中）
-      expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalledTimes(1);
-      expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('趨勢圖匯率比值計算驗證', () => {
-    it('應該正確計算 fromCurrency/toCurrency 的比值', async () => {
-      const mockHistoricalData = [
-        {
-          date: '2025-10-14',
-          data: {
-            updateTime: '2025/10/14 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 30.0, EUR: 36.0 },
-          },
-        },
-        {
-          date: '2025-10-15',
-          data: {
-            updateTime: '2025/10/15 23:39:59',
-            source: 'Taiwan Bank',
-            rates: { ...mockExchangeRates, USD: 32.0, EUR: 38.0 },
-          },
-        },
-      ];
-
-      vi.mocked(exchangeRateHistoryService.fetchHistoricalRatesRange).mockResolvedValue(
-        mockHistoricalData,
+      rerender(
+        <SingleConverter {...mockProps} fxEstimate={boardEstimate('TWD', 'USD', '0.031746032')} />,
       );
 
-      render(<SingleConverter {...mockProps} fromCurrency="USD" toCurrency="EUR" />);
-
-      await flushDeferredTrendLoad();
-
-      await waitFor(() => {
-        expect(exchangeRateHistoryService.fetchHistoricalRatesRange).toHaveBeenCalled();
-        expect(exchangeRateHistoryService.fetchLatestRates).toHaveBeenCalled();
-      });
-
-      // 驗證計算邏輯：
-      // 10/14: fromRate=30, toRate=36 → rate = 30/36 = 0.8333
-      // 10/15: fromRate=32, toRate=38 → rate = 32/38 = 0.8421
-      // 趨勢圖應顯示 USD/EUR 的比值走勢
+      expect(screen.getByText(/31.5000/)).toBeInTheDocument();
+      expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1);
     });
   });
 });

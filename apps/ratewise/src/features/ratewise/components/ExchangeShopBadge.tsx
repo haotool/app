@@ -6,8 +6,8 @@ import { singleConverterLayoutTokens } from '../../../config/design-tokens';
 import {
   getExchangeShopRateAgeHours,
   isExchangeShopRateStale,
-} from '../../../services/moneyboxRateService';
-import type { ExchangeShopBadgeInfo } from '../fxExchangeShopBadge';
+  type ExchangeShopBadgeInfo,
+} from '../fxExchangeShopBadge';
 
 interface ExchangeShopBadgeProps {
   rate: ExchangeShopBadgeInfo;

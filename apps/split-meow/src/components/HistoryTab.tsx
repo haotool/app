@@ -13,7 +13,6 @@ import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '../lib/utils';
 import { isRateStale } from '../lib/exchangeRate';
-import { isFxV3Public } from '@app/shared/fx/public';
 import { MemberAvatar } from './MemberAvatar';
 import { EditExpenseSheet } from './EditExpenseSheet';
 import { SettlementSection, BalancesSection } from './SettlementSection';
@@ -108,7 +107,6 @@ export function HistoryTab() {
       settledPayments: s.settledPayments,
     })),
   );
-  const fxV3Public = isFxV3Public();
   const deleteExpense = useStore((s) => s.deleteExpense);
   const updateExpenseNote = useStore((s) => s.updateExpenseNote);
   const updateExpense = useStore((s) => s.updateExpense);
@@ -508,12 +506,12 @@ export function HistoryTab() {
                             {formatAmount(exp.totalAmount, expenseCurrency(exp))}
                           </p>
                           {(() => {
-                            // KRW 沿用 main 的記帳快照；TWD 僅在 v3 開啟時使用快照。
+                            // 有記帳快照時沿用快照匯率。
                             const from = expenseCurrency(exp);
                             if (from === currency) return null;
                             const to = from === 'KRW' ? ('TWD' as const) : ('KRW' as const);
                             const hasSavedRate = exp.exchangeRateKrwPerTwd != null;
-                            const useSavedRate = from === 'KRW' || (fxV3Public && hasSavedRate);
+                            const useSavedRate = from === 'KRW' || hasSavedRate;
                             const rate = useSavedRate ? exp.exchangeRateKrwPerTwd : krwPerTwd;
                             const approx = convertAmount(exp.totalAmount, from, to, rate);
                             if (approx === null) return null;
@@ -522,17 +520,16 @@ export function HistoryTab() {
                                 <p className="text-[10px] font-medium text-on-surface-variant/70 whitespace-nowrap">
                                   ≈ {formatAmount(approx, to)}
                                 </p>
-                                {fxV3Public && hasSavedRate && exp.rateIsFallback && (
+                                {hasSavedRate && exp.rateIsFallback && (
                                   <p className="text-[10px] font-medium text-tertiary whitespace-nowrap">
                                     {t('settings.rate_fallback')}
                                   </p>
                                 )}
-                                {(!fxV3Public || !hasSavedRate) &&
-                                  isRateStale(rateUpdatedAtIso) && (
-                                    <p className="text-[10px] font-medium text-tertiary whitespace-nowrap">
-                                      {t('settings.rate_stale')}
-                                    </p>
-                                  )}
+                                {!hasSavedRate && isRateStale(rateUpdatedAtIso) && (
+                                  <p className="text-[10px] font-medium text-tertiary whitespace-nowrap">
+                                    {t('settings.rate_stale')}
+                                  </p>
+                                )}
                               </>
                             );
                           })()}

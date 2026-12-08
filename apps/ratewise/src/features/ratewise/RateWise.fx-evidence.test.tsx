@@ -6,35 +6,12 @@ import { formatIsoTimestamp } from '../../utils/timeFormatter';
 import { normalizeQuote } from '@app/shared/fx';
 import { useConverterStore } from '../../stores/converterStore';
 import RateWise from './RateWise';
-import type * as ApiEndpointsModule from '../../config/api-endpoints';
 
-vi.mock('../../config/api-endpoints', async (importOriginal) => ({
-  ...(await importOriginal<typeof ApiEndpointsModule>()),
-  FX_V3_PUBLIC: true,
-  isFxV3Public: () => true,
-}));
 vi.mock('../../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-// v3 公開時頁面不得讀取 v2 牌告或 MoneyBox legacy 端點。
-vi.mock('./hooks/useExchangeRates', () => ({
-  useExchangeRates: () => {
-    throw new Error('v3 頁面不得讀取 v2 牌告');
-  },
-}));
-vi.mock('./hooks/useMoneyBoxRates', () => ({
-  useMoneyBoxRates: () => {
-    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
-  },
-}));
-vi.mock('./hooks/useMoneyBoxRatesMap', () => ({
-  useMoneyBoxRatesMap: () => {
-    throw new Error('v3 頁面不得讀取 MoneyBox legacy 端點');
-  },
-}));
 const fxState = vi.hoisted(() => ({
   error: null as string | null,
   fallback: false,
   rows: null as unknown[] | null,
-  legacyMoneyBoxRate: null as unknown,
   lastUpdate: null as string | null,
   providerStatuses: undefined as Map<string, string> | undefined,
 }));
@@ -83,7 +60,6 @@ beforeEach(() => {
   fxState.error = null;
   fxState.fallback = false;
   fxState.providerStatuses = undefined;
-  fxState.legacyMoneyBoxRate = null;
   fxState.lastUpdate = null;
   useConverterStore.setState({
     fromCurrency: 'USD',
@@ -183,20 +159,9 @@ it('tells the user when a refresh failed and cached verified quotes are still sh
   fxState.error = null;
 });
 
-it('builds the exchange shop badge from the verified v3 quote instead of the legacy endpoint', () => {
+it('換錢所徽章取自已驗證的 v3 quote', () => {
   const published = '2026-09-30T08:00:00Z';
   fxState.lastUpdate = published;
-  fxState.legacyMoneyBoxRate = {
-    currency: 'KRW',
-    sell: 1,
-    buy: 1,
-    updateTime: 'LEGACY-STAMP',
-    timestamp: null,
-    source: 'MoneyBox',
-    sourceUrl: 'https://example.com',
-    providerName: '明洞換匯所',
-    isFallback: true,
-  };
   fxState.rows = normalizeQuote({
     ...source,
     providerId: 'moneybox',
@@ -225,9 +190,7 @@ it('builds the exchange shop badge from the verified v3 quote instead of the leg
   );
   const badge = screen.getByTestId('ratewise-data-source');
   expect(badge).toHaveTextContent(formatIsoTimestamp(published, { includeYear: true }));
-  expect(badge).not.toHaveTextContent('LEGACY-STAMP');
   expect(badge).not.toHaveTextContent('備援');
-  fxState.legacyMoneyBoxRate = null;
   fxState.lastUpdate = null;
 });
 

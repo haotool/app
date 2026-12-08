@@ -1,5 +1,4 @@
 import { FxContextControls } from '../features/ratewise/components/FxContextControls';
-import { isFxV3Public } from '../config/api-endpoints';
 import { getFxQuoteNotices } from '../features/ratewise/fxQuoteNotices';
 /**
  * Multi-Currency Converter Page - ParkKeeper 風格
@@ -16,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, RefreshCw, Clock } from 'lucide-react';
 import { MultiConverter as MultiConverterComponent } from '../features/ratewise/components/MultiConverter';
 import { SEOHelmet } from '../components/SEOHelmet';
-import { useBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
+import { useFxBoardRates } from '../features/ratewise/hooks/useFxBoardRates';
 import { useCurrencyConverter } from '../features/ratewise/hooks/useCurrencyConverter';
 import { MultiConverterSkeleton } from '../components/SkeletonLoader';
 import { formatDisplayTime } from '../utils/timeFormatter';
@@ -45,13 +44,11 @@ export default function MultiConverter() {
   }, []);
 
   const {
-    rates: exchangeRates,
-    details,
     isLoading: ratesLoading,
     error: ratesError,
     lastUpdate,
     lastFetchedAt,
-  } = useBoardRates();
+  } = useFxBoardRates();
 
   const {
     fxQuotes,
@@ -64,37 +61,33 @@ export default function MultiConverter() {
     multiAmounts,
     sortedCurrencies,
     rateMode,
-    exchangeShopRatesByCurrency,
     handleMultiAmountChange,
     quickAmount,
     setBaseCurrency,
     baseCurrency,
     favorites,
     toggleFavorite,
-  } = useCurrencyConverter({ exchangeRates, details, rateType, rateSource, mode: 'multi' });
+  } = useCurrencyConverter({ rateType, rateSource, mode: 'multi' });
 
   const providerPreference = useConverterStore((state) => state.providerPreference);
   const serviceCountry = useConverterStore((state) => state.serviceCountry);
   // 與 converter 的報價時鐘同頻（每分鐘）：離線或刷新失敗時，報價跨過新鮮度門檻也要更新提示。
   const [clockMs, setClockMs] = useState(() => Date.now());
   useEffect(() => {
-    if (!isFxV3Public()) return;
     const timer = setInterval(() => setClockMs(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
   const fxNotices = useMemo(
     () =>
-      isFxV3Public()
-        ? getFxQuoteNotices({
-            quotes: fxQuotes,
-            providerStatuses,
-            preference: providerPreference,
-            now: new Date(clockMs).toISOString(),
-            refreshFailed: Boolean(fxError),
-            serviceCountry,
-            fallbackActive: fxFallbackActive,
-          })
-        : [],
+      getFxQuoteNotices({
+        quotes: fxQuotes,
+        providerStatuses,
+        preference: providerPreference,
+        now: new Date(clockMs).toISOString(),
+        refreshFailed: Boolean(fxError),
+        serviceCountry,
+        fallbackActive: fxFallbackActive,
+      }),
     [
       fxQuotes,
       providerStatuses,
@@ -201,8 +194,6 @@ export default function MultiConverter() {
               rateType={rateType}
               rateMode={rateMode}
               rateSource={rateSource}
-              details={details}
-              exchangeShopRatesByCurrency={exchangeShopRatesByCurrency}
               favorites={favorites}
               onAmountChange={handleMultiAmountChange}
               onQuickAmount={handleQuickAmount}
@@ -226,7 +217,7 @@ export default function MultiConverter() {
           </div>
         </section>
 
-        {isFxV3Public() && <FxContextControls quotes={fxQuotes} />}
+        <FxContextControls quotes={fxQuotes} />
 
         {/* 更新時間區塊 - 固定在底部 */}
         {!ratesLoading && lastUpdate && (

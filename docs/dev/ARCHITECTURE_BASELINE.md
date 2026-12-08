@@ -77,7 +77,7 @@ apps/ratewise/src/
 │   │   │   └── HistoricalRateChart.tsx
 │   │   └── hooks/
 │   │       ├── useCurrencyConverter.ts  # 主邏輯 hook（~400 行）
-│   │       ├── useExchangeRates.ts      # 匯率資料 hook
+│   │       ├── useFxBoardRates.ts       # v3 牌告狀態 hook
 │   │       └── useHistoricalRates.ts    # 歷史匯率 hook
 │   │
 │   └── calculator/                 # 計算機功能
@@ -98,8 +98,7 @@ apps/ratewise/src/
 │           └── haptic.ts
 │
 ├── services/                       # 資料服務層
-│   ├── exchangeRateService.ts      # 匯率 API（多層快取）
-│   └── exchangeRateHistoryService.ts  # 歷史匯率服務
+│   └── fxSnapshotService.ts        # v3 release 驗證、快取與歷史
 │
 ├── stores/
 │   └── converterStore.ts           # Zustand 全域狀態（持久化）
@@ -171,7 +170,7 @@ apps/ratewise/src/
 │  stores/           features/*/hooks/                │
 │  ┌──────────────┐  ┌─────────────────────────────┐  │
 │  │converterStore│  │ useCurrencyConverter        │  │
-│  │ (Zustand)    │  │ useExchangeRates             │  │
+│  │ (Zustand)    │  │ useFxBoardRates / useFxQuotes│  │
 │  │              │  │ useHistoricalRates           │  │
 │  └──────────────┘  └─────────────────────────────┘  │
 └─────────────────────────────────────────────────────┘
@@ -180,12 +179,10 @@ apps/ratewise/src/
 ┌─────────────────────────────────────────────────────┐
 │                  Service Layer                       │
 │  services/                                          │
-│  ┌─────────────────┐  ┌───────────────────────────┐ │
-│  │exchangeRateService│  │exchangeRateHistoryService│ │
-│  │ ├ localStorage  │  │ ├ GitHub raw CDN          │ │
-│  │ ├ IndexedDB     │  │ └ 歷史數據快取             │ │
-│  │ └ GitHub CDN    │  └───────────────────────────┘ │
-│  └─────────────────┘                                │
+│  ┌───────────────────────────────────────────────┐  │
+│  │ fxSnapshotService（v3 current → manifest →    │  │
+│  │ snapshot/history，SHA-256 驗證後才快取）       │  │
+│  └───────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────┘
          │                    │
          ▼                    ▼

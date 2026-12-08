@@ -3,13 +3,11 @@ import '@testing-library/jest-dom/vitest';
 import i18n from 'i18next';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ExchangeShopBadge } from '../ExchangeShopBadge';
-import type { ExchangeShopRate } from '../../../../services/moneyboxRateService';
+import type { ExchangeShopBadgeInfo } from '../../fxExchangeShopBadge';
 import en from '../../../../i18n/locales/en';
 
-const baseRate: ExchangeShopRate = {
+const baseRate: ExchangeShopBadgeInfo = {
   currency: 'KRW',
-  sell: 43.2,
-  buy: 44.1,
   updateTime: '2026-05-07 09:30:00',
   timestamp: '2026-05-07T04:00:00.000Z',
   source: 'MoneyBox',

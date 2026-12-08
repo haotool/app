@@ -5,17 +5,7 @@ import { SingleConverter } from '../SingleConverter';
 import type { CurrencyCode } from '../../types';
 import { CURRENCY_DEFINITIONS } from '../../constants';
 import { singleConverterLayoutTokens } from '../../../../config/design-tokens';
-import type { ExchangeShopRate } from '../../../../services/moneyboxRateService';
-
-// Mock services
-vi.mock('../../../../services/exchangeRateHistoryService', () => ({
-  fetchHistoricalRatesRange: vi.fn().mockResolvedValue([]),
-  fetchLatestRates: vi.fn().mockResolvedValue({
-    updateTime: '2025/11/29 08:00:00',
-    source: 'Taiwan Bank',
-    rates: {},
-  }),
-}));
+import { boardEstimate } from '../../../../__tests__/helpers/fxFixtures';
 
 // Mock lightweight-charts
 vi.mock('lightweight-charts', () => ({
@@ -60,33 +50,12 @@ vi.mock('lightweight-charts', () => ({
 }));
 
 describe('SingleConverter - 核心功能測試', () => {
-  const mockExchangeRates: Record<CurrencyCode, number | null> = {
-    TWD: 1,
-    USD: 31.665,
-    EUR: 36.94,
-    JPY: 0.2047,
-    GBP: 42.49,
-    AUD: 20.96,
-    CAD: 22.89,
-    SGD: 24.56,
-    CHF: 39.46,
-    KRW: 0.0236,
-    CNY: 4.506,
-    HKD: 4.081,
-    NZD: 18.38,
-    THB: 1.0393,
-    PHP: 0.6016,
-    IDR: 0.0022,
-    VND: 0.0014,
-    MYR: 8.097,
-  };
-
   const mockProps = {
     fromCurrency: 'TWD' as CurrencyCode,
     toCurrency: 'USD' as CurrencyCode,
     fromAmount: '1000',
     toAmount: '31.58',
-    exchangeRates: mockExchangeRates,
+    fxEstimate: boardEstimate('TWD', 'USD', '0.03158'),
     rateType: 'spot' as const,
     rateMode: 'sell' as const,
     onFromCurrencyChange: vi.fn(),
@@ -101,18 +70,6 @@ describe('SingleConverter - 核心功能測試', () => {
 
   const getSpotRateButton = () => screen.getByRole('button', { name: /即期/ });
   const getCashRateButton = () => screen.getByRole('button', { name: /現金/ });
-
-  const mockMoneyBoxRate: ExchangeShopRate = {
-    currency: 'KRW',
-    sell: 44.85,
-    buy: 45.1,
-    updateTime: '2026/05/07 16:33:55',
-    timestamp: new Date().toISOString(), // 新鮮資料：預設不觸發過期揭露
-    source: 'MoneyBox',
-    sourceUrl: 'https://moneybox-exchange.com/zh-CHT/exchange',
-    providerName: '明洞換匯所',
-    isFallback: false,
-  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -321,13 +278,6 @@ describe('SingleConverter - 核心功能測試', () => {
           fromCurrency="TWD"
           toCurrency="KRW"
           rateType="cash"
-          details={{
-            KRW: {
-              name: '韓元',
-              spot: { buy: 0, sell: null },
-              cash: { buy: 0.0226, sell: 0.024 },
-            },
-          }}
           rateTypeAvailability={{ spot: false, cash: true }}
         />,
       );
@@ -346,13 +296,6 @@ describe('SingleConverter - 核心功能測試', () => {
           fromCurrency="TWD"
           toCurrency="KRW"
           rateType="cash"
-          details={{
-            KRW: {
-              name: '韓元',
-              spot: { buy: 0, sell: null },
-              cash: { buy: 0.0226, sell: 0.024 },
-            },
-          }}
           rateTypeAvailability={{ spot: false, cash: true }}
         />,
       );
@@ -371,13 +314,6 @@ describe('SingleConverter - 核心功能測試', () => {
           fromCurrency="TWD"
           toCurrency="KRW"
           rateType="cash"
-          details={{
-            KRW: {
-              name: '韓元',
-              spot: { buy: 0, sell: null },
-              cash: { buy: 0.0226, sell: 0.024 },
-            },
-          }}
           rateTypeAvailability={{ spot: false, cash: true }}
         />,
       );
@@ -399,13 +335,6 @@ describe('SingleConverter - 核心功能測試', () => {
           fromCurrency="TWD"
           toCurrency="KRW"
           rateType="cash"
-          details={{
-            KRW: {
-              name: '韓元',
-              spot: { buy: 0, sell: null },
-              cash: { buy: 0.0226, sell: 0.024 },
-            },
-          }}
           rateTypeAvailability={{ spot: false, cash: true }}
         />,
       );
@@ -559,14 +488,7 @@ describe('SingleConverter - 核心功能測試', () => {
         <SingleConverter
           {...mockProps}
           rateMode="auto"
-          exchangeRates={{ ...mockExchangeRates, USD: 31.665 }}
-          details={{
-            USD: {
-              name: '美元',
-              spot: { buy: 30.87, sell: 30.97 },
-              cash: { buy: 30.4, sell: 31.4 },
-            },
-          }}
+          fxEstimate={boardEstimate('TWD', 'USD', '0.032289312')}
         />,
       );
 
@@ -582,8 +504,8 @@ describe('SingleConverter - 核心功能測試', () => {
           fromCurrency="TWD"
           toCurrency="KRW"
           rateSource="exchange-shop"
-          moneyBoxRate={mockMoneyBoxRate}
-          exchangeShopCurrency="KRW"
+          hasExchangeShop
+          fxEstimate={boardEstimate('TWD', 'KRW', '44.85')}
         />,
       );
 
@@ -597,8 +519,8 @@ describe('SingleConverter - 核心功能測試', () => {
           fromCurrency="KRW"
           toCurrency="TWD"
           rateSource="exchange-shop"
-          moneyBoxRate={mockMoneyBoxRate}
-          exchangeShopCurrency="KRW"
+          hasExchangeShop
+          fxEstimate={boardEstimate('KRW', 'TWD', '0.022172949')}
         />,
       );
 
@@ -606,12 +528,6 @@ describe('SingleConverter - 核心功能測試', () => {
     });
 
     it('auto 模式 KRW→TWD 時，副標應顯示主方向匯率的倒數', () => {
-      const exchangeShopRate: ExchangeShopRate = {
-        ...mockMoneyBoxRate,
-        sell: 44.9,
-        buy: 45.1,
-      };
-
       render(
         <SingleConverter
           {...mockProps}
@@ -619,8 +535,8 @@ describe('SingleConverter - 核心功能測試', () => {
           toCurrency="TWD"
           rateMode="auto"
           rateSource="exchange-shop"
-          moneyBoxRate={exchangeShopRate}
-          exchangeShopCurrency="KRW"
+          hasExchangeShop
+          fxEstimate={boardEstimate('KRW', 'TWD', '0.022172949')}
         />,
       );
 
@@ -630,12 +546,6 @@ describe('SingleConverter - 核心功能測試', () => {
     });
 
     it('auto 模式 TWD→KRW 時，副標應顯示主方向匯率的倒數', () => {
-      const exchangeShopRate: ExchangeShopRate = {
-        ...mockMoneyBoxRate,
-        sell: 44.9,
-        buy: 45.1,
-      };
-
       render(
         <SingleConverter
           {...mockProps}
@@ -643,8 +553,8 @@ describe('SingleConverter - 核心功能測試', () => {
           toCurrency="KRW"
           rateMode="auto"
           rateSource="exchange-shop"
-          moneyBoxRate={exchangeShopRate}
-          exchangeShopCurrency="KRW"
+          hasExchangeShop
+          fxEstimate={boardEstimate('TWD', 'KRW', '44.9')}
         />,
       );
 

@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+449
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+450
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-08
+- ID：reward-fx-v3-remove-legacy
+- 原因：v3 全面上線後，App 與 split-meow 仍保留 FX_V3_PUBLIC 開關與整套 v2 讀取、SW 路由與離線頁死碼，維護成本高且測試只驗證回滾路徑。
+- 解法：移除開關、vite plugin 與 v2 模組（38 檔），舊 SW 快取於 activate 清除；生成器收斂為 v3（產物逐位元組相同），測試改以 v3 fixture 保留行為斷言，失效的 E2E 改測 v3 請求。
 
 - 日期：2026-12-08
 - ID：reward-fx-v3-app-readers

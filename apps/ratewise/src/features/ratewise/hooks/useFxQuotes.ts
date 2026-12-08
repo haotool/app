@@ -5,12 +5,11 @@ import {
   readActiveRelease,
   refreshActiveRelease,
 } from '../../../services/fxSnapshotService';
-import { isFxV3Public } from '../../../config/api-endpoints';
 
 export type FxProviderStatus = 'ok' | 'failed' | 'carried_forward';
 
 export function useFxQuotes(enabled = true) {
-  const active = enabled && isFxV3Public();
+  const active = enabled;
   const [release, setRelease] = useState<ActiveRelease | null>(null);
   const [isLoading, setLoading] = useState(active);
   const [error, setError] = useState<string | null>(null);

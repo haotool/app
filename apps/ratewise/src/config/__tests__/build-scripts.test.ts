@@ -155,15 +155,6 @@ async function readRateProviderPublicMetadataSource() {
   return readFile(scriptPath, 'utf-8');
 }
 
-async function readBuildTimeRatesFixture() {
-  const ratesPath = path.resolve(__dirname, '../generated/build-time-rates.json');
-  return JSON.parse(await readFile(ratesPath, 'utf-8')) as {
-    timestamp: unknown;
-    updateTime: unknown;
-    details?: Record<string, unknown>;
-  };
-}
-
 async function readSeoPathsConfig() {
   const configPath = path.resolve(__dirname, '../../../seo-paths.config.mjs');
   return readFile(configPath, 'utf-8');
@@ -857,7 +848,6 @@ describe('ratewise build scripts', () => {
    * - src/config/__tests__/ — 包含 canary 與本測試自身
    * - src/features/ratewise/ — `ratewise` 是 technical codename，permanent identifier
    * - src/routes.tsx — 直接 import RateWise component（symbol，不是品牌字串）
-   * - src/services/exchangeRateService.ts — 註解引用 RateWise.tsx 檔名
    * - src/jsonld.test.ts / urlNormalization.test.ts — 引用 RateWise.tsx 檔案路徑
    * - src/llms-txt.spec.ts — 已收斂（白名單只是防守備）
    * - src/utils/versionManager.ts — 註解引用 RateWise.tsx 為呼叫者
@@ -874,7 +864,6 @@ describe('ratewise build scripts', () => {
           'features/ratewise/RateWise.test.tsx',
           'features/ratewise/storage-keys.ts',
           'routes.tsx',
-          'services/exchangeRateService.ts',
           'jsonld.test.ts',
           'middleware/urlNormalization.test.ts',
           'llms-txt.spec.ts',
@@ -1028,16 +1017,10 @@ describe('ratewise build scripts', () => {
   });
 
   it('should document rate API timestamp and base-currency fields from the data fixture SSOT', async () => {
-    const fixture = await readBuildTimeRatesFixture();
     const openApiGenerator = await readOpenApiGenerator();
     const openDataPage = await readOpenDataPageSource();
 
-    expect(typeof fixture.timestamp).toBe('string');
-    expect(typeof fixture.updateTime).toBe('string');
-    expect(fixture.details).not.toHaveProperty('TWD');
-
-    // v3 公開前 openapi 維持 2.1.0；FX_V3_PUBLIC 翻轉時才升為 3.0.0。
-    expect(openApiGenerator).toContain("const API_VERSION = FX_V3_PUBLIC ? '3.0.0' : '2.1.0'");
+    expect(openApiGenerator).toContain("const API_VERSION = '3.0.0'");
     expect(openApiGenerator).toContain("schemaVersion: '3.0'");
     expect(openApiGenerator).toContain("'/ratewise/api/v3/current.json'");
     expect(openApiGenerator).toContain('ExchangeShopRateV2');

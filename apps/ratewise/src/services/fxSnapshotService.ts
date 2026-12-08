@@ -6,7 +6,6 @@ import {
   type ActiveRelease,
 } from '@app/shared/fx/release';
 import type { FxRateMode } from '@app/shared/fx';
-import { isFxV3Public } from '@app/shared/fx/public';
 
 const FX_CACHE_PREFIX = 'ratewise.fx.v3.';
 const HISTORY_CACHE_PREFIX = `${FX_CACHE_PREFIX}history:`;
@@ -113,9 +112,6 @@ function saveCache(key: string, value: string): void {
     }
   }
 }
-
-// 啟動時回滾旗標會清除 v3 快取，不碰使用者設定。
-if (!isFxV3Public()) clearFxV3Storage();
 
 interface HistoryRow {
   date: string;

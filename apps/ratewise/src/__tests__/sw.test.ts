@@ -376,9 +376,9 @@ describe('Service Worker Cache Strategies', () => {
     expect(sourceCode).toContain("const HTML_CACHE_NAME = 'ratewise-html-cache'");
     expect(sourceCode).toContain('clearNavigationHtmlCacheOnActivate');
     expect(sourceCode).toContain('caches.delete(HTML_CACHE_NAME)');
-    expect(sourceCode).toContain('clearInactiveFxHistoryCachesOnActivate');
+    expect(sourceCode).toContain('clearLegacyFxCachesOnActivate');
     expect(sourceCode).toContain('Promise.all([');
-    expect(sourceCode).toContain('clearInactiveFxHistoryCachesOnActivate(),');
+    expect(sourceCode).toContain('clearLegacyFxCachesOnActivate()]');
     expect(sourceCode).toContain('ensureOfflineHtmlCached()');
   });
 

@@ -11,7 +11,7 @@ import {
   type AlternativeProvider,
 } from '../generated/seo-rate-examples';
 import { RATING_SNAPSHOT } from '../generated/rating-snapshot';
-import { FX_V3_PUBLIC, RATES_API } from '../api-endpoints';
+import { RATES_API } from '../api-endpoints';
 import { FX_PUBLISHER } from '../../../../shared/fx/publisher-metadata.mjs';
 import { FX_PROVIDER_METADATA } from '../../../../shared/fx/provider-metadata.mjs';
 import {
@@ -562,9 +562,7 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
     '@context': 'https://schema.org',
     '@type': 'Dataset',
     name: `${APP_INFO.shortName} 匯率開放資料`,
-    description: FX_V3_PUBLIC
-      ? `${APP_INFO.shortName} 提供臺灣銀行牌告匯率與 MoneyBox 換錢所（KRW/TWD）的 v3 方向化開放 JSON 資料集，包含 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種台銀外幣的現金與即期報價、來源時間與不可變快照；並提供 v3 contract、最新 release、歷史匯率與 OpenAPI 規格。程式碼採 GPL 授權，來源資料的使用與再散布仍以各 provider 條款為準。`
-      : `${APP_INFO.shortName} 提供臺灣銀行牌告匯率與 MoneyBox 換錢所（KRW/TWD）的開放 JSON 資料集，包含 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種台銀外幣的現金與即期四種報價，以及 v2 語意欄位（customerBuyForeignRate、quoteUnit）對照；並提供最新匯率、歷史匯率與 OpenAPI 規格。程式碼採 GPL 授權，來源資料的使用與再散布仍以各 provider 條款為準。`,
+    description: `${APP_INFO.shortName} 提供臺灣銀行牌告匯率與 MoneyBox 換錢所（KRW/TWD）的 v3 方向化開放 JSON 資料集，包含 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種台銀外幣的現金與即期報價、來源時間與不可變快照；並提供 v3 contract、最新 release、歷史匯率與 OpenAPI 規格。程式碼採 GPL 授權，來源資料的使用與再散布仍以各 provider 條款為準。`,
     url: buildCanonicalUrl('/open-data/'),
     identifier: `${SITE_BASE_URL}open-data/#bank-of-taiwan-exchange-rate-dataset`,
     isAccessibleForFree: true,
@@ -590,15 +588,12 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
       url: buildCanonicalUrl('/open-data/'),
     },
     distribution: [
-      // v3 宣告由 FX_V3_PUBLIC 統一控制；不用三元式，避免 markdown 鏡像守門誤判非字串分支。
-      ...[
-        {
-          '@type': 'DataDownload',
-          name: '匯率 API v3 發版指標（current pointer）',
-          contentUrl: RATES_API.v3Current,
-          encodingFormat: 'application/json',
-        },
-      ].filter(() => FX_V3_PUBLIC),
+      {
+        '@type': 'DataDownload',
+        name: '匯率 API v3 發版指標（current pointer）',
+        contentUrl: RATES_API.v3Current,
+        encodingFormat: 'application/json',
+      },
       {
         '@type': 'DataDownload',
         name: '最新匯率 JSON',
@@ -1231,9 +1226,7 @@ export const GUIDE_PAGE_SEO = {
 export const OPEN_DATA_PAGE_FAQ = [
   {
     question: '如何取得最新匯率資料？',
-    answer: FX_V3_PUBLIC
-      ? `新整合請先 GET v3 current pointer（${RATES_API.v3Current}），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。${RATES_API.latestCdn} 仍保留作 legacy adapter，不能取代 v3 hash chain。`
-      : `直接 GET \`${RATES_API.latestCdn}\`，無需 API Key。回傳 JSON 包含 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣（共 ${SUPPORTED_CURRENCY_COUNT} 種）的現金買入、現金賣出、即期買入、即期賣出四種報價。建議 client 端自行快取 5 分鐘，與資料更新頻率一致，避免無意義重複請求。`,
+    answer: `新整合請先 GET v3 current pointer（${RATES_API.v3Current}），再依 manifest 的 SHA-256 references 讀取 provider snapshot；每筆 quote 以 fromCurrency、toCurrency、rate（每 1 來源幣可取得的目標幣 decimal string）表達。${RATES_API.latestCdn} 仍保留作 legacy adapter，不能取代 v3 hash chain。`,
   },
   {
     question: 'jsDelivr CDN 和 GitHub Raw 端點有何差異？',
@@ -1241,9 +1234,7 @@ export const OPEN_DATA_PAGE_FAQ = [
   },
   {
     question: '有備援端點嗎？',
-    answer: FX_V3_PUBLIC
-      ? `有。v3 以 canonical（\`${RATES_API.v3Current}\`）優先，失敗時以同一相對路徑切換到 GitHub Raw（\`${RATES_API.v3CurrentFallback}\`）；兩者的 manifest 與報價檔案都須在使用前驗證 SHA-256。legacy adapter 備援端點為 \`${RATES_API.latestRaw}\`。`
-      : `有。jsDelivr CDN 不可用時會自動切換至 GitHub Raw 端點 \`${RATES_API.latestRaw}\`，GitHub Raw 仍有短期快取，建議避免高頻輪詢。`,
+    answer: `有。v3 以 canonical（\`${RATES_API.v3Current}\`）優先，失敗時以同一相對路徑切換到 GitHub Raw（\`${RATES_API.v3CurrentFallback}\`）；兩者的 manifest 與報價檔案都須在使用前驗證 SHA-256。legacy adapter 備援端點為 \`${RATES_API.latestRaw}\`。`,
   },
   {
     question: '如何查詢歷史匯率？',
@@ -1252,12 +1243,8 @@ export const OPEN_DATA_PAGE_FAQ = [
 ] as const satisfies readonly FAQEntry[];
 
 export const OPEN_DATA_PAGE_SEO = {
-  title: FX_V3_PUBLIC
-    ? '開放資料 API v3 — 方向化匯率 JSON 端點'
-    : '開放資料 API — 台銀牌告匯率 JSON 端點',
-  description: FX_V3_PUBLIC
-    ? `${APP_INFO.shortName} 提供臺灣銀行與 MoneyBox 的 v3 方向化匯率 JSON：不可變 release manifest、SHA-256 objects、來源/擷取時間與 legacy adapter，支援 curl / JS / Python 查詢。免 API Key；資料使用依各 provider 條款。`
-    : `${APP_INFO.shortName} 開放台灣銀行牌告匯率 JSON 資料：jsDelivr CDN 與 GitHub Raw 雙端點，支援 curl / JS / Python 查詢。免費、免 API Key。`,
+  title: '開放資料 API v3 — 方向化匯率 JSON 端點',
+  description: `${APP_INFO.shortName} 提供臺灣銀行與 MoneyBox 的 v3 方向化匯率 JSON：不可變 release manifest、SHA-256 objects、來源/擷取時間與 legacy adapter，支援 curl / JS / Python 查詢。免 API Key；資料使用依各 provider 條款。`,
   pathname: '/open-data/',
   breadcrumb: [
     { name: `${APP_INFO.shortName} 首頁`, item: '/' },
@@ -1266,9 +1253,7 @@ export const OPEN_DATA_PAGE_SEO = {
   answerCapsule: [
     {
       question: '要串接最新台銀牌告匯率，應該用哪個端點？',
-      answer: FX_V3_PUBLIC
-        ? `新整合應讀取 v3 current pointer：${RATES_API.v3Current}，再沿 manifest 取得台銀 provider snapshot 並驗證 SHA-256；legacy latest.json 僅供相容讀取。`
-        : `最新台銀牌告匯率建議直接讀取 latest.json：${RATES_API.latestCdn}。這是免 API Key 的主要 CDN 端點，適合正式環境。`,
+      answer: `新整合應讀取 v3 current pointer：${RATES_API.v3Current}，再沿 manifest 取得台銀 provider snapshot 並驗證 SHA-256；legacy latest.json 僅供相容讀取。`,
     },
     {
       question: `SEO 與 AI 引用應該連到哪種 ${APP_INFO.shortName} URL？`,
@@ -1279,30 +1264,23 @@ export const OPEN_DATA_PAGE_SEO = {
   faqContent: [...OPEN_DATA_PAGE_FAQ],
   howTo: {
     name: `如何呼叫 ${APP_INFO.shortName} 開放匯率 API`,
-    description: FX_V3_PUBLIC
-      ? '透過 v3 current pointer 與 content-addressed snapshot 取得方向化牌告匯率；免 API Key，資料使用依 provider 條款。'
-      : '透過 jsDelivr CDN 端點取得台銀牌告匯率 JSON 資料，免費、免 API Key。',
+    description:
+      '透過 v3 current pointer 與 content-addressed snapshot 取得方向化牌告匯率；免 API Key，資料使用依 provider 條款。',
     steps: [
       {
         position: 1,
         name: '選擇端點',
-        text: FX_V3_PUBLIC
-          ? `先讀取 ${RATES_API.v3Current}；GitHub Raw 失敗時改用 jsDelivr 發版指標。取得指標後須沿 manifest 驗證 SHA-256。`
-          : '建議使用 jsDelivr CDN 主要端點，全球加速，適合生產環境。GitHub Raw 為備援。',
+        text: `先讀取 ${RATES_API.v3Current}；GitHub Raw 失敗時改用 jsDelivr 發版指標。取得指標後須沿 manifest 驗證 SHA-256。`,
       },
       {
         position: 2,
         name: '呼叫最新匯率',
-        text: FX_V3_PUBLIC
-          ? `使用 curl 或任何 HTTP 客戶端 GET ${RATES_API.v3Current}，無需 API Key，再依 manifest 讀取 provider snapshot。`
-          : `使用 curl 或任何 HTTP 客戶端，GET ${RATES_API.latestCdn}，無需 API Key。`,
+        text: `使用 curl 或任何 HTTP 客戶端 GET ${RATES_API.v3Current}，無需 API Key，再依 manifest 讀取 provider snapshot。`,
       },
       {
         position: 3,
         name: '解析 JSON',
-        text: FX_V3_PUBLIC
-          ? 'snapshot 的 canonical quote 以 fromCurrency、toCurrency、rate decimal string 與 sourceQuote 條件表達；不要從 buy/sell 欄位名稱猜方向。'
-          : '回傳 JSON 包含 details.{幣別}.cash.buy/sell 與 details.{幣別}.spot.buy/sell 四種報價。',
+        text: 'snapshot 的 canonical quote 以 fromCurrency、toCurrency、rate decimal string 與 sourceQuote 條件表達；不要從 buy/sell 欄位名稱猜方向。',
       },
     ],
   },
@@ -1314,9 +1292,7 @@ export const OPEN_DATA_PAGE_SEO = {
     ),
     buildTechArticleJsonLd(
       '開放資料 API — 台銀牌告匯率 JSON 端點',
-      FX_V3_PUBLIC
-        ? `${APP_INFO.shortName} 開放台灣銀行牌告匯率 JSON 資料：v3 current pointer、SHA-256 manifest/object 驗證與 legacy adapter，支援 curl / JS / Python 查詢。免 API Key；資料使用依 provider 條款。`
-        : `${APP_INFO.shortName} 開放台灣銀行牌告匯率 JSON 資料：jsDelivr CDN 與 GitHub Raw 雙端點，支援 curl / JS / Python 查詢。免費、免 API Key。`,
+      `${APP_INFO.shortName} 開放台灣銀行牌告匯率 JSON 資料：v3 current pointer、SHA-256 manifest/object 驗證與 legacy adapter，支援 curl / JS / Python 查詢。免 API Key；資料使用依 provider 條款。`,
       '/open-data/',
       GUIDE_PUBLISH_DATES.openData,
       {
@@ -1332,9 +1308,7 @@ export const OPEN_DATA_PAGE_SEO = {
           'curl',
           'fetch',
         ],
-        articleBody: FX_V3_PUBLIC
-          ? `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key。先從 GitHub Raw 取得 v3 發版指標，並依 manifest 與 SHA-256 objects 追溯 provider snapshot。jsDelivr 提供發版指標備援及不可變檔案。legacy latest/history 端點只作相容投影。資料使用與再散布依 provider 條款，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`
-          : `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key，免費使用。主要端點透過 jsDelivr CDN 加速，備援端點透過 GitHub Raw。支援最新匯率（約每 5 分鐘檢查更新）與歷史匯率查詢，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`,
+        articleBody: `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key。先從 GitHub Raw 取得 v3 發版指標，並依 manifest 與 SHA-256 objects 追溯 provider snapshot。jsDelivr 提供發版指標備援及不可變檔案。legacy latest/history 端點只作相容投影。資料使用與再散布依 provider 條款，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`,
         speakableCssSelectors: ['h1', 'h3'],
         proficiencyLevel: 'Beginner',
         dependencies: ['HTTP', 'JSON', 'curl 或 fetch'],

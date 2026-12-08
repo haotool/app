@@ -19,7 +19,7 @@ vi.mock('vite-react-ssg', () => ({
 }));
 
 vi.mock('../../features/ratewise/hooks/useFxBoardRates', () => ({
-  useBoardRates: () => ({
+  useFxBoardRates: () => ({
     lastUpdate: null,
     lastFetchedAt: null,
   }),

@@ -4,10 +4,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { MultiConverter } from '../MultiConverter';
-import { estimate } from '@app/shared/fx';
-import type { CurrencyCode, MultiAmountsState, RateMode, RateType } from '../../types';
-import type { RateDetails } from '../../hooks/useExchangeRates';
-import type { ExchangeShopRate } from '../../../../services/moneyboxRateService';
+import { estimate, type EstimateResult } from '@app/shared/fx';
+import type { CurrencyCode, MultiAmountsState, RateMode, RateSource, RateType } from '../../types';
+import type { RateDetails } from '../../hooks/useFxBoardRates';
 import * as rateProviders from '../../../../config/rateProviders';
 import { formatFxSubstitution } from '../../fxSubstitutionText';
 
@@ -88,7 +87,80 @@ vi.mock('../../../calculator/components/CalculatorKeyboard', () => ({
     ) : null,
 }));
 
+interface ExchangeShopRate {
+  currency: CurrencyCode;
+  sell: number;
+  buy: number;
+  [key: string]: unknown;
+}
+
+interface FixtureInput {
+  details: Record<string, RateDetails>;
+  rateType: RateType;
+  rateMode: RateMode;
+  rateSource?: RateSource;
+  exchangeShopRatesByCurrency?: Partial<Record<CurrencyCode, ExchangeShopRate>>;
+}
+
+/** 以牌告表模擬 v3 換算核心輸出（estimatePair 與可用性），元件只負責呈現。 */
+function v3Fixture({
+  details,
+  rateType,
+  rateMode,
+  rateSource = 'bank',
+  exchangeShopRatesByCurrency = {},
+}: FixtureInput) {
+  const has = (code: CurrencyCode, type: RateType) =>
+    code === 'TWD' || (details[code]?.[type]?.sell ?? 0) > 0;
+  const shopFor = (from: CurrencyCode, to: CurrencyCode) =>
+    from === 'TWD'
+      ? exchangeShopRatesByCurrency[to]
+      : to === 'TWD'
+        ? exchangeShopRatesByCurrency[from]
+        : undefined;
+  const price = (code: CurrencyCode, side: 'buy' | 'sell') => {
+    if (code === 'TWD') return 1;
+    const type = has(code, rateType) ? rateType : rateType === 'spot' ? 'cash' : 'spot';
+    const quote = details[code]?.[type];
+    if (!quote) return null;
+    if (rateMode === 'mid') return ((quote.buy ?? 0) + (quote.sell ?? 0)) / 2;
+    return rateMode === 'auto' ? quote[side] : quote.sell;
+  };
+  const getRateAvailability = (from: CurrencyCode, to: CurrencyCode) => ({
+    spot: has(from, 'spot') && has(to, 'spot'),
+    cash: has(from, 'cash') && has(to, 'cash'),
+    exchangeShop: shopFor(from, to) !== undefined,
+  });
+  const estimatePair = (amount: string, from: CurrencyCode, to: CurrencyCode): EstimateResult => {
+    const shop = rateSource === 'exchange-shop' ? shopFor(from, to) : undefined;
+    const fromPrice = price(from, 'buy');
+    const toPrice = price(to, 'sell');
+    const rate = shop
+      ? from === 'TWD'
+        ? shop.sell
+        : 1 / shop.buy
+      : fromPrice && toPrice
+        ? fromPrice / toPrice
+        : null;
+    const result = estimate(null, { amount, fromCurrency: from, toCurrency: to, mode: 'EXACT_IN' });
+    return rate ? ({ ...result, rate: String(rate) } as EstimateResult) : result;
+  };
+  return { getRateAvailability, estimatePair };
+}
+
 describe('MultiConverter', () => {
+  const boardDetails = {
+    TWD: { name: '新台幣', spot: { sell: 1, buy: 1 }, cash: { sell: 1, buy: 1 } },
+    USD: { name: '美元', spot: { sell: 31.665, buy: 31.165 }, cash: { sell: 31.78, buy: 31.0 } },
+    JPY: {
+      name: '日圓',
+      spot: { sell: 0.2047, buy: 0.2007 },
+      cash: { sell: 0.2087, buy: 0.1967 },
+    },
+    EUR: { name: '歐元', spot: { sell: 36.95, buy: 36.45 }, cash: { sell: 37.15, buy: 36.25 } },
+    KRW: { name: '韓元', spot: { sell: null, buy: 0 }, cash: { sell: 0.0236, buy: 0.0216 } },
+  } as unknown as Record<string, RateDetails>;
+
   const defaultProps = {
     sortedCurrencies: ['TWD', 'USD', 'JPY', 'EUR'] as CurrencyCode[],
     multiAmounts: {
@@ -101,24 +173,31 @@ describe('MultiConverter', () => {
     favorites: ['TWD', 'JPY'] as CurrencyCode[],
     rateType: 'spot' as RateType,
     rateMode: 'sell' as RateMode,
-    details: {
-      TWD: { name: '新台幣', spot: { sell: 1, buy: 1 }, cash: { sell: 1, buy: 1 } },
-      USD: { name: '美元', spot: { sell: 31.665, buy: 31.165 }, cash: { sell: 31.78, buy: 31.0 } },
-      JPY: {
-        name: '日圓',
-        spot: { sell: 0.2047, buy: 0.2007 },
-        cash: { sell: 0.2087, buy: 0.1967 },
-      },
-      EUR: { name: '歐元', spot: { sell: 36.95, buy: 36.45 }, cash: { sell: 37.15, buy: 36.25 } },
-      KRW: { name: '韓元', spot: { sell: null, buy: 0 }, cash: { sell: 0.0236, buy: 0.0216 } },
-    } as unknown as Record<string, RateDetails>,
     onAmountChange: vi.fn(),
     onQuickAmount: vi.fn(),
     onRateTypeChange: vi.fn(),
     onRateSourceChange: vi.fn(),
     onBaseCurrencyChange: vi.fn(),
     onToggleFavorite: vi.fn(),
+    ...v3Fixture({ details: boardDetails, rateType: 'spot', rateMode: 'sell' }),
   };
+
+  /** 依 props 重建 v3 fixture，確保換算與可用性沿用同一組牌告與模式。 */
+  const withBoard = <T extends Partial<FixtureInput>>({
+    details = boardDetails,
+    exchangeShopRatesByCurrency,
+    ...props
+  }: T & Record<string, unknown>) => ({
+    ...defaultProps,
+    ...props,
+    ...v3Fixture({
+      details,
+      rateType: props.rateType ?? defaultProps.rateType,
+      rateMode: props.rateMode ?? defaultProps.rateMode,
+      rateSource: props.rateSource,
+      exchangeShopRatesByCurrency,
+    }),
+  });
 
   it('uses v3 availability instead of stale legacy bank details', () => {
     const getRateAvailability = vi.fn(() => ({ spot: false, cash: true, exchangeShop: false }));
@@ -343,27 +422,12 @@ describe('MultiConverter', () => {
       expect(screen.getByText(/1 TWD = .* USD/)).toBeInTheDocument();
     });
 
-    it('TWD 不在 details 內時仍應視為 1 並顯示外幣匯率', () => {
-      const { TWD: _twd, ...detailsWithoutTwd } = defaultProps.details;
-
-      render(
-        <MultiConverter
-          {...defaultProps}
-          details={detailsWithoutTwd as unknown as Record<string, RateDetails>}
-        />,
-      );
-
-      expect(screen.getByText(/1 TWD = .* USD/)).toBeInTheDocument();
-      expect(screen.queryAllByText('計算中')).toHaveLength(0);
-    });
-
     it('當匯率數據不完整時應該使用 fallback 機制', () => {
-      const propsWithKRW = {
-        ...defaultProps,
+      const propsWithKRW = withBoard({
         sortedCurrencies: ['TWD', 'KRW'] as CurrencyCode[],
         multiAmounts: { TWD: '1000', KRW: '42463' } as MultiAmountsState,
         rateType: 'spot' as RateType,
-      };
+      });
 
       render(<MultiConverter {...propsWithKRW} />);
 
@@ -371,8 +435,7 @@ describe('MultiConverter', () => {
     });
 
     it('auto 模式應依共用核心顯示基準幣對 TWD 與交叉匯率', () => {
-      const propsWithUsdBase = {
-        ...defaultProps,
+      const propsWithUsdBase = withBoard({
         sortedCurrencies: ['USD', 'TWD', 'JPY'] as CurrencyCode[],
         baseCurrency: 'USD' as CurrencyCode,
         rateMode: 'auto' as RateMode,
@@ -387,14 +450,14 @@ describe('MultiConverter', () => {
           USD: { name: '美元', spot: { sell: 30.97, buy: 30.87 }, cash: { sell: 31.4, buy: 30.4 } },
           JPY: { name: '日圓', spot: { sell: 0.204, buy: 0.2 }, cash: { sell: null, buy: null } },
         } as unknown as Record<string, RateDetails>,
-      };
+      });
 
       render(<MultiConverter {...propsWithUsdBase} />);
 
-      expect(screen.getByText(/1 USD = 30\.8700 TWD/)).toBeInTheDocument();
-      expect(screen.getByText(/1 USD = 151\.3235 JPY/)).toBeInTheDocument();
-      expect(screen.queryByText(/1 USD = 30\.9700 TWD/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/1 USD = 151\.8137 JPY/)).not.toBeInTheDocument();
+      expect(screen.getByText(/1 USD = 30\.87 TWD/)).toBeInTheDocument();
+      expect(screen.getByText(/1 USD = 151\.32 JPY/)).toBeInTheDocument();
+      expect(screen.queryByText(/1 USD = 30\.97 TWD/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/1 USD = 151\.81 JPY/)).not.toBeInTheDocument();
     });
 
     it('exchange-shop 模式應在多幣別顯示換錢所 TWD 配對匯率', () => {
@@ -409,8 +472,7 @@ describe('MultiConverter', () => {
         providerName: '明洞換匯所',
         isFallback: false,
       };
-      const propsWithExchangeShop = {
-        ...defaultProps,
+      const propsWithExchangeShop = withBoard({
         sortedCurrencies: ['TWD', 'KRW'] as CurrencyCode[],
         baseCurrency: 'TWD' as CurrencyCode,
         rateType: 'cash' as RateType,
@@ -423,11 +485,11 @@ describe('MultiConverter', () => {
           TWD: '1000',
           KRW: '44900',
         } as MultiAmountsState,
-      };
+      });
 
       render(<MultiConverter {...propsWithExchangeShop} />);
 
-      expect(screen.getByText(/1 TWD = 44\.9000 KRW/)).toBeInTheDocument();
+      expect(screen.getByText(/1 TWD = 44\.9 KRW/)).toBeInTheDocument();
       expect(screen.queryByText(/1 TWD = 42\.3729 KRW/)).not.toBeInTheDocument();
     });
 
@@ -443,8 +505,7 @@ describe('MultiConverter', () => {
         providerName: '明洞換匯所',
         isFallback: false,
       };
-      const propsWithKrwBase = {
-        ...defaultProps,
+      const propsWithKrwBase = withBoard({
         sortedCurrencies: ['KRW', 'TWD'] as CurrencyCode[],
         baseCurrency: 'KRW' as CurrencyCode,
         rateType: 'cash' as RateType,
@@ -457,11 +518,11 @@ describe('MultiConverter', () => {
           KRW: '1000',
           TWD: '22.17',
         } as MultiAmountsState,
-      };
+      });
 
       render(<MultiConverter {...propsWithKrwBase} />);
 
-      const twdRate = screen.getByText(/1 KRW = 0\.0222 TWD/);
+      const twdRate = screen.getByText(/1 KRW = 0\.02217 TWD/);
       const twdRow = twdRate.closest('div[class*="rounded-xl"]');
       expect(twdRow).toBeTruthy();
       expect(
@@ -470,12 +531,11 @@ describe('MultiConverter', () => {
     });
 
     it('現金不可用但即期可用時，匯率標籤應顯示實際使用的即期', () => {
-      const propsWithSpotOnlyJpy = {
-        ...defaultProps,
+      const propsWithSpotOnlyJpy = withBoard({
         sortedCurrencies: ['TWD', 'JPY'] as CurrencyCode[],
         rateType: 'cash' as RateType,
         details: {
-          ...defaultProps.details,
+          ...boardDetails,
           JPY: {
             name: '日圓',
             spot: { sell: 0.204, buy: 0.2 },
@@ -486,11 +546,11 @@ describe('MultiConverter', () => {
           TWD: '1000',
           JPY: '4902',
         } as MultiAmountsState,
-      };
+      });
 
       render(<MultiConverter {...propsWithSpotOnlyJpy} />);
 
-      const jpyRate = screen.getByText(/1 TWD = 4\.9020 JPY/);
+      const jpyRate = screen.getByText(/1 TWD = 4\.902 JPY/);
       const jpyRow = jpyRate.closest('div[class*="rounded-xl"]');
       expect(jpyRow).toBeTruthy();
       expect(
@@ -503,14 +563,13 @@ describe('MultiConverter', () => {
 
   describe('只有單一匯率類型的貨幣', () => {
     it('只有現金匯率的貨幣應該使用 RateTypeTooltip', () => {
-      const propsWithKRW = {
-        ...defaultProps,
+      const propsWithKRW = withBoard({
         sortedCurrencies: ['TWD', 'KRW'] as CurrencyCode[],
         multiAmounts: {
           TWD: '1000',
           KRW: '42463',
         } as MultiAmountsState,
-      };
+      });
 
       render(<MultiConverter {...propsWithKRW} />);
 
@@ -521,10 +580,9 @@ describe('MultiConverter', () => {
 
   describe('交叉匯率計算', () => {
     it('非 TWD 基準貨幣應該計算交叉匯率', () => {
-      const propsWithUSDBase = {
-        ...defaultProps,
+      const propsWithUSDBase = withBoard({
         baseCurrency: 'USD' as CurrencyCode,
-      };
+      });
 
       render(<MultiConverter {...propsWithUSDBase} />);
 
@@ -532,11 +590,10 @@ describe('MultiConverter', () => {
     });
 
     it('目標貨幣是 TWD 時應該正確顯示匯率', () => {
-      const propsWithUSDBase = {
-        ...defaultProps,
+      const propsWithUSDBase = withBoard({
         baseCurrency: 'USD' as CurrencyCode,
         sortedCurrencies: ['USD', 'TWD'] as CurrencyCode[],
-      };
+      });
 
       render(<MultiConverter {...propsWithUSDBase} />);
 
@@ -576,20 +633,18 @@ describe('MultiConverter', () => {
 
   describe('TWD 收藏星號行為', () => {
     it('TWD 星號應為固定裝飾（data-testid=twd-star-fixed），不論 favorites 是否包含 TWD', () => {
-      const propsWithoutTWDFav = {
-        ...defaultProps,
+      const propsWithoutTWDFav = withBoard({
         favorites: ['JPY'] as CurrencyCode[],
-      };
+      });
       render(<MultiConverter {...propsWithoutTWDFav} />);
 
       expect(screen.getByTestId('twd-star-fixed')).toBeInTheDocument();
     });
 
     it('TWD 星號容器應設 aria-hidden="true"（純裝飾）', () => {
-      const propsWithoutTWDFav = {
-        ...defaultProps,
+      const propsWithoutTWDFav = withBoard({
         favorites: [] as CurrencyCode[],
-      };
+      });
       const { container } = render(<MultiConverter {...propsWithoutTWDFav} />);
 
       const twdStar = container.querySelector('[data-testid="twd-star-fixed"]');
@@ -598,10 +653,9 @@ describe('MultiConverter', () => {
     });
 
     it('點擊 TWD 星號區域不應呼叫 onToggleFavorite', () => {
-      const propsWithoutTWDFav = {
-        ...defaultProps,
+      const propsWithoutTWDFav = withBoard({
         favorites: [] as CurrencyCode[],
-      };
+      });
       render(<MultiConverter {...propsWithoutTWDFav} />);
 
       const twdStar = screen.getByTestId('twd-star-fixed');

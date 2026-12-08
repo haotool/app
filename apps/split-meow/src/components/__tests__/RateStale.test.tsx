@@ -3,7 +3,7 @@
  * 必須附 stale 短標（settings.rate_stale）；快照新鮮時不得出現。
  */
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
 import { type ReactNode } from 'react';
 import i18n from '../../i18n';
@@ -13,13 +13,10 @@ import { HistoryTab } from '../HistoryTab';
 import { RATE_TTL_MS } from '../../lib/exchangeRate';
 import { SettingsTab } from '../SettingsTab';
 
-const gate = vi.hoisted(() => ({ enabled: false }));
-vi.mock('@app/shared/fx/public', () => ({ isFxV3Public: () => gate.enabled }));
-
 const STALE_ISO = new Date(Date.now() - RATE_TTL_MS - 60_000).toISOString();
 const FRESH_ISO = new Date().toISOString();
-const LEGACY_HISTORY_OUTPUTS = {
-  twd: '≈ ₩12,600',
+const SNAPSHOT_HISTORY_OUTPUTS = {
+  twd: '≈ ₩13,050',
   krw: '≈ NT$ 200',
 };
 
@@ -42,7 +39,6 @@ function renderWith(ui: ReactNode) {
 }
 
 beforeEach(() => {
-  gate.enabled = false;
   useStore.setState({
     trips: [{ id: 'trip-1', name: 'Trip 1', createdAt: 0 }],
     currentTripId: 'trip-1',
@@ -106,13 +102,13 @@ describe('R10：≈ 換算參考的 stale 標注', () => {
   });
 
   it.each([
-    ['TWD snapshot, fresh global rate', 'TWD', LEGACY_HISTORY_OUTPUTS.twd, false, FRESH_ISO],
-    ['TWD snapshot, stale global rate', 'TWD', LEGACY_HISTORY_OUTPUTS.twd, true, STALE_ISO],
-    ['KRW snapshot, fresh global rate', 'KRW', LEGACY_HISTORY_OUTPUTS.krw, false, FRESH_ISO],
-    ['KRW snapshot, stale global rate', 'KRW', LEGACY_HISTORY_OUTPUTS.krw, true, STALE_ISO],
+    ['TWD 快照、全域匯率新鮮', 'TWD', SNAPSHOT_HISTORY_OUTPUTS.twd, FRESH_ISO],
+    ['TWD 快照、全域匯率過期', 'TWD', SNAPSHOT_HISTORY_OUTPUTS.twd, STALE_ISO],
+    ['KRW 快照、全域匯率新鮮', 'KRW', SNAPSHOT_HISTORY_OUTPUTS.krw, FRESH_ISO],
+    ['KRW 快照、全域匯率過期', 'KRW', SNAPSHOT_HISTORY_OUTPUTS.krw, STALE_ISO],
   ] as const)(
-    'flag OFF matches origin/main: %s',
-    (_label, from, expectedApproximation, isStale, updatedAtIso) => {
+    '有記帳快照時沿用快照匯率且不標 stale：%s',
+    (_label, from, expectedApproximation, updatedAtIso) => {
       const expense =
         from === 'TWD'
           ? { ...EXPENSE_TWD, exchangeRateKrwPerTwd: 43.5 }
@@ -135,7 +131,7 @@ describe('R10：≈ 換算參考的 stale 標注', () => {
         .map((paragraph) => paragraph.textContent)
         .filter((text) => text === expectedApproximation || text === staleLabel)
         .join('');
-      expect(renderedOutput).toBe(`${expectedApproximation}${isStale ? staleLabel : ''}`);
+      expect(renderedOutput).toBe(expectedApproximation);
       expect(screen.queryByText(i18n.t('settings.rate_fallback'))).not.toBeInTheDocument();
     },
   );
@@ -143,25 +139,16 @@ describe('R10：≈ 換算參考的 stale 標注', () => {
 
 describe('v3 MoneyBox legacy fallback label', () => {
   beforeEach(() => {
-    gate.enabled = false;
     useStore.setState({ rateIsFallback: true });
   });
 
-  it('shows concise reference copy only when v3 is enabled', () => {
-    gate.enabled = true;
+  it('Home 顯示參考值短標', () => {
     useStore.setState({ calculatorValue: '100' });
     renderWith(<HomeTab />);
     expect(screen.getByText(i18n.t('settings.rate_fallback'))).toBeInTheDocument();
   });
 
-  it('keeps flag-off Home copy unchanged', () => {
-    useStore.setState({ calculatorValue: '100' });
-    renderWith(<HomeTab />);
-    expect(screen.queryByText(i18n.t('settings.rate_fallback'))).not.toBeInTheDocument();
-  });
-
-  it('shows fallback copy in History and Settings when enabled', () => {
-    gate.enabled = true;
+  it('History 與 Settings 顯示參考值短標', () => {
     useStore.setState({
       currency: 'KRW',
       expenses: [{ ...EXPENSE_TWD, exchangeRateKrwPerTwd: 42, rateIsFallback: true }],
@@ -174,7 +161,6 @@ describe('v3 MoneyBox legacy fallback label', () => {
   });
 
   it('uses each KRW expense provenance and leaves legacy expenses unlabelled', () => {
-    gate.enabled = true;
     useStore.setState({
       currency: 'TWD',
       krwPerTwd: 40,
@@ -198,7 +184,6 @@ describe('v3 MoneyBox legacy fallback label', () => {
   });
 
   it('uses a TWD expense saved rate for its approximation and fallback provenance', () => {
-    gate.enabled = true;
     useStore.setState({
       currency: 'KRW',
       expenses: [{ ...EXPENSE_TWD, exchangeRateKrwPerTwd: 43.5, rateIsFallback: true }],
@@ -211,7 +196,6 @@ describe('v3 MoneyBox legacy fallback label', () => {
   });
 
   it('leaves a legacy expense using global rate without an expense provenance label', () => {
-    gate.enabled = true;
     useStore.setState({
       currency: 'KRW',
       expenses: [{ ...EXPENSE_TWD, rateIsFallback: true }],

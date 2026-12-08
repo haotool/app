@@ -17,7 +17,7 @@ import { useMemo, useRef, useEffect, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useCurrencyConverter } from './hooks/useCurrencyConverter';
-import { useBoardRates } from './hooks/useFxBoardRates';
+import { useFxBoardRates } from './hooks/useFxBoardRates';
 import { SingleConverter } from './components/SingleConverter';
 import { ExchangeShopBadge } from './components/ExchangeShopBadge';
 import { buildExchangeShopBadgeFromQuote } from './fxExchangeShopBadge';
@@ -34,11 +34,6 @@ import type { CurrencyCode, RateSource, RateType } from './types';
 import { CURRENCY_DEFINITIONS, DEFAULT_CONVERTER_MODE } from './constants';
 import { useRememberConverterView } from './hooks/useRememberConverterView';
 import { useConverterStore } from '../../stores/converterStore';
-import {
-  getPairRateTypeAvailability,
-  resolveRateTypeByAvailability,
-} from '../../utils/exchangeRateCalculation';
-import { isFxV3Public } from '../../config/api-endpoints';
 import { getFxRateOption } from './fxRateAvailability';
 import { getSingleFxQuoteNotices } from './fxQuoteNotices';
 import { DEFAULT_CARD_FEE_PERCENT } from './cardEstimate';
@@ -68,7 +63,6 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   // Load real-time exchange rates
   const {
     rates: exchangeRates,
-    details,
     isLoading: ratesLoading,
     error: ratesError,
     warning: ratesWarning,
@@ -76,7 +70,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     lastFetchedAt,
     sourcePublishedAt,
     source: ratesSource,
-  } = useBoardRates();
+  } = useFxBoardRates();
 
   // Pull-to-refresh: 使用共用流程確保快取與 Service Worker 更新一致
   const handlePullToRefresh = useCallback(async () => {
@@ -114,7 +108,6 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     swapCurrencies,
     toggleFavorite,
     addToHistory,
-    moneyBoxRate,
     exchangeShopCurrency,
     effectiveRateSource,
     fxEstimate,
@@ -131,24 +124,18 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     providerQuotes,
     providerStatuses,
   } = useCurrencyConverter({
-    exchangeRates,
-    details,
     rateType,
     rateSource,
     mode: 'single',
     cardFeePercent: cardSelected ? cardFeePercent : undefined,
   });
 
-  // v3 公開時徽章只反映實際採用的已驗證 quote；legacy 端點僅在回滾（旗標關閉）時使用。
-  const exchangeShopBadgeRate = isFxV3Public()
-    ? buildExchangeShopBadgeFromQuote(selectedQuoteEvidence[0])
-    : moneyBoxRate?.currency === exchangeShopCurrency
-      ? moneyBoxRate
-      : null;
-  // 臺銀徽章同樣取自實際採用的 v3 quote；僅在旗標關閉或備援時才讀 legacy 更新時間。
+  // 徽章只反映實際採用的已驗證 quote。
+  const exchangeShopBadgeRate = buildExchangeShopBadgeFromQuote(selectedQuoteEvidence[0]);
+  // 臺銀徽章同樣取自實際採用的 v3 quote；備援或刷卡試算時改用牌告更新時間。
   const bankQuote = selectedQuoteEvidence[0];
   const bankBadgeTime =
-    !cardSelected && isFxV3Public() && !fxFallbackActive && bankQuote?.providerId === 'bot'
+    !cardSelected && !fxFallbackActive && bankQuote?.providerId === 'bot'
       ? formatIsoTimestamp(bankQuote.sourceQuote.sourcePublishedAt, { includeYear: true }) ||
         '來源發布時間未知'
       : formattedLastUpdate;
@@ -169,21 +156,9 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   // 註：rateSource 換錢所→銀行 fallback 已收斂到 useCurrencyConverter（SSOT），頁面層不再重複。
 
   const rateTypeAvailability = useMemo(
-    () =>
-      getRateAvailability?.(fromCurrency, toCurrency) ??
-      getPairRateTypeAvailability(fromCurrency, toCurrency, details),
-    [fromCurrency, toCurrency, details, getRateAvailability],
+    () => getRateAvailability(fromCurrency, toCurrency),
+    [fromCurrency, toCurrency, getRateAvailability],
   );
-
-  useEffect(() => {
-    // v3 未公開時維持 main 行為：匯率類型依可用性即時收斂，避免顯示不可用選項造成誤導。
-    if (isFxV3Public()) return;
-    if (!rateTypeAvailability.spot && !rateTypeAvailability.cash) return;
-    const resolvedRateType = resolveRateTypeByAvailability(rateType, rateTypeAvailability);
-    if (resolvedRateType !== rateType) {
-      setRateType(resolvedRateType);
-    }
-  }, [rateType, rateTypeAvailability, setRateType]);
 
   const handleRateTypeChange = useCallback(
     (nextType: RateType) => {
@@ -310,17 +285,13 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
                   isExchangeShopAvailableInContext &&
                   (exchangeShopCurrency !== null || effectiveRateSource === 'exchange-shop')
                 }
-                fxQuote={isFxV3Public() ? selectedQuote : undefined}
+                fxQuote={selectedQuote}
                 fromCurrency={fromCurrency}
                 toCurrency={toCurrency}
                 fromAmount={fromAmount}
                 toAmount={toAmount}
-                exchangeRates={exchangeRates}
-                details={details}
                 rateType={displayedRateType}
                 rateSource={effectiveRateSource}
-                moneyBoxRate={moneyBoxRate}
-                exchangeShopCurrency={exchangeShopCurrency}
                 rateMode={rateMode}
                 rateTypeAvailability={rateTypeAvailability}
                 onFromCurrencyChange={setFromCurrency}
@@ -348,7 +319,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
             </div>
           </section>
 
-          {!cardSelected && isFxV3Public() && fxEstimate && (
+          {!cardSelected && fxEstimate && (
             <details className="mt-2 text-xs text-text-muted" data-testid="fx-quote-details">
               <summary className="cursor-pointer">{t('fxUi.quoteDetails')}</summary>
               <p>依牌告試算，未含未知費用；不保證成交或可交付面額。</p>
@@ -396,7 +367,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
               )}
             </details>
           )}
-          {!cardSelected && isFxV3Public() && <FxContextControls quotes={fxQuotes} />}
+          {!cardSelected && <FxContextControls quotes={fxQuotes} />}
 
           {/* 資料來源與更新時間區塊 - 固定最小高度避免載入完成後 footer 位移 */}
           <section

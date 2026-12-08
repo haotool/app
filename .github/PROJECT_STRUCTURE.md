@@ -32,15 +32,14 @@ app/
 │   │   │   │       │   └── ConversionHistory.tsx
 │   │   │   │       ├── hooks/       # Custom Hooks
 │   │   │   │       │   ├── useCurrencyConverter.ts
-│   │   │   │       │   └── useExchangeRates.ts
+│   │   │   │       │   └── useFxBoardRates.ts
 │   │   │   │       ├── RateWise.tsx # 主元件
 │   │   │   │       ├── RateWise.test.tsx
 │   │   │   │       ├── constants.ts # 常數定義
 │   │   │   │       ├── types.ts     # 類型定義
 │   │   │   │       └── storage.ts   # 本地儲存
 │   │   │   ├── services/            # API 服務
-│   │   │   │   ├── exchangeRateService.ts
-│   │   │   │   └── exchangeRateHistoryService.ts
+│   │   │   │   └── fxSnapshotService.ts
 │   │   │   ├── utils/               # 工具函式
 │   │   │   │   ├── logger.ts
 │   │   │   │   └── logger.test.ts

@@ -5,13 +5,10 @@ import {
   MONEYBOX_DEFAULT_BRANCH_ID,
   normalizeMoneyboxSnapshot,
 } from '@app/shared/fx';
-import { isFxV3Public } from '@app/shared/fx/public';
 
-/** v3 未公開時沿用 main 的 v2 CDN 端點與行為（不請求 v3 current、不顯示參考值提示）。 */
-const LEGACY_RATE_URL =
-  'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/providers/moneybox/latest.json';
+/** v3 current 尚未發布時的明示參考端點（v2 相容投影）。 */
 const LEGACY_RATE_URLS = [
-  LEGACY_RATE_URL,
+  'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/providers/moneybox/latest.json',
   'https://raw.githubusercontent.com/haotool/app/data/public/rates/providers/moneybox/latest.json',
 ] as const;
 
@@ -35,29 +32,7 @@ export function isRateStale(updatedAtIso: string | null, now = Date.now()): bool
   return !Number.isFinite(ts) || now - ts > RATE_TTL_MS;
 }
 
-interface LegacyMoneyboxResponse {
-  timestamp: string;
-  updateTime: string;
-  rates: Record<string, { buy: number; sell: number; base: number }>;
-}
-
-async function fetchLegacyMoneyboxRate(): Promise<MoneyboxRate> {
-  const res = await fetch(LEGACY_RATE_URL);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = (await res.json()) as LegacyMoneyboxResponse;
-  const sell = data.rates['TWD']?.sell;
-  if (typeof sell !== 'number' || !Number.isFinite(sell) || sell <= 0) {
-    throw new Error('TWD sell rate missing or invalid');
-  }
-  // timestamp 供 TTL 判斷；缺失或不可解析視為 feed 異常，避免寫入後永遠 stale 造成前景熱迴圈。
-  if (typeof data.timestamp !== 'string' || !Number.isFinite(Date.parse(data.timestamp))) {
-    throw new Error('timestamp missing or invalid');
-  }
-  return { krwPerTwd: sell, updatedAt: data.updateTime, updatedAtIso: data.timestamp };
-}
-
 export async function fetchMoneyboxRate(now = new Date().toISOString()): Promise<MoneyboxRate> {
-  if (!isFxV3Public()) return fetchLegacyMoneyboxRate();
   let release;
   try {
     release = await loadRelease();

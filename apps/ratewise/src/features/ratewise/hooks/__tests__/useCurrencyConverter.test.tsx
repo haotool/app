@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { normalizeQuote } from '@app/shared/fx';
 // @vitest-environment jsdom
 
 /**
@@ -8,13 +10,17 @@
 
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { resolveEffectiveRateSourceForConversion } from '../useCurrencyConverter';
-// This suite covers the retained legacy converter for S5 rollback cleanup;
-// active v3 behavior and fixtures live in useCurrencyConverter.fx.test.tsx.
-import { useLegacyCurrencyConverter as useCurrencyConverter } from '../useLegacyCurrencyConverter';
+import { useCurrencyConverter as useConverter } from '../useCurrencyConverter';
 import { STORAGE_KEYS } from '../../storage-keys';
 import { useConverterStore } from '../../../../stores/converterStore';
-import type { ExchangeShopRate } from '../../../../services/moneyboxRateService';
+
+/** 換錢所測試報價（由 v3 quote 邊界注入）。 */
+interface ExchangeShopRate {
+  currency: string;
+  sell: number;
+  buy: number;
+  [key: string]: unknown;
+}
 
 // Mock dependencies
 const mockShowToast = vi.fn();
@@ -36,13 +42,63 @@ vi.mock('../../../../components/Toast', () => ({
   }),
 }));
 
-vi.mock('../useMoneyBoxRates', () => ({
-  useMoneyBoxRates: () => ({
-    rate: moneyBoxRateMock.rate,
-    isLoading: false,
-    error: null,
-  }),
+vi.mock('../useFxQuotes', () => ({
+  useFxQuotes: () => ({ quotes: [], releaseId: null, isLoading: false, error: null }),
 }));
+// Characterization fixtures now enter through the public v3 quote boundary.
+type FixtureOptions = Parameters<typeof useConverter>[0] & {
+  exchangeRates?: Record<string, number | null>;
+};
+function useCurrencyConverter({ exchangeRates, ...options }: FixtureOptions = {}) {
+  const signature = JSON.stringify([options, exchangeRates, moneyBoxRateMock.rate]);
+  const fxQuotes = useMemo(() => {
+    const now = new Date().toISOString();
+    const bank = Object.entries(exchangeRates ?? {})
+      .filter(([currency, value]) => currency !== 'TWD' && value !== null)
+      .flatMap(([currency, value]) =>
+        normalizeQuote({
+          providerId: 'bot',
+          subjectCurrency: currency,
+          priceCurrency: 'TWD',
+          unitAmount: '1',
+          providerBuyPrice: String(value),
+          providerSellPrice: String(value),
+          sourcePublishedAt: now,
+          fetchedAt: now,
+          lastSuccessfulCheckAt: now,
+          serviceCountry: 'TW',
+          deliveryMethod: options.rateType === 'spot' ? 'account' : 'cash',
+          channel: options.rateType === 'spot' ? 'online' : 'branch',
+          dataKind: 'published_board' as const,
+        }),
+      );
+    const rate = moneyBoxRateMock.rate;
+    return rate
+      ? [
+          ...bank,
+          ...normalizeQuote({
+            providerId: 'moneybox',
+            subjectCurrency: 'TWD',
+            priceCurrency: 'KRW',
+            unitAmount: '1',
+            providerBuyPrice: String(rate.sell),
+            providerSellPrice: String(rate.buy),
+            sourcePublishedAt: now,
+            fetchedAt: now,
+            lastSuccessfulCheckAt: now,
+            serviceCountry: 'KR',
+            deliveryMethod: 'cash',
+            channel: 'branch',
+            branchId: 'myeongdong',
+            dataKind: 'published_board' as const,
+          }),
+        ]
+      : bank;
+    // Serialized fixture inputs avoid rebuilding immutable snapshots on every hook render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
+  return useConverter({ ...options, fxQuotes });
+}
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -72,6 +128,8 @@ describe('useCurrencyConverter', () => {
     useConverterStore.setState({
       fromCurrency: 'TWD',
       toCurrency: 'JPY',
+      serviceCountry: 'TW',
+      branchId: null,
       rateMode: 'auto',
       rateType: 'spot',
       rateSource: 'bank',
@@ -190,7 +248,7 @@ describe('useCurrencyConverter', () => {
       expect(firstEntry?.to).toBe('TWD');
     });
 
-    it('每筆寫入應帶 schemaVersion=2 與 provider/sourceKind/rateType/rateMode 欄位', () => {
+    it('每筆寫入應帶 schemaVersion=3 與 provider/sourceKind/rateType/rateMode 欄位', () => {
       useConverterStore.setState({ rateMode: 'sell' });
       const mockRates = { USD: 31.5, TWD: 1 };
       const { result } = renderHook(() =>
@@ -217,12 +275,14 @@ describe('useCurrencyConverter', () => {
         sourceKind: 'bank',
         providerId: 'bot',
         providerSelectionMode: 'manual',
+        // 紀錄的是實際採用的匯率模式，重放時才能還原相同計價基準。
         rateMode: 'sell',
-        schemaVersion: 2,
+        schemaVersion: 3,
       });
     });
 
     it('歷史紀錄上限為 store HISTORY_CAPACITY（50 筆）', () => {
+      useConverterStore.setState({ fromCurrency: 'USD', toCurrency: 'TWD' });
       // Arrange
       const mockRates = {
         USD: 31.5,
@@ -252,6 +312,7 @@ describe('useCurrencyConverter', () => {
 
   describe('clearAllHistory', () => {
     it('should clear all history entries', () => {
+      useConverterStore.setState({ fromCurrency: 'USD', toCurrency: 'TWD' });
       // Arrange
       const mockRates = {
         USD: 31.5,
@@ -458,6 +519,8 @@ describe('useCurrencyConverter', () => {
         favorites: ['KRW'],
         history: [],
         providerPreference: exchangeShopPreference,
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -473,7 +536,6 @@ describe('useCurrencyConverter', () => {
         expect(result.current.toAmount).toBe('44850');
       });
       expect(result.current.exchangeShopCurrency).toBe('KRW');
-      expect(result.current.moneyBoxRate).toEqual(moneyBoxRate);
     });
 
     it('reverse-solves TWD→KRW target amount with the same MoneyBox sell quote', async () => {
@@ -484,6 +546,8 @@ describe('useCurrencyConverter', () => {
         favorites: ['KRW'],
         history: [],
         providerPreference: exchangeShopPreference,
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -500,13 +564,13 @@ describe('useCurrencyConverter', () => {
       });
 
       await waitFor(() => {
-        expect(result.current.fromAmount).toBe('1000.00');
+        expect(result.current.fromAmount).toBe('1000');
       });
       expect(result.current.toAmount).toBe('44850');
       expect(result.current.exchangeShopCurrency).toBe('KRW');
     });
 
-    it('uses provider fallback instead of bank rate while MoneyBox rate is not ready', async () => {
+    it('does not invent a provider rate while MoneyBox data is not ready', async () => {
       moneyBoxRateMock.rate = null;
       useConverterStore.setState({
         fromCurrency: 'TWD',
@@ -514,6 +578,8 @@ describe('useCurrencyConverter', () => {
         favorites: ['KRW'],
         history: [],
         providerPreference: exchangeShopPreference,
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -526,12 +592,7 @@ describe('useCurrencyConverter', () => {
       );
 
       await waitFor(() => {
-        expect(result.current.toAmount).toBe('46000');
-      });
-      expect(result.current.moneyBoxRate).toMatchObject({
-        sell: 46.0,
-        buy: 46.7,
-        isFallback: true,
+        expect(result.current.toAmount).toBe('');
       });
     });
 
@@ -543,6 +604,8 @@ describe('useCurrencyConverter', () => {
         favorites: ['KRW'],
         history: [],
         providerPreference: exchangeShopPreference,
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -559,7 +622,7 @@ describe('useCurrencyConverter', () => {
       });
 
       await waitFor(() => {
-        expect(result.current.toAmount).toBe('1000.00');
+        expect(result.current.toAmount).toBe('1000');
       });
       expect(result.current.exchangeShopCurrency).toBe('KRW');
     });
@@ -572,6 +635,8 @@ describe('useCurrencyConverter', () => {
         favorites: ['USD', 'KRW'],
         history: [],
         providerPreference: exchangeShopPreference,
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -584,62 +649,7 @@ describe('useCurrencyConverter', () => {
       );
 
       expect(result.current.exchangeShopCurrency).toBeNull();
-      expect(result.current.toAmount).toBe('1334746');
-    });
-
-    it('multi mode uses exchange-shop per supported row even when single pair fallback is bank', () => {
-      expect(
-        resolveEffectiveRateSourceForConversion({
-          mode: 'multi',
-          requestedRateSource: 'exchange-shop',
-          resolvedSourceKind: 'bank',
-          exchangeShopRate: moneyBoxRate,
-        }),
-      ).toBe('exchange-shop');
-
-      expect(
-        resolveEffectiveRateSourceForConversion({
-          mode: 'multi',
-          requestedRateSource: 'exchange-shop',
-          resolvedSourceKind: 'bank',
-          exchangeShopRate: null,
-        }),
-      ).toBe('bank');
-    });
-
-    it('multi mode 在 best provider 模式下，有 exchange-shop quote 即套用該 row（不受 legacy rateSource 影響）', () => {
-      // best 模式 + legacy rateSource=bank + 該 row 有 exchangeShopRate → 套用 exchange-shop
-      expect(
-        resolveEffectiveRateSourceForConversion({
-          mode: 'multi',
-          requestedRateSource: 'bank',
-          resolvedSourceKind: 'bank',
-          exchangeShopRate: moneyBoxRate,
-          providerSelectionMode: 'best',
-        }),
-      ).toBe('exchange-shop');
-
-      // best 模式 + 該 row 無 exchangeShopRate → fallback bank
-      expect(
-        resolveEffectiveRateSourceForConversion({
-          mode: 'multi',
-          requestedRateSource: 'bank',
-          resolvedSourceKind: 'bank',
-          exchangeShopRate: null,
-          providerSelectionMode: 'best',
-        }),
-      ).toBe('bank');
-
-      // manual + rateSource=bank + 該 row 有 exchangeShopRate → 仍維持 bank（尊重使用者選擇）
-      expect(
-        resolveEffectiveRateSourceForConversion({
-          mode: 'multi',
-          requestedRateSource: 'bank',
-          resolvedSourceKind: 'bank',
-          exchangeShopRate: moneyBoxRate,
-          providerSelectionMode: 'manual',
-        }),
-      ).toBe('bank');
+      expect(result.current.toAmount).toBe('');
     });
 
     it('single converter ignores persisted multi mode for quick amounts', () => {
@@ -648,6 +658,8 @@ describe('useCurrencyConverter', () => {
         toCurrency: 'KRW',
         favorites: ['TWD', 'KRW'],
         history: [],
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -718,6 +730,8 @@ describe('useCurrencyConverter', () => {
           mode: 'manual',
           manualProvider: { sourceKind: 'exchange-shop', providerId: 'moneybox' },
         },
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'exchange-shop',
       });
 
@@ -751,6 +765,8 @@ describe('useCurrencyConverter', () => {
         favorites: ['KRW'],
         history: [],
         providerPreference: { mode: 'best' },
+        serviceCountry: 'KR',
+        branchId: 'myeongdong',
         rateSource: 'bank',
       });
 
@@ -766,7 +782,7 @@ describe('useCurrencyConverter', () => {
       expect(result.current.effectiveRateSource).toBe('exchange-shop');
     });
 
-    it('providerQuotes 同時包含 bot 與 moneybox；moneybox 在缺資料時 isAvailable=false', () => {
+    it('providerQuotes 不為缺資料來源合成報價', () => {
       moneyBoxRateMock.rate = null;
       useConverterStore.setState({
         fromCurrency: 'USD',
@@ -783,11 +799,11 @@ describe('useCurrencyConverter', () => {
       );
 
       const ids = result.current.providerQuotes.map((q) => q.provider.providerId);
-      expect(ids).toEqual(expect.arrayContaining(['bot', 'moneybox']));
+      expect(ids).toEqual(['bot']);
       const moneyboxQuote = result.current.providerQuotes.find(
         (q) => q.provider.providerId === 'moneybox',
       );
-      expect(moneyboxQuote?.isAvailable).toBe(false);
+      expect(moneyboxQuote).toBeUndefined();
     });
 
     it('rankedProviderQuotes 過濾掉 isAvailable=false 的 quote', () => {
