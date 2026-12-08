@@ -66,6 +66,10 @@ export const semanticColors = {
     dark: 'rgb(var(--color-primary-dark) / <alpha-value>)',
     darker: 'rgb(var(--color-primary-darker) / <alpha-value>)',
     text: 'rgb(var(--color-primary-text) / <alpha-value>)',
+    /** 白字底色：小字／按鈕需 AA 4.5:1 時使用（未定義時退回 primary）。 */
+    strong: 'rgb(var(--color-primary-strong) / <alpha-value>)',
+    /** 淺底上的主色文字（小字 AA）；預設等於 strong，自訂主題另行指定。 */
+    'on-surface': 'rgb(var(--color-primary-on-surface) / <alpha-value>)',
   },
 
   /**

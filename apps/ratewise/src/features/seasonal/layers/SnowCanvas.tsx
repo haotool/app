@@ -7,27 +7,63 @@ interface SnowCanvasProps {
   burst: number;
 }
 
-/** 遠、中、近三層景深：越近越大、越快、越柔。 */
+import crystal1 from '../assets/crystal-1.webp';
+import crystal2 from '../assets/crystal-2.webp';
+import crystal3 from '../assets/crystal-3.webp';
+
+/**
+ * 三層景深：遠景柔光雪點；中景為結晶（緩慢旋轉）；近景少量大結晶並帶景深模糊。
+ * size 為直徑（CSS px），blur 為烘焙進 sprite 的景深模糊。
+ */
 const DEPTHS = [
-  { share: 0.5, radius: [1, 1.8], speed: [0.25, 0.5], alpha: 0.45, softness: 0.25, drift: 0.4 },
-  { share: 0.32, radius: [1.8, 3], speed: [0.5, 0.85], alpha: 0.65, softness: 0.5, drift: 0.7 },
-  { share: 0.18, radius: [3, 4.5], speed: [0.9, 1.4], alpha: 0.8, softness: 0.85, drift: 1 },
+  {
+    share: 0.6,
+    size: [1.6, 3],
+    speed: [0.25, 0.45],
+    alpha: 0.6,
+    drift: 0.4,
+    blur: 0,
+    crystal: false,
+  },
+  {
+    share: 0.32,
+    size: [11, 18],
+    speed: [0.45, 0.75],
+    alpha: 1,
+    drift: 0.7,
+    blur: 0,
+    crystal: true,
+  },
+  {
+    share: 0.08,
+    size: [18, 28],
+    speed: [0.9, 1.3],
+    alpha: 0.5,
+    drift: 1,
+    blur: 1.6,
+    crystal: true,
+  },
 ] as const;
+
+/** Codex 生成的去背冰晶（128px WebP，合計約 20KB，僅於落雪 chunk 載入）。 */
+const CRYSTAL_URLS = [crystal1, crystal2, crystal3];
 
 const BURST_MS = 6000;
 const BURST_GAIN = 1.6; // 暴風雪時額外的雪量倍率
 const MAX_DPR = 1.5;
 const FADE_IN_MS = 1500;
-const LIGHT_SCALE = 1.35;
 
 interface Flake {
   x: number;
   y: number;
-  r: number;
+  size: number;
   speed: number;
   phase: number;
   sway: number;
   depth: number;
+  variant: number;
+  rotation: number;
+  spin: number;
 }
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -39,33 +75,70 @@ function isLightBackground(): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
 }
 
+/** 載入冰晶圖；失敗時回傳 null，該景深退回柔光雪點。 */
+function loadCrystals(): Promise<(HTMLImageElement | null)[]> {
+  return Promise.all(
+    CRYSTAL_URLS.map(
+      (url) =>
+        new Promise<HTMLImageElement | null>((resolve) => {
+          const image = new Image();
+          image.decoding = 'async';
+          image.onload = () => resolve(image);
+          image.onerror = () => resolve(null);
+          image.src = url;
+        }),
+    ),
+  );
+}
+
 /**
- * 預先繪製每層的柔邊雪點，逐幀只做 drawImage。
- * 深色背景：白色柔光點；淺色背景：冰藍雪點（呼應品牌藍），否則白雪在白底上看不見。
+ * 預先繪製每層 sprite（逐幀只做 drawImage）。雪花一律白色：
+ * 淺色背景另烘焙冷灰柔影，讓白雪在白底上仍有輪廓，而不是改成藍點。
  */
-function buildSprites(light: boolean, dpr: number) {
-  return DEPTHS.map((depth) => {
-    const size = Math.ceil(depth.radius[1] * 2 * LIGHT_SCALE * dpr) + 2;
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = size;
-    const ctx = sprite.getContext('2d');
-    if (!ctx) return sprite;
+interface Sprite {
+  image: HTMLCanvasElement;
+  /** sprite 總尺寸／雪花本體尺寸（含模糊與陰影留白）。 */
+  scale: number;
+}
+
+function buildSprite(
+  depthIndex: number,
+  variant: HTMLImageElement | null,
+  light: boolean,
+  dpr: number,
+): Sprite {
+  const depth = DEPTHS[depthIndex] ?? DEPTHS[0];
+  // 近景已模糊，再加陰影在淺底會變成灰色污點，故只給遠、中景。
+  const shadow = light && !depth.blur ? 3 : 0;
+  const pad = Math.ceil((depth.blur + shadow) * 2 * dpr) + 2;
+  const inner = Math.ceil(depth.size[1] * dpr);
+  const size = inner + pad * 2;
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = size;
+  const result = { image: sprite, scale: size / inner };
+  const ctx = sprite.getContext('2d');
+  if (!ctx) return result;
+  // 深色底提亮冰晶（素材帶灰階立體陰影）；近景再加景深模糊。
+  const filters = [depth.blur ? `blur(${depth.blur * dpr}px)` : '', light ? '' : 'brightness(1.8)'];
+  ctx.filter = filters.filter(Boolean).join(' ') || 'none';
+  if (shadow) {
+    ctx.shadowColor = 'rgb(30 41 59 / 0.35)';
+    ctx.shadowBlur = shadow * dpr;
+  }
+  if (depth.crystal && variant) {
+    ctx.drawImage(variant, pad, pad, inner, inner);
+  } else {
     const c = size / 2;
-    const gradient = ctx.createRadialGradient(c, c, 0, c, c, c);
-    if (light) {
-      gradient.addColorStop(0, 'rgb(219 234 254 / 1)');
-      gradient.addColorStop(0.5, 'rgb(191 219 254 / 1)');
-      gradient.addColorStop(0.85, 'rgb(147 197 253 / 0.55)');
-      gradient.addColorStop(1, 'rgb(147 197 253 / 0)');
-    } else {
-      gradient.addColorStop(0, 'rgb(255 255 255 / 1)');
-      gradient.addColorStop(1 - depth.softness * 0.6, 'rgb(255 255 255 / 0.9)');
-      gradient.addColorStop(1, 'rgb(255 255 255 / 0)');
-    }
+    const gradient = ctx.createRadialGradient(c, c, 0, c, c, inner / 2);
+    gradient.addColorStop(0, 'rgb(255 255 255 / 1)');
+    gradient.addColorStop(0.55, 'rgb(255 255 255 / 0.85)');
+    gradient.addColorStop(1, 'rgb(255 255 255 / 0)');
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, size, size);
-    return sprite;
-  });
+    ctx.beginPath();
+    ctx.arc(c, c, inner / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return result;
 }
 
 function spawn(width: number, height: number, depth: number, top = false): Flake {
@@ -73,17 +146,20 @@ function spawn(width: number, height: number, depth: number, top = false): Flake
   return {
     x: rand(0, width),
     y: top ? rand(-40, -4) : rand(0, height),
-    r: rand(d.radius[0], d.radius[1]),
+    size: rand(d.size[0], d.size[1]),
     speed: rand(d.speed[0], d.speed[1]),
     phase: rand(0, Math.PI * 2),
     sway: rand(0.15, 0.45),
     depth,
+    variant: Math.floor(rand(0, CRYSTAL_URLS.length)),
+    rotation: rand(0, Math.PI * 2),
+    spin: rand(-0.006, 0.006),
   };
 }
 
 /**
  * Canvas 2D 落雪：不佔版面、不攔截點擊、分頁隱藏時停止。
- * ponytail: 單一 canvas 全畫面重繪，粒子上限約 260；若要更多粒子再改 OffscreenCanvas + worker。
+ * ponytail: 單一 canvas 全畫面重繪，粒子上限約 240；若要更多粒子再改 OffscreenCanvas + worker。
  */
 export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -103,11 +179,22 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
     let dpr = 1;
     let baseCount = 0;
     let flakes: Flake[] = [];
-    let sprites: HTMLCanvasElement[] = [];
+    // sprites[景深][冰晶種類]；遠景只用第 0 張（柔光雪點）。
+    let sprites: Sprite[][] = [];
+    let crystals: (HTMLImageElement | null)[] = [];
     let light = false;
+    let disposed = false;
     let frame = 0;
     let last = 0;
     const started = performance.now();
+    const rebuildSprites = () => {
+      light = isLightBackground();
+      sprites = DEPTHS.map((_, depth) =>
+        CRYSTAL_URLS.map((__, variant) =>
+          buildSprite(depth, crystals[variant] ?? null, light, dpr),
+        ),
+      );
+    };
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -117,12 +204,12 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
+      // 結晶比柔光點醒目，數量收斂到「看得見但不干擾」。
       baseCount = Math.round(
-        Math.min(100, Math.max(45, (width * height) / 12000)) * density * (lowEnd ? 0.6 : 1),
+        Math.min(90, Math.max(50, (width * height) / 10000)) * density * (lowEnd ? 0.6 : 1),
       );
       const pool = Math.round(baseCount * (1 + BURST_GAIN));
-      light = isLightBackground();
-      sprites = buildSprites(light, dpr);
+      rebuildSprites();
       // 手機網址列伸縮也會觸發 resize；數量差距小時沿用現有雪點，避免整片重置。
       if (Math.abs(pool - flakes.length) <= flakes.length * 0.2) return;
       // 依索引交錯分配景深（黃金比例序列），任何前綴（一般雪量只畫前段）都涵蓋三層。
@@ -164,12 +251,21 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
           flakes[i] = { ...spawn(width, height, flake.depth, true), x: rand(-10, width + 10) };
           continue;
         }
-        const sprite = sprites[flake.depth];
+        // 淺色底上模糊近景會讀成灰色污點（真雪在白底本就看不見），只留遠、中景。
+        if (light && depth.blur) continue;
+        const sprite = sprites[flake.depth]?.[depth.crystal ? flake.variant : 0];
         if (!sprite) continue;
-        // 淺色背景對比低，雪點放大並提高不透明度。
-        const r = light ? flake.r * LIGHT_SCALE : flake.r;
-        ctx.globalAlpha = Math.min(1, depth.alpha * (light ? 1.3 : 1)) * fade;
-        ctx.drawImage(sprite, flake.x - r, flake.y - r, r * 2, r * 2);
+        const drawn = flake.size * sprite.scale;
+        ctx.globalAlpha = depth.alpha * fade;
+        if (depth.crystal) {
+          flake.rotation += flake.spin * dt;
+          ctx.setTransform(dpr, 0, 0, dpr, flake.x * dpr, flake.y * dpr);
+          ctx.rotate(flake.rotation);
+          ctx.drawImage(sprite.image, -drawn / 2, -drawn / 2, drawn, drawn);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } else {
+          ctx.drawImage(sprite.image, flake.x - drawn / 2, flake.y - drawn / 2, drawn, drawn);
+        }
       }
       frame = requestAnimationFrame(draw);
     };
@@ -185,13 +281,15 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
     };
     const onVisibility = () => (document.hidden ? stop() : start());
     // 切換主題時重建雪點顏色。
-    const themeObserver = new MutationObserver(() => {
-      light = isLightBackground();
-      sprites = buildSprites(light, dpr);
-    });
+    const themeObserver = new MutationObserver(rebuildSprites);
 
     resize();
     start();
+    void loadCrystals().then((images) => {
+      if (disposed) return;
+      crystals = images;
+      rebuildSprites();
+    });
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVisibility);
     themeObserver.observe(document.documentElement, {
@@ -199,6 +297,7 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
       attributeFilter: ['data-style', 'class', 'style'],
     });
     return () => {
+      disposed = true;
       stop();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -211,7 +310,8 @@ export default function SnowCanvas({ density, burst }: SnowCanvasProps) {
       ref={canvasRef}
       aria-hidden="true"
       data-testid="seasonal-snow"
-      className="pointer-events-none fixed inset-0 h-full w-full"
+      // 下半部淡出：雪集中在上方，數字與按鈕區保持乾淨。
+      className="pointer-events-none fixed inset-0 h-full w-full [mask-image:linear-gradient(to_bottom,#000_0%,#000_40%,transparent_88%)]"
     />
   );
 }

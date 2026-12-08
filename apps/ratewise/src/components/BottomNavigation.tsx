@@ -68,56 +68,29 @@ function BottomNavigationItem({
       aria-label={t(item.ariaLabelKey)}
       aria-current={isActive ? 'page' : undefined}
     >
-      {/* 觸控回饋背景（避免在 <a> 內使用 whileTap 產生 tabindex）。 */}
+      {/* 圖示＋標籤：未選灰、選中主色；按下時整組輕微縮放（0.94）。 */}
       <div
-        className="
-          absolute inset-1 rounded-xl bg-primary/0
-          transition-colors duration-75
-          group-active:bg-primary/10
-        "
-      />
-
-      {/* 圖標（CSS transition 替代 motion，去除 vendor-motion 依賴） */}
-      <div
-        className={`
-          relative transition-all duration-200
-          ${isActive ? 'scale-110 opacity-100 text-primary' : isPending ? 'opacity-70 scale-100' : 'opacity-[0.35] scale-100'}
-          group-active:scale-90
-        `}
+        className={`relative flex flex-col items-center gap-1 transition-transform duration-150 ease-out group-active:scale-[0.94] ${
+          isActive ? 'text-primary-on-surface' : 'text-text-muted'
+        } ${isPending ? 'opacity-70' : ''}`}
       >
-        <Icon
-          className="w-5 h-5"
-          strokeWidth={isActive ? 2.5 : isPending ? 2.25 : 2}
-          aria-hidden={true}
-        />
+        <Icon className="h-6 w-6" strokeWidth={isActive ? 2.25 : 1.75} aria-hidden={true} />
         {/* 等待指示點：chunk 載入中時顯示 */}
         {isPending && (
           <span
-            className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-primary animate-pulse"
+            className="absolute -right-1 -top-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-primary"
             aria-hidden="true"
           />
         )}
+        <span className={`text-[11px] leading-none ${isActive ? 'font-semibold' : 'font-medium'}`}>
+          {t(item.labelKey)}
+        </span>
       </div>
-
-      {/* 標籤 - 8px */}
-      <span
-        className={`
-          text-[8px] font-black uppercase tracking-[0.15em] transition-all duration-200
-          ${isActive ? 'text-[rgb(var(--color-primary-on-surface,var(--color-primary-strong,var(--color-primary))))] translate-y-0' : 'text-text-muted translate-y-px'}
-        `}
-      >
-        {t(item.labelKey)}
-      </span>
-
-      {/* 選中指示條（靜態，無滑動動畫） */}
-      {isActive && (
-        <div className="absolute bottom-0 w-6 h-[3px] rounded-t-full bg-[rgb(var(--color-primary))]" />
-      )}
     </a>
   );
 }
 
-/** 底部導覽列（含安全區域與選中指示器）。 */
+/** 底部導覽列（含安全區域）：實色底＋細分隔線，選中以主色呈現。 */
 export function BottomNavigation() {
   const { t } = useTranslation();
   const location = useLocation();
@@ -142,8 +115,8 @@ export function BottomNavigation() {
     <nav
       className="
         fixed bottom-0 inset-x-0 z-30
-        bg-background/80 backdrop-blur-xl
-        border-t border-black/[0.02]
+        bg-surface
+        border-t border-border/60
         md:hidden
         pb-[env(safe-area-inset-bottom,0px)]
       "

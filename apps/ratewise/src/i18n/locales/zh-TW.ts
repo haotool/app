@@ -71,7 +71,6 @@ const zhTW = {
     openCalculatorFrom: '開啟計算機 (轉換金額)',
     openCalculatorTo: '開啟計算機 (轉換結果)',
     swapCurrencies: '交換幣別',
-    clickToSwap: '點擊交換',
     addToHistory: '加入歷史記錄',
     addedToHistory: '已加入歷史記錄',
     spotRate: '即期',

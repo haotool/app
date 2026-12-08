@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type React from 'react';
+import { Check, ChevronDown, ChevronRight, Copy, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from '../components/SEOHelmet';
@@ -375,6 +377,8 @@ const PROVIDER_CONTRACT_ROWS = PUBLIC_PROVIDER_METADATA.providers.map((provider)
 
 // ─── 子元件 ────────────────────────────────────────────────────────────────────
 
+const LEGACY_ENDPOINT_PATHS = new Set<string>([API_ENDPOINTS[1].path, API_ENDPOINTS[2].path]);
+
 function CopyButton({ text, className = '' }: { text: string; className?: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -387,179 +391,237 @@ function CopyButton({ text, className = '' }: { text: string; className?: string
 
   return (
     <button
+      type="button"
       onClick={handleCopy}
       aria-label={copied ? '已複製' : '複製'}
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
         copied
-          ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-          : 'bg-surface-elevated text-text-muted hover:text-text'
+          ? 'bg-primary/10 text-primary-on-surface'
+          : 'bg-surface text-text-muted hover:text-text'
       } ${className}`}
     >
       {copied ? (
-        <>
-          <svg
-            aria-hidden="true"
-            className="h-3 w-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-          已複製
-        </>
+        <Check className="h-3.5 w-3.5" aria-hidden />
       ) : (
-        <>
-          <svg
-            aria-hidden="true"
-            className="h-3 w-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-            />
-          </svg>
-          複製
-        </>
+        <Copy className="h-3.5 w-3.5" aria-hidden />
       )}
+      {copied ? '已複製' : '複製'}
     </button>
   );
 }
 
+/** 單行網址：等寬字、可點、右側複製；長網址在小螢幕斷行而非橫向捲動。 */
+function UrlRow({ label, url }: { label: string; url: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-1 text-xs text-text-muted">{label}</div>
+      <div className="flex min-w-0 items-center gap-2 rounded-xl bg-background px-3 py-2">
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="min-w-0 flex-1 break-all font-mono text-[13px] text-primary-on-surface hover:underline"
+        >
+          {url}
+        </a>
+        <CopyButton text={url} />
+      </div>
+    </div>
+  );
+}
+
+/** 一致的收合區塊：標題列＋chevron；內容保留在 SSG HTML。 */
+function Disclosure({
+  title,
+  meta,
+  children,
+  defaultOpen = false,
+}: {
+  title: React.ReactNode;
+  meta?: React.ReactNode;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  return (
+    <details className="group" open={defaultOpen}>
+      <summary className="flex min-w-0 cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 break-words font-medium text-text">{title}</span>
+        {meta && <span className="shrink-0 text-xs text-text-muted">{meta}</span>}
+        <ChevronDown
+          className="h-4 w-4 shrink-0 text-text-muted transition-transform group-open:rotate-180"
+          aria-hidden
+        />
+      </summary>
+      <div className="min-w-0 px-4 pb-4 text-sm leading-relaxed text-text-muted">{children}</div>
+    </details>
+  );
+}
+
+/** 欄位清單：取代寬表格，手機上每列為「欄位 · 型別」與說明兩行。 */
+function FieldList({
+  label,
+  rows,
+}: {
+  label: string;
+  rows: readonly { field: string; type?: string; description: React.ReactNode }[];
+}) {
+  return (
+    <dl aria-label={label} className="divide-y divide-border/60">
+      {rows.map((row) => (
+        <div key={row.field} className="py-2.5 first:pt-0 last:pb-0">
+          <dt className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <code className="break-all font-mono text-[13px] text-primary-on-surface">
+              {row.field}
+            </code>
+            {row.type && <span className="text-xs text-text-muted">{row.type}</span>}
+          </dt>
+          <dd className="mt-0.5 break-words text-text">{row.description}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SectionTitle({ children, desc }: { children: React.ReactNode; desc?: React.ReactNode }) {
+  return (
+    <div className="mb-3 px-1">
+      <h2 className="text-lg font-bold text-text">{children}</h2>
+      {desc && <p className="mt-0.5 text-sm text-text-muted">{desc}</p>}
+    </div>
+  );
+}
+
+const GROUP = 'overflow-hidden rounded-2xl bg-surface divide-y divide-border/60';
+
 function TabbedCodeExamples() {
   const [activeId, setActiveId] = useState<string>(CODE_EXAMPLES[0].id);
+  const active = CODE_EXAMPLES.find((example) => example.id === activeId) ?? CODE_EXAMPLES[0];
 
   return (
-    <div className="max-w-full overflow-hidden rounded-xl border border-surface-border">
-      {/* Tab bar */}
-      <div className="flex min-w-0 items-center gap-0 overflow-x-auto border-b border-surface-border bg-surface-elevated">
+    <div className="max-w-full overflow-hidden rounded-2xl bg-surface">
+      <div className="flex min-w-0 items-center gap-1 overflow-x-auto px-2 pt-2" role="tablist">
         {CODE_EXAMPLES.map((ex) => (
           <button
             key={ex.id}
+            type="button"
+            role="tab"
+            aria-selected={activeId === ex.id}
             onClick={() => setActiveId(ex.id)}
-            className={`shrink-0 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 ${
-              activeId === ex.id
-                ? 'border-primary text-primary'
-                : 'border-transparent text-text-muted hover:text-text'
+            className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+              activeId === ex.id ? 'bg-background text-text' : 'text-text-muted hover:text-text'
             }`}
           >
             {ex.label}
           </button>
         ))}
-        <div className="sticky right-0 ml-auto bg-surface-elevated/95 pr-3 backdrop-blur-sm">
-          <CopyButton
-            text={
-              (CODE_EXAMPLES.find((example) => example.id === activeId) ?? CODE_EXAMPLES[0]).code
-            }
-          />
-        </div>
+        <span className="ml-auto pl-2">
+          <CopyButton text={active.code} className="bg-background" />
+        </span>
       </div>
       {/* 所有 code panel 保留在 DOM，讓 prerender HTML 與輔助工具可讀取完整內容。 */}
-      {CODE_EXAMPLES.map((example) => {
-        const isActive = example.id === activeId;
-        return (
-          <pre
-            key={example.id}
-            role="region"
-            aria-label={`程式碼範例：${example.label}`}
-            hidden={!isActive}
-            className="max-w-full overflow-x-auto bg-surface p-5 text-sm leading-relaxed text-text"
-          >
-            <code>{example.code}</code>
-          </pre>
-        );
-      })}
+      {CODE_EXAMPLES.map((example) => (
+        <pre
+          key={example.id}
+          role="region"
+          aria-label={`程式碼範例：${example.label}`}
+          hidden={example.id !== activeId}
+          className="m-2 max-w-full overflow-x-auto rounded-xl bg-background p-4 text-[13px] leading-relaxed text-text"
+        >
+          <code>{example.code}</code>
+        </pre>
+      ))}
     </div>
   );
 }
 
-function UrlCopyRow({
-  label,
-  url,
-  recommended = false,
-}: {
-  label: string;
-  url: string;
-  recommended?: boolean;
-}) {
+function EndpointRow({ ep }: { ep: (typeof OPEN_DATA_API_ENDPOINTS)[number] }) {
+  const isV3 = ep.path === V3_CURRENT_ENDPOINT.path;
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-          {label}
-        </span>
-        {recommended && (
-          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-            建議
+    <Disclosure
+      title={
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="text-[15px]">{ep.description}</span>
+            {isV3 && (
+              <span className="shrink-0 whitespace-nowrap rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary-on-surface">
+                建議
+              </span>
+            )}
           </span>
+          <code className="break-all font-mono text-xs font-normal text-text-muted">
+            {ep.method} {ep.path}
+          </code>
+        </span>
+      }
+      meta={ep.badge}
+    >
+      <p className="mb-3 break-words">{ep.note}</p>
+      <div className="space-y-2">
+        {isV3 ? (
+          <>
+            <UrlRow label="Canonical（app.haotool.org）" url={ep.cdnUrl} />
+            <UrlRow label="備援（GitHub Raw）" url={ep.rawUrl} />
+          </>
+        ) : (
+          <>
+            <UrlRow label="CDN（jsDelivr）" url={ep.cdnUrl} />
+            <UrlRow label="備援（GitHub Raw）" url={ep.rawUrl} />
+          </>
         )}
       </div>
-      <div className="flex min-w-0 items-center gap-2 rounded bg-surface-elevated px-3 py-2">
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="min-w-0 flex-1 break-all font-mono text-sm text-primary hover:underline"
-        >
-          {url}
-        </a>
-        <CopyButton text={url} className="shrink-0" />
-      </div>
-    </div>
+    </Disclosure>
   );
 }
 
-interface ResourceCardItem {
-  title: string;
-  desc: string;
-  href: string;
-  label: string;
-  external: boolean;
-}
+const PIPELINE_STEPS = [
+  {
+    name: `${FX_PROVIDER_OPEN_DATA_NAMES.bot}／${FX_PROVIDER_OPEN_DATA_NAMES.moneybox}`,
+    note: '上游牌告與換錢所報價',
+  },
+  { name: 'GitHub Actions', note: '約每 5 分鐘檢查，數值有變才寫入' },
+  { name: 'data 分支', note: 'v3 current、manifest 與 provider snapshot' },
+  { name: 'jsDelivr CDN／GitHub Raw', note: '全球快取讀取' },
+  { name: '你的應用', note: 'fetch／curl，驗證 SHA-256 後使用' },
+] as const;
 
-function ResourceCard({ item }: { item: ResourceCardItem }) {
-  const className =
-    'group rounded-xl border border-surface-border bg-surface p-4 transition-colors hover:border-primary/40 hover:bg-surface-elevated';
-  const content = (
-    <>
-      <div className="mb-1 min-w-0 break-words font-semibold text-text group-hover:text-primary">
-        {item.title}
-      </div>
-      <div className="mb-2 min-w-0 break-words text-sm text-text-muted">{item.desc}</div>
-      <div className="min-w-0 break-all font-mono text-xs text-primary">{item.label}</div>
-    </>
-  );
+const RESOURCES = [
+  {
+    title: 'OpenAPI 3.1 規格',
+    desc: 'Swagger／Scalar 相容 schema',
+    href: '/ratewise/openapi.json',
+  },
+  {
+    title: '在 Swagger Editor 開啟',
+    desc: '匯入 openapi.json 互動測試',
+    href: 'https://editor.swagger.io/?url=https://app.haotool.org/ratewise/openapi.json',
+  },
+  {
+    title: 'API 中繼資料',
+    desc: '端點清單、支援幣別與聯絡資訊',
+    href: '/ratewise/api/latest.json',
+  },
+  { title: 'llms.txt', desc: '給 AI Agent 的精簡站點說明', href: '/ratewise/llms.txt' },
+  { title: 'llms-full.txt', desc: '含 JSON schema、幣別表與範例', href: '/ratewise/llms-full.txt' },
+  { title: 'GitHub 原始碼', desc: 'Actions、Issue 回報與原始碼', href: APP_INFO.github },
+] as const;
 
-  if (item.external) {
-    return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
-        {content}
-      </a>
-    );
-  }
-
-  return (
-    <Link to={item.href} className={className}>
-      {content}
-    </Link>
-  );
-}
+const USAGE_RULES = [
+  { label: 'jsDelivr CDN', value: RATE_LIMIT_ITEMS[0].limit, note: RATE_LIMIT_ITEMS[0].note },
+  { label: 'GitHub Raw', value: RATE_LIMIT_ITEMS[1].limit, note: RATE_LIMIT_ITEMS[1].note },
+  { label: '建議快取', value: RATE_LIMIT_ITEMS[2].limit, note: RATE_LIMIT_ITEMS[2].note },
+] as const;
 
 // ─── 頁面主體 ──────────────────────────────────────────────────────────────────
 
 const OpenData = () => {
   const HOW_TO = OPEN_DATA_PAGE_SEO.howTo;
   const { t } = useTranslation();
+  const currentEndpoints = OPEN_DATA_API_ENDPOINTS.filter(
+    (ep) => !LEGACY_ENDPOINT_PATHS.has(ep.path),
+  );
+  const legacyEndpoints = OPEN_DATA_API_ENDPOINTS.filter((ep) =>
+    LEGACY_ENDPOINT_PATHS.has(ep.path),
+  );
 
   return (
     <>
@@ -573,8 +635,8 @@ const OpenData = () => {
         ogType="article"
       />
 
-      <div className="min-h-screen bg-page-gradient">
-        <div className="container mx-auto max-w-5xl px-4 py-8">
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto max-w-3xl px-4 pt-8 pb-10">
           {/* 頁面頂部導航：返回 + 麵包屑（PageNavHeader SSOT 模組）。 */}
           <PageNavHeader
             breadcrumbItems={[
@@ -583,713 +645,374 @@ const OpenData = () => {
             ]}
           />
 
-          {/* ── Hero ── */}
-          <div className="mb-10">
-            <h1 className="mb-3 text-4xl font-bold text-text">開放資料 API v3</h1>
-            <p className="mb-4 max-w-2xl text-lg text-text-muted">
-              方向明確、可驗證 hash chain 的匯率 JSON 端點，公開讀取、免 API Key；資料使用依各
-              provider 條款。
+          {/* ── Hero：一句話說明＋三個事實 ── */}
+          <header className="mb-8 px-1">
+            <h1 className="text-[28px] font-bold leading-tight text-text">開放資料 API</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-text-muted">
+              臺灣銀行牌告與換錢所匯率的公開 JSON，免 API Key、可驗證 SHA-256；資料使用依各 provider
+              條款。
             </p>
-            <p className="mb-4 max-w-2xl rounded-lg border border-amber-200/50 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200">
-              {FX_V3_AVAILABILITY_NOTE}
+            <p className="mt-3 text-sm font-medium text-text">
+              {SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD · 每 5 分鐘更新 · 免 API Key · CDN
+              加速
             </p>
-            <div className="flex flex-wrap gap-2">
-              {[
-                `${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD`,
-                '每 5 分鐘更新',
-                '無需 API Key',
-                'ETag 支援',
-                'CDN 全球加速',
-              ].map((badge) => (
-                <span
-                  key={badge}
-                  className="rounded-full border border-surface-border bg-surface-elevated px-3 py-1 text-xs font-medium text-text-muted"
-                >
-                  {badge}
-                </span>
-              ))}
+          </header>
+
+          {/* ── 快速開始：建議端點＋可複製範例 ── */}
+          <section className="mb-10">
+            <SectionTitle desc={FX_V3_AVAILABILITY_NOTE}>快速開始</SectionTitle>
+            <div className="mb-3 rounded-2xl bg-surface p-4">
+              <UrlRow
+                label="建議端點：v3 current（使用前驗證 SHA-256）"
+                url={RATES_API.v3Current}
+              />
             </div>
-          </div>
-
-          <AnswerCapsule items={OPEN_DATA_PAGE_SEO.answerCapsule ?? []} />
-
-          {/* ── 資料管線 ── */}
-          <section className="mb-12">
-            <h2 className="mb-5 text-2xl font-semibold text-text">資料管線</h2>
-
-            {/* 流程圖 */}
-            <div className="mb-5 max-w-full overflow-hidden rounded-xl border border-surface-border bg-surface p-5">
-              <div className="flex min-w-0 flex-col items-center gap-2 font-mono text-sm sm:flex-row sm:flex-wrap sm:justify-center sm:gap-0">
-                {[
-                  {
-                    label: '臺灣銀行',
-                    sub: 'rate.bot.com.tw',
-                    color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-                  },
-                  null,
-                  {
-                    label: 'GitHub Actions',
-                    sub: '每 5 分鐘',
-                    color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-                  },
-                  null,
-                  {
-                    label: 'data 分支',
-                    sub: 'latest.json / history/',
-                    color:
-                      'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
-                  },
-                  null,
-                  {
-                    label: 'jsDelivr CDN',
-                    sub: '全球加速',
-                    color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-                  },
-                  null,
-                  {
-                    label: '你的應用',
-                    sub: 'fetch / curl',
-                    color: 'bg-surface-elevated border border-surface-border text-text',
-                  },
-                ].map((item, i) =>
-                  item === null ? (
-                    <div key={i} className="text-text-muted sm:mx-1">
-                      →
-                    </div>
-                  ) : (
-                    <div
-                      key={i}
-                      className={`max-w-full rounded-lg px-3 py-2 text-center ${item.color}`}
-                    >
-                      <div className="font-semibold">{item.label}</div>
-                      <div className="break-all text-xs opacity-75">{item.sub}</div>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {DATA_SOURCES.map((src) => (
-                <div
-                  key={src.label}
-                  className="rounded-lg border border-surface-border bg-surface p-4"
-                >
-                  <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
-                    {src.label}
-                  </div>
-                  <a
-                    href={src.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {src.name}
-                  </a>
-                  <p className="mt-1 min-w-0 break-words text-sm text-text-muted">{src.note}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 min-w-0 break-words rounded-lg border border-surface-border bg-surface-elevated p-4 text-sm text-text-muted">
-              <span className="font-semibold text-text">快取建議</span>
-              ：瀏覽器端建議直接依賴 HTTP cache 與 client 端 5 分鐘快取，避免無意義重複請求；跨域
-              CDN 請求不應主動附加
-              <code className="mx-1 rounded-compact bg-surface px-1 font-mono text-xs">
-                If-None-Match
-              </code>
-              之類非 safelisted 標頭，以免觸發預檢失敗。
-            </div>
-
-            {/* ── 資料新鮮度與時間戳記說明 ── */}
-            <div className="mt-6">
-              <h3 className="mb-3 text-base font-semibold text-text">資料新鮮度與時間戳記說明</h3>
-
-              {/* 兩個時間欄位對照 */}
-              <div className="mb-4 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-                <table className="min-w-[42rem] text-sm" aria-label="時間戳記欄位說明">
-                  <thead>
-                    <tr className="border-b border-surface-border bg-surface-elevated">
-                      <th className="px-4 py-3 text-left font-semibold text-text">欄位</th>
-                      <th className="px-4 py-3 text-left font-semibold text-text">意義</th>
-                      <th className="px-4 py-3 text-left font-semibold text-text">更新時機</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-surface-border bg-surface">
-                    <tr>
-                      <td className="px-4 py-3 font-mono text-xs text-primary">updateTime</td>
-                      <td className="px-4 py-3 break-words text-text">
-                        台銀匯率於本系統最後一次<strong>實際變動</strong>的時間（台灣時區）
-                      </td>
-                      <td className="px-4 py-3 break-words text-text-muted">
-                        僅在 GitHub Actions 偵測到匯率數值與前次不同時才更新；台銀未發布新牌告時即使
-                        Actions 持續執行，此欄位也不會前進
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-mono text-xs text-primary">timestamp</td>
-                      <td className="px-4 py-3 text-text">同上，UTC ISO 8601 格式</td>
-                      <td className="px-4 py-3 text-text-muted">與 updateTime 同步更新</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* 核心說明 */}
-              <div className="space-y-3">
-                <div className="min-w-0 rounded-lg border border-surface-border bg-surface p-4 text-sm leading-relaxed">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-                      變動偵測機制
-                    </span>
-                  </div>
-                  <p className="break-words text-text">
-                    GitHub Actions 每 5 分鐘抓取台銀 CSV 後，會將本次各幣別匯率與前次儲存的
-                    <code className="mx-1 rounded bg-surface-elevated px-1 font-mono text-xs">
-                      rates
-                    </code>
-                    物件進行 JSON 字串比對。若完全相同，腳本立即結束、不寫檔、不
-                    commit；只有在至少一個幣別數值發生變化時，才會寫入新的
-                    <code className="mx-1 rounded bg-surface-elevated px-1 font-mono text-xs">
-                      latest.json
-                    </code>
-                    並更新
-                    <code className="mx-1 rounded bg-surface-elevated px-1 font-mono text-xs">
-                      updateTime
-                    </code>
-                    。
-                  </p>
-                </div>
-
-                <div className="min-w-0 rounded-lg border border-surface-border bg-surface p-4 text-sm leading-relaxed">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                      為何來源時間與刷新時間差距較大？
-                    </span>
-                  </div>
-                  <p className="break-words text-text">
-                    應用介面顯示的「<strong>來源</strong>」時間對應
-                    <code className="mx-1 rounded bg-surface-elevated px-1 font-mono text-xs">
-                      updateTime
-                    </code>
-                    ，代表台銀牌告上次實際更新的時刻；「<strong>刷新</strong>
-                    」時間則是用戶端瀏覽器本次成功取得資料的時刻。臺灣銀行通常每個交易日更新牌告數次（多集中於開盤後），非交易時段、例假日或銀行內部尚未發布新牌告時，
-                    <code className="mx-1 rounded bg-surface-elevated px-1 font-mono text-xs">
-                      updateTime
-                    </code>
-                    不會變動，因此兩者之間出現數小時乃至跨日的落差屬預期行為，並非資料延遲或系統異常。
-                  </p>
-                </div>
-
-                <div className="min-w-0 rounded-lg border border-surface-border bg-surface p-4 text-sm leading-relaxed">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-semibold text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
-                      Actions 排程說明
-                    </span>
-                  </div>
-                  <p className="break-words text-text">
-                    排程使用標準 cron 語法{' '}
-                    <code className="rounded bg-surface-elevated px-1 font-mono text-xs">
-                      */5 * * * *
-                    </code>
-                    ，理論間隔 5 分鐘。受 GitHub Actions 公共執行器佇列影響，實際觸發可能有 1–10
-                    分鐘的不確定延遲，無法保證嚴格等時。若需高精度即時匯率，建議直接訂閱台銀官方牌告
-                    API 或金融數據服務商。
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ── API 端點 ── */}
-          <section className="mb-12">
-            <h2 className="mb-2 text-2xl font-semibold text-text">API 端點</h2>
-            <p className="mb-5 text-text-muted">HTTP GET，無需認證，直接請求。</p>
-
-            <div className="space-y-5">
-              {OPEN_DATA_API_ENDPOINTS.map((ep) => (
-                <div
-                  key={ep.path}
-                  className="rounded-xl border border-surface-border bg-surface p-5"
-                >
-                  <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-                      {ep.method}
-                    </span>
-                    <code className="rounded bg-surface-elevated px-2 py-0.5 font-mono text-sm text-text">
-                      {ep.path}
-                    </code>
-                    <span className="font-medium text-text">{ep.description}</span>
-                    <span className="rounded-full border border-surface-border px-2 py-0.5 text-xs text-text-muted">
-                      {ep.badge}
-                    </span>
-                  </div>
-                  <p className="mb-4 text-sm text-text-muted">{ep.note}</p>
-                  <div className="space-y-2">
-                    {ep.path === V3_CURRENT_ENDPOINT.path ? (
-                      <>
-                        <UrlCopyRow
-                          label="Canonical（app.haotool.org）"
-                          url={ep.cdnUrl}
-                          recommended
-                        />
-                        <UrlCopyRow label="備援（GitHub Raw）" url={ep.rawUrl} />
-                      </>
-                    ) : (
-                      <>
-                        <UrlCopyRow label="CDN（jsDelivr）" url={ep.cdnUrl} recommended />
-                        <UrlCopyRow label="備援（GitHub Raw）" url={ep.rawUrl} />
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 min-w-0 break-words rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">
-              完整 OpenAPI 3.1 規格：
-              <a
-                href="/ratewise/openapi.json"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ml-1 break-all font-mono text-primary hover:underline"
-              >
-                /ratewise/openapi.json
-              </a>
-            </div>
-          </section>
-
-          <section id="api-terms" className="mb-12 scroll-mt-20">
-            <h2 className="mb-4 text-2xl font-semibold text-text">API 使用條款／標示要求</h2>
-            <div className="space-y-3 rounded-xl border border-surface-border bg-surface p-5 text-sm leading-relaxed text-text-muted">
-              {API_ATTRIBUTION.terms.map((term) => (
-                <p key={term}>{term}</p>
-              ))}
-              <p className="font-semibold text-text">{API_ATTRIBUTION.publisher.requiredText}</p>
-              <p>上游來源標示：{API_ATTRIBUTION.upstreamSources.join('、')}</p>
-              <p>
-                條款網址：
-                <a
-                  className="break-all text-primary hover:underline"
-                  href={API_ATTRIBUTION.publisher.termsUrl}
-                >
-                  {API_ATTRIBUTION.publisher.termsUrl}
-                </a>
-              </p>
-              <div>
-                <p className="mb-1 font-medium text-text">HTML</p>
-                <pre className="overflow-x-auto rounded bg-surface-elevated p-3">
-                  <code>{API_ATTRIBUTION.htmlSnippet}</code>
-                </pre>
-              </div>
-              <div>
-                <p className="mb-1 font-medium text-text">Markdown</p>
-                <pre className="overflow-x-auto rounded bg-surface-elevated p-3">
-                  <code>{API_ATTRIBUTION.markdownSnippet}</code>
-                </pre>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 快速上手範例 ── */}
-          <section className="mb-12">
-            <h2 className="mb-2 text-2xl font-semibold text-text">快速上手</h2>
-            <p className="mb-5 text-text-muted">
-              選擇語言，直接複製執行。範例使用 2026-03-19 真實資料。
-            </p>
             <TabbedCodeExamples />
           </section>
 
-          {/* ── 資料格式 ── */}
-          <section className="mb-12">
-            <h2 className="mb-2 text-2xl font-semibold text-text">資料格式</h2>
-            <p className="mb-5 text-sm text-text-muted">
-              回應為 JSON，
-              <code className="rounded bg-surface-elevated px-1 font-mono">
-                Content-Type: application/json
-              </code>
-              。
-            </p>
-
-            <div className="mb-6 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-              <table className="min-w-[52rem] text-sm" aria-label="台銀與 MoneyBox quote 語意對照">
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-elevated">
-                    <th className="px-4 py-3 text-left font-semibold text-text">來源</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">quoteUnit</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">
-                      legacy sell 意義
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">TWD→外幣/KRW</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">v2 對照</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border bg-surface">
-                  {QUOTE_UNIT_COMPARISON_ROWS.map((row) => (
-                    <tr key={row.source}>
-                      <td className="px-4 py-3 break-words text-text">{row.source}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-primary">{row.quoteUnit}</td>
-                      <td className="px-4 py-3 break-words text-text-muted">{row.sellMeaning}</td>
-                      <td className="px-4 py-3 break-all font-mono text-xs text-text-muted">
-                        {row.twdToForeign}
-                      </td>
-                      <td className="px-4 py-3 break-words text-text">{row.v2Field}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mb-6 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-              <table className="min-w-[44rem] text-sm" aria-label="API Semantics v2 欄位說明">
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-elevated">
-                    <th className="px-4 py-3 text-left font-semibold text-text">v2 欄位</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">型別</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">說明</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border bg-surface">
-                  {V2_SCHEMA_FIELDS.map((f) => (
-                    <tr key={f.field}>
-                      <td className="px-4 py-3 break-all font-mono text-xs text-primary">
-                        {f.field}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-text-muted">
-                        {f.type}
-                      </td>
-                      <td className="px-4 py-3 break-words text-text">{f.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mb-6 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-              <table className="min-w-[44rem] text-sm" aria-label="台銀 latest.json 欄位說明">
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-elevated">
-                    <th className="px-4 py-3 text-left font-semibold text-text">欄位</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">型別</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">說明</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border bg-surface">
-                  {SCHEMA_FIELDS.map((f) => (
-                    <tr key={f.field}>
-                      <td className="px-4 py-3 break-all font-mono text-xs text-primary">
-                        {f.field}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-text-muted">
-                        {f.type}
-                      </td>
-                      <td className="px-4 py-3 break-words text-text">{f.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mb-6 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-              <table className="min-w-[52rem] text-sm" aria-label="App 匯率模式欄位對照">
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-elevated">
-                    <th className="px-4 py-3 text-left font-semibold text-text">App 模式</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">來源幣別欄位</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">目標幣別欄位</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">說明</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border bg-surface">
-                  {RATE_MODE_STRATEGY_ROWS.map((strategy) => (
-                    <tr key={strategy.mode}>
-                      <td className="px-4 py-3">
-                        <code className="rounded bg-surface-elevated px-1 font-mono text-xs text-primary">
-                          {strategy.mode}
-                        </code>
-                        <span className="ml-2 text-text">{strategy.name}</span>
-                      </td>
-                      <td className="px-4 py-3 break-all font-mono text-xs text-text-muted">
-                        {strategy.from}
-                      </td>
-                      <td className="px-4 py-3 break-all font-mono text-xs text-text-muted">
-                        {strategy.to}
-                      </td>
-                      <td className="px-4 py-3 break-words text-text">{strategy.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mb-6 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-              <table className="min-w-[54rem] text-sm" aria-label="匯率來源 provider 合約">
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-elevated">
-                    <th className="px-4 py-3 text-left font-semibold text-text">providerId</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">sourceKind</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">來源</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">狀態</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">端點</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border bg-surface">
-                  {PROVIDER_CONTRACT_ROWS.map((provider) => (
-                    <tr key={provider.providerId}>
-                      <td className="px-4 py-3 font-mono text-xs text-primary">
-                        {provider.providerId}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-text-muted">
-                        {provider.sourceKind}
-                      </td>
-                      <td className="px-4 py-3 break-words text-text">{provider.name}</td>
-                      <td className="px-4 py-3 break-words text-text-muted">{provider.status}</td>
-                      <td className="px-4 py-3 break-all font-mono text-xs text-text-muted">
-                        {provider.endpoints}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mb-6 rounded-lg border border-surface-border bg-surface-elevated p-4 text-sm leading-relaxed text-text-muted">
-              <span className="font-semibold text-text">Provider selection contract：</span>
-              歷史與未來篩選以 sourceKind + providerId 作為穩定資料鍵。現在只有台灣銀行一個 bank
-              provider，因此銀行選單與最佳匯率推薦保持關閉；未來 {
-                BANK_PROVIDER_ACTIVATION_NOTE
-              }{' '}
-              時，才啟用銀行推薦清單，且主匯率只顯示使用者指定或系統推薦的單一 provider。 新增
-              provider 時使用 canonical path：{PROVIDER_LATEST_TEMPLATE} 與{' '}
-              {PROVIDER_HISTORY_TEMPLATE}。
-            </div>
-
-            {/* 支援幣別 */}
-            <div>
-              <h3 className="mb-3 text-base font-semibold text-text">
-                支援幣別（{SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD 基準幣）
-              </h3>
-              <div className="flex min-w-0 flex-wrap gap-2">
-                {SUPPORTED_CURRENCIES.map((c) => (
-                  <span
-                    key={c.code}
-                    className="min-w-0 rounded-full border border-surface-border bg-surface-elevated px-3 py-1 text-sm"
-                  >
-                    <span className="font-mono font-semibold text-primary">{c.code}</span>
-                    <span className="ml-1 break-words text-text-muted">{c.name}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ── 速率限制 ── */}
-          <section className="mb-12">
-            <h2 className="mb-5 text-2xl font-semibold text-text">速率限制</h2>
-
-            <div className="mb-5 max-w-full overflow-x-auto rounded-xl border border-surface-border">
-              <table className="min-w-[42rem] text-sm" aria-label="速率限制規則">
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-elevated">
-                    <th className="px-4 py-3 text-left font-semibold text-text">來源</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">限制</th>
-                    <th className="px-4 py-3 text-left font-semibold text-text">備註</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border bg-surface">
-                  {RATE_LIMIT_ITEMS.map((r) => (
-                    <tr key={r.source}>
-                      <td className="px-4 py-3 font-medium text-text">{r.source}</td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-primary">
-                        {r.limit}
-                      </td>
-                      <td className="px-4 py-3 break-words text-text-muted">{r.note}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="space-y-2">
-              {[
-                { icon: 'ℹ️', content: '使用或再散布前，請先確認各 provider 的條款與授權範圍。' },
-                {
-                  icon: 'ℹ️',
-                  content:
-                    '公開頁面要求標示資料來源與 attribution；目前 metadata 未提供 provider 授權保證。',
-                },
-                {
-                  icon: '⚠️',
-                  content: (
-                    <>
-                      商業用途建議聯繫{' '}
-                      <MailtoLink email={APP_INFO.email} className="text-primary underline" />{' '}
-                      說明使用情境
-                    </>
-                  ),
-                },
-                { icon: '❌', content: '禁止：大量爬取歷史資料（對 CDN 或 GitHub 造成異常流量）' },
-                { icon: '❌', content: '禁止：宣稱為官方臺灣銀行 API' },
-              ].map(({ icon, content }, i) => (
-                <div
-                  key={i}
-                  className="flex min-w-0 items-start gap-3 rounded-lg bg-surface px-4 py-2.5 text-sm text-text"
-                >
-                  <span className="mt-0.5 shrink-0">{icon}</span>
-                  <span className="min-w-0 break-words">{content}</span>
-                </div>
+          {/* ── 端點 ── */}
+          <section className="mb-10">
+            <SectionTitle desc="HTTP GET，無需認證。點開查看說明與鏡像網址。">端點</SectionTitle>
+            <div className={GROUP}>
+              {currentEndpoints.map((ep) => (
+                <EndpointRow key={ep.path} ep={ep} />
               ))}
             </div>
+            {legacyEndpoints.length > 0 && (
+              <div className={`${GROUP} mt-3`}>
+                <Disclosure title="舊版相容端點（已棄用）" meta={`${FX_V2_SUNSET_DATE} 停止更新`}>
+                  <div className="-mx-4 divide-y divide-border/60">
+                    {legacyEndpoints.map((ep) => (
+                      <EndpointRow key={ep.path} ep={ep} />
+                    ))}
+                  </div>
+                </Disclosure>
+              </div>
+            )}
+            <a
+              href="/ratewise/openapi.json"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex items-center justify-between rounded-2xl bg-surface px-4 py-3.5 text-sm font-medium text-text"
+            >
+              完整 OpenAPI 3.1 規格
+              <span className="font-mono text-xs text-text-muted">/ratewise/openapi.json</span>
+            </a>
           </section>
 
-          {/* ── 授權聲明 ── */}
-          <section className="mb-12">
-            <h2 className="mb-4 text-2xl font-semibold text-text">授權聲明</h2>
-            <div className="min-w-0 space-y-3 rounded-xl border border-surface-border bg-surface p-5 text-sm leading-relaxed text-text-muted">
-              <p>
-                <span className="font-semibold text-text">程式碼</span>
-                ：以{' '}
-                <a
-                  href={APP_INFO.licenseUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  {APP_INFO.license}
-                </a>{' '}
-                授權釋出，可自由使用、修改，衍生作品須以相同授權開源。
-              </p>
-              <p>
-                <span className="font-semibold text-text">資料版權</span>
-                ：臺灣銀行與 MoneyBox 資料的原始權利、使用及再散布條款分別由各 provider 決定；本頁與
-                provider metadata 只提供來源及 attribution，不把 GPL
-                程式碼授權套用到來源資料。使用前請自行確認 provider 規範。
-              </p>
-              <p>
-                <span className="font-semibold text-text">免責聲明</span>
-                ：本工具與臺灣銀行無隸屬關係。資料可能因網路延遲或同步異常而短暫差異。所有匯率僅供參考，實際交易以金融機構公告為準。
-              </p>
+          {/* ── 資料格式 ── */}
+          <section className="mb-10">
+            <SectionTitle desc="回應為 JSON（Content-Type: application/json）。">
+              資料格式
+            </SectionTitle>
+            <div className={GROUP}>
+              <Disclosure title="latest.json 欄位" meta={`${SCHEMA_FIELDS.length} 個`}>
+                <FieldList label="台銀 latest.json 欄位說明" rows={SCHEMA_FIELDS} />
+              </Disclosure>
+              <Disclosure title="v2 語意欄位" meta={`${V2_SCHEMA_FIELDS.length} 個`}>
+                <FieldList label="API Semantics v2 欄位說明" rows={V2_SCHEMA_FIELDS} />
+              </Disclosure>
+              <Disclosure title="報價方向：台銀 vs 換錢所">
+                <FieldList
+                  label="台銀與 MoneyBox quote 語意對照"
+                  rows={QUOTE_UNIT_COMPARISON_ROWS.map((row) => ({
+                    field: row.quoteUnit,
+                    type: row.source,
+                    description: (
+                      <>
+                        {row.sellMeaning}
+                        <span className="mt-0.5 block break-all font-mono text-xs text-text-muted">
+                          TWD→外幣：{row.twdToForeign}｜v2：{row.v2Field}
+                        </span>
+                      </>
+                    ),
+                  }))}
+                />
+              </Disclosure>
+              <Disclosure title="App 匯率模式對照">
+                <FieldList
+                  label="App 匯率模式欄位對照"
+                  rows={RATE_MODE_STRATEGY_ROWS.map((strategy) => ({
+                    field: strategy.mode,
+                    type: strategy.name,
+                    description: (
+                      <>
+                        {strategy.description}
+                        <span className="mt-0.5 block break-all font-mono text-xs text-text-muted">
+                          來源 {strategy.from} → 目標 {strategy.to}
+                        </span>
+                      </>
+                    ),
+                  }))}
+                />
+              </Disclosure>
+              <Disclosure title="匯率來源 provider" meta={`${PROVIDER_CONTRACT_ROWS.length} 家`}>
+                <FieldList
+                  label="匯率來源 provider 合約"
+                  rows={PROVIDER_CONTRACT_ROWS.map((provider) => ({
+                    field: provider.providerId,
+                    type: `${provider.sourceKind} · ${provider.name}`,
+                    description: (
+                      <>
+                        {provider.status}
+                        <span className="mt-0.5 block break-all font-mono text-xs text-text-muted">
+                          {provider.endpoints}
+                        </span>
+                      </>
+                    ),
+                  }))}
+                />
+                <p className="mt-3 break-words">
+                  歷史與未來篩選以 sourceKind + providerId 作為穩定資料鍵。現在只有台灣銀行一個 bank
+                  provider，因此銀行選單與最佳匯率推薦保持關閉；未來 {BANK_PROVIDER_ACTIVATION_NOTE}{' '}
+                  時，才啟用銀行推薦清單，且主匯率只顯示使用者指定或系統推薦的單一 provider。新增
+                  provider 時使用 canonical path：{PROVIDER_LATEST_TEMPLATE} 與{' '}
+                  {PROVIDER_HISTORY_TEMPLATE}。
+                </p>
+              </Disclosure>
+              <Disclosure
+                title="支援幣別"
+                meta={`${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD`}
+              >
+                <div className="flex min-w-0 flex-wrap gap-1.5">
+                  {SUPPORTED_CURRENCIES.map((c) => (
+                    <span key={c.code} className="rounded-lg bg-background px-2.5 py-1 text-[13px]">
+                      <span className="font-mono font-semibold text-text">{c.code}</span>
+                      <span className="ml-1 text-text-muted">{c.name}</span>
+                    </span>
+                  ))}
+                </div>
+              </Disclosure>
+            </div>
+          </section>
+
+          {/* ── 使用規範：條款、標示、流量與授權 ── */}
+          <section id="api-terms" className="mb-10 scroll-mt-20">
+            <SectionTitle desc="公開讀取免費；轉載請標示來源。">使用條款與標示</SectionTitle>
+            <div className={GROUP}>
+              <div className="space-y-2 px-4 py-4 text-sm leading-relaxed text-text-muted">
+                {API_ATTRIBUTION.terms.map((term) => (
+                  <p key={term}>{term}</p>
+                ))}
+                <p>上游來源標示：{API_ATTRIBUTION.upstreamSources.join('、')}</p>
+                <p>
+                  條款網址：
+                  <a
+                    className="break-all text-primary-on-surface hover:underline"
+                    href={API_ATTRIBUTION.publisher.termsUrl}
+                  >
+                    {API_ATTRIBUTION.publisher.termsUrl}
+                  </a>
+                </p>
+              </div>
+              <Disclosure title="複製標示文字" meta="HTML／Markdown" defaultOpen>
+                <p className="mb-3 font-semibold text-text">
+                  {API_ATTRIBUTION.publisher.requiredText}
+                </p>
+                {[
+                  { label: 'HTML', code: API_ATTRIBUTION.htmlSnippet },
+                  { label: 'Markdown', code: API_ATTRIBUTION.markdownSnippet },
+                ].map((snippet) => (
+                  <div key={snippet.label} className="mb-2 last:mb-0">
+                    <div className="mb-1 flex items-center justify-between text-xs">
+                      <span>{snippet.label}</span>
+                      <CopyButton text={snippet.code} className="bg-background" />
+                    </div>
+                    <pre className="overflow-x-auto rounded-xl bg-background p-3 text-[13px] text-text">
+                      <code>{snippet.code}</code>
+                    </pre>
+                  </div>
+                ))}
+              </Disclosure>
+            </div>
+          </section>
+
+          <section className="mb-10">
+            <SectionTitle>流量與授權</SectionTitle>
+            <div className={GROUP}>
+              {USAGE_RULES.map((rule) => (
+                <div key={rule.label} className="px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium text-text">{rule.label}</span>
+                    <span className="shrink-0 text-sm font-semibold text-text">{rule.value}</span>
+                  </div>
+                  <p className="mt-0.5 text-sm text-text-muted">{rule.note}</p>
+                </div>
+              ))}
+              <Disclosure title="使用限制與授權聲明">
+                <ul className="mb-3 list-disc space-y-1 pl-5">
+                  <li>使用或再散布前，請先確認各 provider 的條款與授權範圍。</li>
+                  <li>
+                    公開頁面要求標示資料來源與 attribution；目前 metadata 未提供 provider 授權保證。
+                  </li>
+                  <li>
+                    商業用途建議聯繫{' '}
+                    <MailtoLink
+                      email={APP_INFO.email}
+                      className="text-primary-on-surface underline"
+                    />{' '}
+                    說明使用情境。
+                  </li>
+                  <li>禁止大量爬取歷史資料（對 CDN 或 GitHub 造成異常流量）。</li>
+                  <li>禁止宣稱為官方臺灣銀行 API。</li>
+                </ul>
+                <p className="mb-2">
+                  <span className="font-semibold text-text">程式碼</span>：以{' '}
+                  <a
+                    href={APP_INFO.licenseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary-on-surface hover:underline"
+                  >
+                    {APP_INFO.license}
+                  </a>{' '}
+                  授權釋出，可自由使用、修改，衍生作品須以相同授權開源。
+                </p>
+                <p className="mb-2">
+                  <span className="font-semibold text-text">資料權利</span>
+                  ：臺灣銀行與 MoneyBox 資料的原始權利、使用及再散布條款分別由各 provider
+                  決定；本頁與 provider metadata 只提供來源及 attribution，不把 GPL
+                  程式碼授權套用到來源資料。使用前請自行確認 provider 規範。
+                </p>
+                <p>
+                  <span className="font-semibold text-text">免責聲明</span>
+                  ：本工具與臺灣銀行無隸屬關係。資料可能因網路延遲或同步異常而短暫差異。所有匯率僅供參考，實際交易以金融機構公告為準。
+                </p>
+              </Disclosure>
+            </div>
+          </section>
+
+          {/* ── 運作原理：資料管線與時間戳記 ── */}
+          <section className="mb-10">
+            <SectionTitle>資料如何更新</SectionTitle>
+            <ol className={`${GROUP} divide-y-0`}>
+              {PIPELINE_STEPS.map((step, index) => (
+                <li key={step.name} className="flex items-start gap-3 px-4 py-3">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary-on-surface">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="break-words font-medium text-text">{step.name}</div>
+                    <div className="text-sm text-text-muted">{step.note}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className={`${GROUP} mt-3`}>
+              <Disclosure title="資料來源連結" meta={`${DATA_SOURCES.length} 個`}>
+                <ul className="space-y-2">
+                  {DATA_SOURCES.map((src) => (
+                    <li key={src.label}>
+                      <a
+                        href={src.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-primary-on-surface hover:underline"
+                      >
+                        {src.name}
+                      </a>
+                      <span className="text-text-muted">
+                        （{src.label}）{src.note}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Disclosure>
+              <Disclosure title="時間戳記：updateTime 與 timestamp">
+                <FieldList
+                  label="時間戳記欄位說明"
+                  rows={[
+                    {
+                      field: 'updateTime',
+                      description:
+                        '台銀匯率於本系統最後一次實際變動的時間（台灣時區）。只有偵測到數值與前次不同才更新；台銀未發布新牌告時，即使 Actions 持續執行也不會前進。',
+                    },
+                    {
+                      field: 'timestamp',
+                      description: '同上，UTC ISO 8601 格式，與 updateTime 同步更新。',
+                    },
+                  ]}
+                />
+                <p className="mt-3">
+                  應用介面的「來源」時間對應
+                  updateTime，代表台銀牌告上次實際更新的時刻；「刷新」時間則是瀏覽器本次成功取得資料的時刻。非交易時段、例假日或台銀尚未發布新牌告時，兩者相差數小時乃至跨日屬預期行為，並非資料延遲。
+                </p>
+              </Disclosure>
+              <Disclosure title="排程與快取建議">
+                <p className="mb-2">
+                  Actions 每 5 分鐘抓取台銀 CSV，與前次 rates 比對；完全相同就不寫檔、不
+                  commit，只有至少一個幣別變動才寫入新的 latest.json 並更新 updateTime。
+                </p>
+                <p className="mb-2">
+                  排程使用 cron <code className="font-mono text-xs text-text">*/5 * * * *</code>
+                  ，受 GitHub Actions 佇列影響可能延遲 1–10
+                  分鐘；需要高精度即時匯率請改訂閱台銀官方牌告或金融數據服務商。
+                </p>
+                <p>
+                  瀏覽器端建議依賴 HTTP cache 與 5 分鐘 client 快取；跨域 CDN 請求不要主動附加
+                  If-None-Match 等非 safelisted 標頭，以免觸發預檢失敗。
+                </p>
+              </Disclosure>
             </div>
           </section>
 
           {/* ── 相關資源 ── */}
-          <section className="mb-12">
-            <h2 className="mb-4 text-2xl font-semibold text-text">相關資源</h2>
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {(
-                [
-                  {
-                    title: 'OpenAPI 3.1 規格',
-                    desc: 'Swagger / Scalar 相容 API schema',
-                    href: '/ratewise/openapi.json',
-                    label: 'openapi.json',
-                    external: true,
-                  },
-                  {
-                    title: 'Swagger Editor（線上預覽）',
-                    desc: '將 openapi.json 匯入後可互動式測試 API',
-                    href: 'https://editor.swagger.io/?url=https://app.haotool.org/ratewise/openapi.json',
-                    label: 'editor.swagger.io',
-                    external: true,
-                  },
-                  {
-                    title: 'API 中繼資料',
-                    desc: '端點清單、支援幣別與聯絡資訊',
-                    href: '/ratewise/api/latest.json',
-                    label: 'api/latest.json',
-                    external: true,
-                  },
-                  {
-                    title: 'LLM 文件（精簡）',
-                    desc: 'AI Agent 快速理解站點架構',
-                    href: '/ratewise/llms.txt',
-                    label: 'llms.txt',
-                    external: true,
-                  },
-                  {
-                    title: 'LLM 文件（完整）',
-                    desc: '含 JSON schema、完整幣別表、程式碼範例',
-                    href: '/ratewise/llms-full.txt',
-                    label: 'llms-full.txt',
-                    external: true,
-                  },
-                  {
-                    title: 'GitHub 原始碼',
-                    desc: 'GitHub Actions、Issue 回報、原始碼',
-                    href: APP_INFO.github,
-                    label: 'haotool/app',
-                    external: true,
-                  },
-                  {
-                    title: '使用指南',
-                    desc: '網頁介面使用教學',
-                    href: '/guide/',
-                    label: '查看指南',
-                    external: false,
-                  },
-                ] satisfies ResourceCardItem[]
-              ).map((item) => (
-                <ResourceCard key={item.title} item={item} />
+          <section className="mb-10">
+            <SectionTitle>相關資源</SectionTitle>
+            <div className={GROUP}>
+              {RESOURCES.map((item) => (
+                <a
+                  key={item.title}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors active:bg-background"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-text">{item.title}</span>
+                    <span className="block text-sm text-text-muted">{item.desc}</span>
+                  </span>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+                </a>
               ))}
+              <Link
+                to="/guide/"
+                className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors active:bg-background"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-text">使用指南</span>
+                  <span className="block text-sm text-text-muted">網頁介面使用教學</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+              </Link>
             </div>
           </section>
 
           {/* ── FAQ ── */}
-          <section className="mb-12">
-            <h2 className="mb-5 text-2xl font-semibold text-text">常見問題</h2>
-            <div className="space-y-3">
+          <section className="mb-10">
+            <SectionTitle>常見問題</SectionTitle>
+            <div className={GROUP}>
               {OPEN_DATA_PAGE_SEO.faqContent?.map((item) => (
-                <details
-                  key={item.question}
-                  className="group rounded-xl border border-surface-border bg-surface"
-                >
-                  <summary className="flex min-w-0 cursor-pointer items-center justify-between gap-3 px-5 py-4 font-medium text-text">
-                    <span className="min-w-0 break-words">{item.question}</span>
-                    <svg
-                      aria-hidden="true"
-                      className="h-5 w-5 shrink-0 text-text-muted transition-transform group-open:rotate-180"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </summary>
-                  <div className="break-words border-t border-surface-border px-5 py-4 text-sm leading-relaxed text-text-muted">
-                    {item.answer}
-                  </div>
-                </details>
+                <Disclosure key={item.question} title={item.question}>
+                  <p className="break-words">{item.answer}</p>
+                </Disclosure>
               ))}
             </div>
           </section>
 
+          <AnswerCapsule items={OPEN_DATA_PAGE_SEO.answerCapsule ?? []} />
+
           {/* ── CTA ── */}
-          <div className="min-w-0 rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center">
-            <p className="mb-3 text-text-muted">不想呼叫 API？直接使用換算介面，免安裝、免帳號。</p>
+          <div className="mt-8 rounded-2xl bg-surface p-5 text-center">
+            <p className="mb-3 text-sm text-text-muted">
+              不想呼叫 API？直接使用換算工具，免安裝、免帳號。
+            </p>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 font-semibold text-white transition-colors hover:bg-primary-hover"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary-strong px-5 py-2.5 text-sm font-semibold text-white transition-transform active:scale-[0.98]"
             >
               開啟換算工具
-              <svg
-                aria-hidden="true"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M14 5l7 7m0 0l-7 7m7-7H3"
-                />
-              </svg>
+              <ChevronRight className="h-4 w-4" aria-hidden />
             </Link>
           </div>
         </div>

@@ -1,7 +1,7 @@
 /** 幣別 SEO 頁面共用元件：17 組幣對頁 SSOT 渲染，含 JSON-LD、常見金額操作與旅遊提示 */
 
 import { Link } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, BookOpen, Sparkles, Calculator } from 'lucide-react';
+import { ArrowLeft, HelpCircle, BookOpen, Calculator, Lightbulb } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from './SEOHelmet';
 import { PageNavHeader } from './PageNavHeader';
@@ -201,7 +201,7 @@ export function CurrencyLandingPage({
 
       {/* Main container - PWA optimized with safe area handling */}
       <div className="min-h-full">
-        <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto">
+        <div className="px-4 sm:px-6 pt-8 pb-6 max-w-4xl mx-auto">
           {/* 頁面頂部導航：返回 + 麵包屑（PageNavHeader SSOT 模組）。 */}
           <PageNavHeader
             breadcrumbItems={[
@@ -278,58 +278,44 @@ export function CurrencyLandingPage({
 
           {/* 精準換匯：為什麼看賣出價 */}
           <section className="mb-6 sm:mb-8">
-            <div className="card p-4 sm:p-5 bg-surface border border-amber-500/30">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center flex-shrink-0">
-                  <span className="text-lg">⚖️</span>
+            <div className="card p-4 sm:p-5">
+              <h2 className="font-bold text-text text-sm sm:text-base mb-2">
+                為什麼 {APP_INFO.shortName} 比其他工具更精準？
+              </h2>
+              <p className="text-text-muted text-xs sm:text-sm leading-relaxed mb-3">
+                多數匯率工具顯示「中間價」（mid-rate），是買入與賣出的平均值，不是你實際換匯的價格。
+                {APP_INFO.shortName} 直接顯示臺灣銀行牌告的「
+                <strong className="text-text font-semibold">現金賣出</strong>」價格—— 你去銀行換{' '}
+                {currencyName} 現鈔時實際要付的台幣金額。
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-xs mb-3">
+                <div className="rounded-xl bg-background p-3">
+                  <div className="font-semibold text-text-muted mb-0.5">中間價（Google／XE）</div>
+                  <div className="text-text-muted">買入與賣出的平均值</div>
+                  <div className="text-text-muted mt-0.5">≠ 實際換匯金額</div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="font-bold text-text text-sm sm:text-base mb-2">
-                    為什麼 {APP_INFO.shortName} 比其他工具更精準？
-                  </h2>
-                  <p className="text-text-muted text-xs sm:text-sm leading-relaxed mb-3">
-                    多數匯率工具顯示「中間價」（mid-rate），是買入與賣出的平均值，不是你實際換匯的價格。
-                    {APP_INFO.shortName} 直接顯示臺灣銀行牌告的「
-                    <strong className="text-text font-semibold">現金賣出</strong>」價格—— 你去銀行換{' '}
-                    {currencyName} 現鈔時實際要付的台幣金額。
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                    <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200/30 p-2 text-center">
-                      <div className="font-bold text-red-600 dark:text-red-400 mb-0.5">
-                        中間價（Google／XE）
-                      </div>
-                      <div className="text-text-muted">買入與賣出的平均值</div>
-                      <div className="text-text-muted mt-0.5">≠ 實際換匯金額</div>
-                    </div>
-                    <div className="rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200/30 p-2 text-center">
-                      <div className="font-bold text-green-600 dark:text-green-400 mb-0.5">
-                        賣出價（{APP_INFO.shortName}）
-                      </div>
-                      <div className="text-text-muted">臺灣銀行牌告實際報價</div>
-                      <div className="text-text-muted mt-0.5">= 銀行實際收你的台幣</div>
-                    </div>
+                <div className="rounded-xl bg-primary/5 p-3">
+                  <div className="font-semibold text-primary-on-surface mb-0.5">
+                    賣出價（{APP_INFO.shortName}）
                   </div>
-                  <p className="text-text-muted text-xs leading-relaxed bg-amber-50 dark:bg-amber-950/20 rounded-lg px-3 py-2 border border-amber-200/30">
-                    {rateDifferenceSentence}
-                  </p>
+                  <div className="text-text-muted">臺灣銀行牌告實際報價</div>
+                  <div className="text-text-muted mt-0.5">= 銀行實際收你的台幣</div>
                 </div>
               </div>
+              <p className="text-text-muted text-xs leading-relaxed">{rateDifferenceSentence}</p>
             </div>
           </section>
 
           {/* Quick Action Card */}
-          <div className="card p-4 sm:p-5 mb-6 bg-primary text-white">
-            <div className="flex items-center gap-2 mb-3 opacity-80">
-              <Sparkles className="w-4 h-4" />
-              <h2 className="text-xs font-black uppercase tracking-wider">立即換算</h2>
-            </div>
-            <p className="text-sm sm:text-base mb-4 opacity-90">
+          <div className="card p-4 sm:p-5 mb-6 bg-primary-strong text-white">
+            <h2 className="text-base font-bold mb-1">立即換算</h2>
+            <p className="text-sm mb-4 opacity-90">
               立即查看{currencyName}
               賣出價——台銀實際牌告，非中間價，讓你換匯前就知道真正要付多少台幣。
             </p>
             <Link
               to={converterHref}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-semibold text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-primary-strong rounded-xl font-semibold text-sm transition-transform active:scale-[0.98]"
             >
               {isTwdToForeign ? `開始換算 TWD → ${currencyCode}` : `開始換算 ${currencyCode} → TWD`}
               <ArrowLeft className="w-4 h-4 rotate-180" />
@@ -338,11 +324,8 @@ export function CurrencyLandingPage({
 
           {/* Highlights Section */}
           <section className="mb-6 sm:mb-8">
-            <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-              <BookOpen className="w-3.5 h-3.5" />
-              <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">
-                {currencyName}匯率重點
-              </h2>
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-[13px] font-semibold">{currencyName}匯率重點</h2>
             </div>
 
             <div className="card p-4 sm:p-5">
@@ -366,9 +349,8 @@ export function CurrencyLandingPage({
 
           {/* How To Steps Section */}
           <section className="mb-6 sm:mb-8">
-            <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">使用步驟</h2>
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-[13px] font-semibold">使用步驟</h2>
             </div>
 
             <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
@@ -377,10 +359,10 @@ export function CurrencyLandingPage({
                   key={step.position}
                   className="card p-4 sm:p-5 flex items-start gap-3 sm:gap-4"
                 >
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary text-white flex items-center justify-center font-bold text-lg sm:text-xl flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold flex-shrink-0">
                     {step.position}
                   </div>
-                  <div className="flex-1 min-w-0 pt-1">
+                  <div className="flex-1 min-w-0 pt-0.5">
                     <h3 className="font-bold text-text text-sm sm:text-base mb-1">{step.name}</h3>
                     <p className="text-text-muted text-xs sm:text-sm leading-relaxed">
                       {step.text}
@@ -394,9 +376,8 @@ export function CurrencyLandingPage({
           {/* Common Amounts Section */}
           {commonAmounts.length > 0 && (
             <section className="mb-6 sm:mb-8">
-              <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-                <Calculator className="w-3.5 h-3.5" />
-                <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">常見金額換算</h2>
+              <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+                <h2 className="text-[13px] font-semibold">常見金額換算</h2>
               </div>
 
               <div className="card p-4 sm:p-5">
@@ -425,9 +406,12 @@ export function CurrencyLandingPage({
           {/* Travel Tip Section */}
           {travelTip && (
             <section className="mb-6 sm:mb-8">
-              <div className="card p-4 sm:p-5 bg-amber-50 dark:bg-amber-950/20 border-amber-200/30">
+              <div className="card p-4 sm:p-5 bg-warning/10 border-transparent">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl flex-shrink-0">💡</span>
+                  <Lightbulb
+                    className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning-text"
+                    aria-hidden="true"
+                  />
                   <div>
                     <h3 className="font-bold text-text text-sm sm:text-base mb-1">
                       旅遊換匯小提示
@@ -444,9 +428,8 @@ export function CurrencyLandingPage({
           {/* 替代換匯管道比較卡（明洞換匯所等） */}
           {alternativeProviders && alternativeProviders.length > 0 && (
             <section className="mb-6 sm:mb-8" data-testid="provider-comparison-card">
-              <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-                <span className="text-xs">💱</span>
-                <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">換匯管道比較</h2>
+              <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+                <h2 className="text-[13px] font-semibold">換匯管道比較</h2>
               </div>
               <div className="card p-4 sm:p-5">
                 <h3 className="font-bold text-text text-sm sm:text-base mb-3">
@@ -454,7 +437,7 @@ export function CurrencyLandingPage({
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                   {/* 臺灣銀行欄：TWD→KRW 顯示現金賣出；KRW→TWD 顯示估算買入率 */}
-                  <div className="rounded-xl bg-surface border border-border p-3">
+                  <div className="rounded-xl bg-background p-3">
                     <div className="text-xs font-bold text-text-muted mb-1">
                       {isTwdToForeign ? '臺灣銀行（現金賣出）' : '臺灣銀行（現金買入估算）'}
                     </div>
@@ -484,12 +467,13 @@ export function CurrencyLandingPage({
                     return (
                       <div
                         key={provider.source}
-                        className="rounded-xl bg-green-50 dark:bg-green-950/20 border border-green-200/30 p-3"
+                        data-testid="provider-cell"
+                        className="rounded-xl bg-primary/5 p-3"
                       >
-                        <div className="text-xs font-bold text-green-700 dark:text-green-400 mb-1">
+                        <div className="text-xs font-bold text-primary-on-surface mb-1">
                           {provider.name}
                         </div>
-                        <div className="text-lg font-black text-green-700 dark:text-green-400">
+                        <div className="text-lg font-black text-text">
                           {displayRate.toFixed(2)}{' '}
                           <span className="text-xs font-normal text-text-muted">{rateLabel}</span>
                         </div>
@@ -517,9 +501,8 @@ export function CurrencyLandingPage({
 
           {/* FAQ Section */}
           <section className="mb-6 sm:mb-8">
-            <div className="flex items-center gap-2 px-2 opacity-40 mb-3">
-              <HelpCircle className="w-3.5 h-3.5" />
-              <h2 className="text-[10px] font-black uppercase tracking-[0.2em]">{faqTitle}</h2>
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-[13px] font-semibold">{faqTitle}</h2>
             </div>
 
             <div className="space-y-3 md:max-w-3xl md:mx-auto">

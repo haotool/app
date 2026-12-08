@@ -1,16 +1,4 @@
 /* 季節氛圍：所有 keyframes 以 rw-season- 前綴，避免與全域名稱衝突。 */
-@keyframes rw-season-breathe {
-  0%,
-  100% {
-    opacity: var(--rw-glow-min, 0.35);
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-}
-
 @keyframes rw-season-twinkle {
   0%,
   100% {
@@ -18,6 +6,25 @@
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes rw-season-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  40%,
+  55% {
+    opacity: 1;
+    transform: scale(1) rotate(30deg);
+  }
+}
+
+@keyframes rw-season-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -36,13 +43,6 @@
   animation: rw-season-enter 1.2s ease-out both;
 }
 
-.rw-season-glow {
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgb(255 196 128 / 0.55), rgb(255 196 128 / 0) 70%);
-  animation: rw-season-breathe var(--rw-glow-duration, 8s) ease-in-out infinite;
-  will-change: opacity, transform;
-}
-
 .rw-season-bulb {
   position: absolute;
   width: 5px;
@@ -52,19 +52,40 @@
   animation: rw-season-twinkle var(--rw-bulb-duration, 3s) ease-in-out infinite;
 }
 
-.rw-season-frost {
-  width: min(42vw, 320px);
-  height: min(42vw, 320px);
-  /* 霜紋：SVG 雜訊作遮罩，只在角落淡出。 */
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.5;
+/* 星芒：淺底用金色、深底用淡金，清晰小形狀不暈染。 */
+.rw-season-sparkle {
+  color: rgb(202 138 4);
+  opacity: 0;
+  animation: rw-season-glint 6s ease-in-out infinite;
+}
+
+:is([data-style='nitro'], [data-style='racing']) .rw-season-sparkle {
+  color: rgb(253 230 138);
+}
+
+/* 冰晶角飾：淺底加冷灰柔影才看得到白色冰晶。 */
+.rw-season-crystal {
+  opacity: 0.28;
+  filter: drop-shadow(0 1px 2px rgb(30 41 59 / 0.25));
+  animation:
+    rw-season-enter 1.2s ease-out both,
+    rw-season-spin var(--rw-spin-duration, 100s) linear infinite;
+}
+
+:is([data-style='nitro'], [data-style='racing']) .rw-season-crystal {
+  opacity: 0.32;
+  filter: brightness(1.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rw-season-layer,
-  .rw-season-glow,
-  .rw-season-bulb {
+  .rw-season-bulb,
+  .rw-season-crystal {
     animation: none;
+  }
+
+  .rw-season-sparkle {
+    animation: none;
+    opacity: 0.8;
   }
 }

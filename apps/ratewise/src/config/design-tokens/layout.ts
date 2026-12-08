@@ -244,8 +244,8 @@ export const multiConverterLayoutTokens = {
   /** 更新時間區塊 */
   info: {
     wrapper: 'mt-4 flex-shrink-0',
-    titleRow: 'flex items-center gap-2 px-2 opacity-40 mb-3',
-    titleText: 'text-[10px] font-black uppercase tracking-[0.2em]',
+    titleRow: 'flex items-center gap-2 px-1 mb-2 text-text-muted',
+    titleText: 'text-[13px] font-semibold',
     card: 'card p-4',
     text: 'text-[10px] text-center opacity-60 font-medium',
   },
@@ -395,9 +395,6 @@ export const singleConverterLayoutTokens = {
 
     /** 按鈕可見性：micro (≤600px) 隱藏 */
     visibility: 'micro:hidden',
-
-    /** 光暈可見性：short (≤700px) 隱藏 */
-    glowHidden: 'short:hidden',
   },
 
   /** 加入歷史按鈕 - micro/nano 維持 WCAG 44px 最小觸控高度 */

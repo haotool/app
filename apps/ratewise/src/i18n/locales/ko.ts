@@ -71,7 +71,6 @@ const ko = {
     openCalculatorFrom: '계산기 열기 (금액)',
     openCalculatorTo: '계산기 열기 (결과)',
     swapCurrencies: '통화 교체',
-    clickToSwap: '클릭하여 교체',
     addToHistory: '기록에 추가',
     addedToHistory: '기록에 추가됨',
     spotRate: '전신환',
