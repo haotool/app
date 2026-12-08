@@ -557,7 +557,7 @@ export default defineConfig(({ mode }) => {
         const [, fromCode, toCode, amountStr] = amountRouteMatch;
         const amount = parseFloat(amountStr);
 
-        // 讀取 v3 建置快照（已提交、可重建），依報價方向取臺銀現金買入／賣出。
+        // 讀取 v3 建置快照（已提交、可重建）；金額頁皆為台幣換外幣語意，取臺銀現金賣出價。
         const { quotesFromBuildSnapshot, ssgAmountResult } =
           await import('./src/config/fxBuildSnapshot');
         let snapshot: unknown;

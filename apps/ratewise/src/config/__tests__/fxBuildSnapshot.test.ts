@@ -29,11 +29,11 @@ const rows = [botRow('cash', '32.56000', '33.23000'), botRow('account', '32.8850
 const quotes = rows.flatMap(normalizeQuote);
 
 describe('v3 建置快照', () => {
-  it('SSG 外幣換臺幣使用銀行現金買入價，臺幣換外幣使用現金賣出價', () => {
-    const toTwd = ssgAmountResult(quotes, 'USD', 'TWD', '500');
-    expect(toTwd).toMatchObject({ boardPrice: '32.56', result: 16280 });
-    // 舊行為兩方向皆用現金賣出（500 × 33.23 = 16615）。
-    expect(toTwd?.result).not.toBe(16615);
+  it('SSG 金額頁皆以台幣換外幣語意取現金賣出價', () => {
+    // usd-twd/500：買 500 美元需多少台幣（500 × 33.23）。
+    const buyUsd = ssgAmountResult(quotes, 'USD', 'TWD', '500');
+    expect(buyUsd).toMatchObject({ boardPrice: '33.23', result: 16615 });
+    // twd-usd/1000：1000 台幣可買多少美元。
     const toUsd = ssgAmountResult(quotes, 'TWD', 'USD', '1000');
     expect(toUsd).toMatchObject({ boardPrice: '33.23', result: 30.09 });
   });

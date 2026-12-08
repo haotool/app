@@ -447,7 +447,7 @@ export function buildExchangeRateSpecificationJsonLd(
  * 參考：https://schema.org/ExchangeRateSpecification
  * @param fromCurrency 來源貨幣代碼（如 USD）
  * @param toCurrency 目標貨幣代碼（如 TWD）
- * @param rate 匯率數值（to-twd：現金買入價；twd-to-foreign：現金賣出價換算）
+ * @param rate 匯率數值（現金賣出價）
  * @param amount 換算金額（來源貨幣數量）
  * @param result 換算結果（目標貨幣數量）
  * @param direction 換算方向（to-twd: 外幣→台幣；twd-to-foreign: 台幣→外幣）
@@ -463,7 +463,7 @@ export function buildAmountExchangeRateSpecificationJsonLd(
   const isTwdToForeign = direction === 'twd-to-foreign';
   const rateDescription = isTwdToForeign
     ? `臺灣銀行現金賣出價（${amount.toLocaleString('zh-TW')} TWD 可買 ${result.toLocaleString('zh-TW')} ${toCurrency}）`
-    : `臺灣銀行現金買入價（${amount.toLocaleString('zh-TW')} ${fromCurrency} 可換 ${result.toLocaleString('zh-TW')} TWD）`;
+    : `臺灣銀行現金賣出價（買 ${amount.toLocaleString('zh-TW')} ${fromCurrency} 所需 ${result.toLocaleString('zh-TW')} TWD）`;
 
   return {
     '@context': 'https://schema.org',

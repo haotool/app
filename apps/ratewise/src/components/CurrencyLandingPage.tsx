@@ -96,14 +96,12 @@ export function CurrencyLandingPage({
         return cashBuy > 0 ? 1 / cashBuy : null;
       })();
 
-  // 金額卡依方向取台銀現金牌告：外幣→台幣＝現金買入（使用者實拿）；台幣→外幣＝現金賣出。
-  const cardRate = isTwdToForeign ? cashSell : (rateExample?.cashBuy ?? null);
-  const cardRateLabel = isTwdToForeign ? '台銀現金賣出' : '台銀現金買入';
+  // 計算換算結果：to-twd = amount * cashSell；twd-to-foreign = amount / cashSell。
   const amountResult =
-    amount !== null && cardRate !== null
+    amount !== null && cashSell !== null
       ? isTwdToForeign
-        ? Math.round((amount / cardRate) * 100) / 100
-        : Math.round(amount * cardRate)
+        ? Math.round((amount / cashSell) * 100) / 100
+        : Math.round(amount * cashSell)
       : null;
   const rateDifferenceSentence = buildRateDifferenceSentence({
     currencyCode,
@@ -129,12 +127,12 @@ export function CurrencyLandingPage({
     if (amount === null || !jsonLd) return jsonLd;
 
     // 金額頁加入 ExchangeRateSpecification（含換算金額）。
-    if (amountResult !== null && cardRate !== null) {
+    if (amountResult !== null && cashSell !== null) {
       const amountSchema = isTwdToForeign
         ? buildAmountExchangeRateSpecificationJsonLd(
             'TWD',
             currencyCode,
-            Number((1 / cardRate).toFixed(6)),
+            Number((1 / cashSell).toFixed(6)),
             amount,
             amountResult,
             'twd-to-foreign',
@@ -142,7 +140,7 @@ export function CurrencyLandingPage({
         : buildAmountExchangeRateSpecificationJsonLd(
             currencyCode,
             'TWD',
-            cardRate,
+            cashSell,
             amount,
             amountResult,
             'to-twd',
@@ -242,12 +240,12 @@ export function CurrencyLandingPage({
           <AnswerCapsule items={answerCapsule} />
 
           {/* 金額換算結果卡（Wise-pattern）：?amount=X 存在時顯示靜態換算結果，爬蟲可索引。 */}
-          {amount !== null && amountResult !== null && cardRate !== null && (
+          {amount !== null && amountResult !== null && cashSell !== null && (
             <section className="mb-6 sm:mb-8">
               <div className="card p-4 sm:p-5 bg-primary/5 border border-primary/30">
                 <div className="flex items-center gap-2 mb-3 text-xs font-black uppercase tracking-wider text-primary/60">
                   <Calculator className="w-3.5 h-3.5" />
-                  <span>{`換算結果（${cardRateLabel}參考）`}</span>
+                  <span>換算結果（台銀現金賣出參考）</span>
                 </div>
                 <div className="flex items-baseline gap-2 flex-wrap mb-1">
                   <span className="text-[10px] text-text-muted">
@@ -263,7 +261,9 @@ export function CurrencyLandingPage({
                   </span>
                 </div>
                 <p className="text-[10px] text-text-muted mb-4">
-                  {`參考${cardRateLabel} 1 ${currencyCode} = ${cardRate} TWD（每日更新）。實際匯率以台銀牌告為準。`}
+                  {isTwdToForeign
+                    ? `參考台銀現金賣出 1 ${currencyCode} = ${cashSell} TWD（每日更新）。實際匯率以台銀牌告為準。`
+                    : `參考台銀現金賣出 1 ${currencyCode} = ${cashSell} TWD（每日更新）。實際匯率以台銀牌告為準。`}
                 </p>
                 <Link
                   to={converterHref}

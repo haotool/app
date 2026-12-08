@@ -1010,9 +1010,8 @@ describe('💵 Amount Page ExchangeRateSpecification Schema (P1-5)', () => {
     expect(rate['description']).toContain('3,250');
     expect(rate['description']).toContain('USD');
     expect(rate['description']).toContain('TWD');
-    // 外幣→台幣金額以台銀現金買入價換算，描述不得宣稱賣出價。
-    expect(rate['description']).toContain('臺灣銀行現金買入價（100 USD 可換 3,250 TWD）');
-    expect(rate['description']).not.toContain('賣出價');
+    expect(rate['description']).toContain('買 100 USD 所需 3,250 TWD');
+    expect(rate['description']).not.toContain('100 USD 換 3,250 TWD');
     expect(rate['validFrom']).toBeTruthy();
   });
 
@@ -1056,12 +1055,12 @@ describe('💵 Amount Page ExchangeRateSpecification Schema (P1-5)', () => {
     const rate = schema['currentExchangeRate'] as Record<string, unknown>;
     const description = rate['description'] as string;
 
-    expect(description).toContain('臺灣銀行現金買入價');
+    expect(description).toContain('臺灣銀行現金賣出價');
     expect(description).toContain('50,000');
     expect(description).toContain('KRW');
     expect(description).toContain('1,185');
     expect(description).toContain('TWD');
-    expect(description).toContain('50,000 KRW 可換 1,185 TWD');
+    expect(description).toContain('買 50,000 KRW 所需 1,185 TWD');
   });
 
   it('should include Bank of Taiwan provenance without a nested duplicate Dataset', async () => {

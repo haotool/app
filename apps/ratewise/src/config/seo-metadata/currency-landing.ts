@@ -697,10 +697,9 @@ export function buildPairAmountSeo(
     };
   }
 
-  // 外幣→台幣金額頁以台銀現金買入價換算（使用者實拿），文案須與換算結果一致。
   return {
-    title: `${formatted} ${currencyName}換多少新台幣（${currencyCode}/TWD）— 台銀現金買入價 | ${APP_INFO.shortName}`,
-    description: `${formatted} ${currencyName}今日可換多少新台幣？${APP_INFO.shortName} 直接顯示台銀牌告現金買入價（非中間價），資料約每 5 分鐘檢查更新，幫你精確估算外幣換回台幣可拿到的金額，避免被中間價誤導。`,
+    title: `買 ${formatted} ${currencyName}要多少新台幣（${currencyCode}/TWD）— 台銀實際賣出價 | ${APP_INFO.shortName}`,
+    description: `買 ${formatted} ${currencyName}今日要多少新台幣？${APP_INFO.shortName} 直接顯示台銀牌告現金賣出價（非中間價），資料約每 5 分鐘檢查更新，幫你出國換匯前精確估算所需台幣金額，避免被中間價誤導。`,
   };
 }
 

@@ -103,8 +103,8 @@ export interface SsgAmountResult {
 }
 
 /**
- * SSG 金額頁換算：依 v3 方向語意取臺銀現金報價。
- * 外幣→臺幣＝銀行現金買入（使用者實拿）；臺幣→外幣＝銀行現金賣出。
+ * SSG 金額頁換算：兩種頁面皆為「台幣換外幣」語意，取臺銀現金賣出價。
+ * twd-xxx＝X 台幣可買多少外幣（EXACT_IN）；xxx-twd＝買 X 外幣需多少台幣（EXACT_OUT）。
  */
 export function ssgAmountResult(
   quotes: readonly QuoteSnapshot[],
@@ -112,24 +112,29 @@ export function ssgAmountResult(
   toCurrency: string,
   amount: string,
 ): SsgAmountResult | null {
+  const buysWithTwd = fromCurrency === 'TWD';
+  const foreign = buysWithTwd ? toCurrency : fromCurrency;
   const quote = quotes.find(
     (q) =>
       q.providerId === 'bot' &&
       q.sourceQuote.deliveryMethod === 'cash' &&
-      q.fromCurrency === fromCurrency &&
-      q.toCurrency === toCurrency,
+      q.fromCurrency === 'TWD' &&
+      q.toCurrency === foreign,
   );
   if (!quote) return null;
-  const result = estimate(quote, { fromCurrency, toCurrency, amount, mode: 'EXACT_IN' });
-  if (result.status !== 'available' || result.toAmount === null || result.rate === null)
+  const estimated = estimate(quote, {
+    fromCurrency: 'TWD',
+    toCurrency: foreign,
+    amount,
+    mode: buysWithTwd ? 'EXACT_IN' : 'EXACT_OUT',
+  });
+  const value = buysWithTwd ? estimated.toAmount : estimated.fromAmount;
+  const boardPrice = quote.sourceQuote.providerSellPrice;
+  if (estimated.status !== 'available' || value === null || estimated.rate === null || !boardPrice)
     return null;
-  const row = quote.sourceQuote;
-  const boardPrice =
-    quote.fromCurrency === row.subjectCurrency ? row.providerBuyPrice : row.providerSellPrice;
-  if (boardPrice === null) return null;
   return {
-    result: Number(result.toAmount),
-    rate: result.rate,
+    result: Number(value),
+    rate: estimated.rate,
     boardPrice: String(Number(boardPrice)),
     quoteId: quote.quoteId,
   };
