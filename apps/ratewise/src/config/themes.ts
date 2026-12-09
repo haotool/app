@@ -495,6 +495,34 @@ export function applyTheme(config: ThemeConfig): void {
     root.classList.add('font-sans');
     root.classList.remove('font-serif');
   }
+
+  syncThemeColorMeta(root);
+}
+
+/** `"r g b"` 三元組轉 `#rrggbb`；格式不符回傳 null。 */
+export function rgbTripletToHex(triplet: string): string | null {
+  const parts = triplet.trim().split(/\s+/).map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return null;
+  }
+  return `#${parts.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * 狀態列／瀏覽器 UI 色跟隨目前主題底色（含自訂主題）。
+ * iOS 已安裝 PWA（status-bar-style=default）與 Android 皆讀 theme-color；
+ * 原地更新 content 讓切換主題時狀態列同步，而非停在初次取樣的顏色。
+ */
+export function syncThemeColorMeta(root: HTMLElement = document.documentElement): void {
+  const hex = rgbTripletToHex(getComputedStyle(root).getPropertyValue('--color-background'));
+  if (!hex) return;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+  }
+  if (meta.content !== hex) meta.content = hex;
 }
 
 /**

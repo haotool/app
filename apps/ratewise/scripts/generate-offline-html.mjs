@@ -81,12 +81,13 @@ function buildOfflineStyleBlock([styleName, definition]) {
 const themeColorMap = Object.fromEntries(
   Object.entries(STYLE_DEFINITIONS).map(([styleName, definition]) => [
     styleName,
-    rgbTripletToHex(definition.colors.primary),
+    // theme-color 與頁首同為主題底色，狀態列才與頁首連成一片。
+    rgbTripletToHex(definition.colors.background),
   ]),
 );
 
 const offlineThemeTokens = {
-  __THEME_COLOR__: rgbTripletToHex(zenColors.primary),
+  __THEME_COLOR__: rgbTripletToHex(zenColors.background),
   __OFFLINE_STYLE_BLOCKS__: Object.entries(STYLE_DEFINITIONS)
     .map(buildOfflineStyleBlock)
     .join('\n\n      '),

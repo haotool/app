@@ -22,7 +22,7 @@ import { logger } from './utils/logger';
 import { initWebVitals } from './utils/webVitals';
 import { handleVersionUpdate } from './utils/versionManager';
 import { APP_VERSION, BUILD_TIME } from './config/version';
-import { applyTheme, loadThemeConfig, saveThemeConfig } from './config/themes';
+import { applyTheme, loadThemeConfig, saveThemeConfig, syncThemeColorMeta } from './config/themes';
 import { recoverFromChunkLoadError } from './utils/chunkLoadRecovery';
 import {
   classifyUnhandledRejection,
@@ -134,6 +134,9 @@ export const createRoot = ViteReactSSG(
       if (theme.style === 'custom') {
         applyTheme(theme);
         saveThemeConfig(theme);
+      } else {
+        // 預設主題由 index.html 內聯腳本還原 data-style；狀態列色仍需同步。
+        syncThemeColorMeta();
       }
       clearPwaAppReadyMarker();
 
