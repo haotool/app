@@ -16,6 +16,23 @@ const en = {
     unavailableInLocation: 'No quote at this location',
     branch: 'Branch',
     chooseBranch: 'Select a branch',
+    boardRate: 'Board rate ({{unit}} {{currency}})',
+    buy: 'Buy',
+    sell: 'Sell',
+    updated: 'Updated',
+    checkedAt: 'Checked {{time}}',
+    sourceNotProvided: 'Not provided by source',
+    feeDisclaimer: "Fees not included; the provider's actual rate applies.",
+    locationAria: 'Exchange location',
+    providerAria: 'Rate source',
+    branchAria: 'Exchange branch',
+    substitutionNotices: 'Conversion condition adjustments',
+    quoteStatus: 'Quote source status',
+    noBoardRate: 'No rate available for these conditions',
+    loadingRates: 'Loading live rates...',
+    publishedTimeUnknown: 'Source publish time unknown',
+    multiSourceNote:
+      'Each currency uses the source selected above; when an exchange shop is selected, its rates apply.',
   },
   common: {
     loading: 'Loading...',
@@ -103,6 +120,11 @@ const en = {
   // Trend Chart
   trend: {
     cashSellBasis: 'Cash sell rate trend',
+    loadFailed: 'Failed to load trend chart',
+    historyUnavailable: 'History is temporarily unavailable. Pull down to refresh later.',
+    historyGap: 'History has gaps, so the line is not drawn.',
+    noHistory: 'No verifiable history for this direction yet.',
+    loading: 'Loading trend chart',
   },
 
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
@@ -307,6 +329,17 @@ const en = {
     previewResult: 'Preview result {{value}}',
     calculationResult: 'Calculation Result',
     resultIs: 'Result is {{value}}',
+    keyBackspace: 'Delete',
+    keyClear: 'Clear all',
+    keyPercent: 'Percent',
+    keyDivide: 'Divide',
+    keyMultiply: 'Multiply',
+    keySubtract: 'Subtract',
+    keyAdd: 'Add',
+    keyNegate: 'Toggle sign',
+    keyDecimal: 'Decimal point',
+    keyCalculate: 'Calculate result',
+    keyDigit: 'Digit {{digit}}',
   },
 
   // Rate Info
@@ -372,6 +405,7 @@ const en = {
     reloadPage: 'Reload Page',
     rateLoadDescription:
       "Sorry, we couldn't fetch the latest exchange rates. Please check your connection and try again.",
+    contactAuthor: 'If the problem persists, contact the author:',
   },
 
   // PWA
@@ -405,11 +439,48 @@ const en = {
       'Include the error screen, reproduction steps, and device details so the issue can be diagnosed quickly.',
   },
 
+  loading: {
+    app: 'Loading {{name}}.',
+    rates: 'Loading exchange rate data...',
+    settings: 'Loading settings...',
+    favorites: 'Loading favorites...',
+    multi: 'Loading multi-currency converter...',
+  },
+
+  pwaInstall: {
+    closeAria: 'Close PWA install guide',
+    openMenuHint: 'Tap ⋯ at top right to open the menu',
+    installNow: 'Install {{appName}} now',
+    inAppTitle: 'Open in an external browser first',
+    inAppDescription:
+      'In-app browsers such as Threads and Instagram cannot reliably install PWAs. Tap ... at the top right, choose Open in browser, then install {{appName}}.',
+    inAppStep1: 'Tap ... at top right',
+    inAppStep2: 'Open in browser',
+    inAppStep3: 'Return to {{appName}} and install',
+    androidTitle: 'Install {{appName}} on Android',
+    androidDescription:
+      'Install from the browser menu, then open it from your home screen like any other app.',
+    androidStep1: 'Tap ⋮ at top right',
+    androidStep2: 'Choose Install app',
+    androidStep3: 'Open it from your home screen',
+    iosTitle: 'Add {{appName}} to your iPhone home screen',
+    iosDescription:
+      'In Safari, tap ... at the bottom right, then Share and View More, and choose Add to Home Screen.',
+    iosStep1: 'Tap ... at bottom right',
+    iosStep2: 'Share',
+    iosStep3: 'View More',
+    iosStep4: 'Add to Home Screen',
+  },
+
   // 404
   notFound: {
     title: 'Page Not Found',
     message: 'The page you are looking for does not exist or has been removed.',
     goHome: 'Go Home',
+    errorAriaLabel: '404 error',
+    suggestions: 'Maybe you were looking for:',
+    reportLead: 'If you think this is a mistake, please',
+    reportIssue: 'report an issue',
   },
 
   // Footer
@@ -446,6 +517,7 @@ const en = {
     later: 'Maybe Later',
     dismiss: 'Do Not Ask Again',
     thankYou: 'Thank you for your rating!',
+    starLabel: 'Rate {{star}} of 5',
   },
 };
 

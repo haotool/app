@@ -16,6 +16,23 @@ const ko = {
     unavailableInLocation: '해당 지역 시세 없음',
     branch: '지점',
     chooseBranch: '지점 선택',
+    boardRate: '고시 환율 ({{unit}} {{currency}})',
+    buy: '매입',
+    sell: '매도',
+    updated: '업데이트',
+    checkedAt: '{{time}} 확인',
+    sourceNotProvided: '출처 미제공',
+    feeDisclaimer: '수수료 미포함이며, 실제 환율은 업체 기준을 따릅니다.',
+    locationAria: '환전 장소',
+    providerAria: '환율 출처',
+    branchAria: '환전 지점',
+    substitutionNotices: '환산 조건 조정',
+    quoteStatus: '시세 출처 상태',
+    noBoardRate: '이 조건에 사용할 수 있는 환율이 없습니다',
+    loadingRates: '실시간 환율 불러오는 중...',
+    publishedTimeUnknown: '출처 게시 시각 알 수 없음',
+    multiSourceNote:
+      '각 통화는 위에서 선택한 출처로 환산하며, 환전소로 전환하면 해당 출처의 환율이 적용됩니다.',
   },
   common: {
     loading: '로딩 중...',
@@ -103,6 +120,12 @@ const ko = {
   // Trend Chart
   trend: {
     cashSellBasis: '현금 매도율 추이',
+    loadFailed: '추세 차트를 불러오지 못했습니다',
+    historyUnavailable:
+      '기록 데이터를 일시적으로 불러올 수 없습니다. 잠시 후 아래로 당겨 새로고침하세요.',
+    historyGap: '기록에 누락된 값이 있어 선을 연결하지 않습니다.',
+    noHistory: '이 방향의 검증 가능한 기록이 아직 없습니다.',
+    loading: '추세 차트 불러오는 중',
   },
 
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
@@ -305,6 +328,17 @@ const ko = {
     previewResult: '미리보기 결과 {{value}}',
     calculationResult: '계산 결과',
     resultIs: '결과는 {{value}}',
+    keyBackspace: '삭제',
+    keyClear: '모두 지우기',
+    keyPercent: '퍼센트',
+    keyDivide: '나누기',
+    keyMultiply: '곱하기',
+    keySubtract: '빼기',
+    keyAdd: '더하기',
+    keyNegate: '부호 전환',
+    keyDecimal: '소수점',
+    keyCalculate: '계산 결과',
+    keyDigit: '숫자 {{digit}}',
   },
 
   // Rate Info
@@ -368,6 +402,7 @@ const ko = {
     reloadPage: '페이지 새로고침',
     rateLoadDescription:
       '죄송합니다. 최신 환율을 가져올 수 없습니다. 연결 상태를 확인하고 다시 시도해 주세요.',
+    contactAuthor: '문제가 계속되면 작성자에게 문의하세요:',
   },
 
   // PWA
@@ -400,11 +435,47 @@ const ko = {
     reportIssueHint: '오류 화면, 재현 단계, 기기 정보를 함께 보내주시면 빠른 해결에 도움이 됩니다.',
   },
 
+  loading: {
+    app: '{{name}} 불러오는 중.',
+    rates: '환율 데이터 불러오는 중...',
+    settings: '설정 불러오는 중...',
+    favorites: '즐겨찾기 불러오는 중...',
+    multi: '다중 통화 환산 불러오는 중...',
+  },
+
+  pwaInstall: {
+    closeAria: 'PWA 설치 안내 닫기',
+    openMenuHint: '오른쪽 위 ⋯ 로 메뉴 열기',
+    installNow: '{{appName}} 지금 설치',
+    inAppTitle: '먼저 외부 브라우저에서 여세요',
+    inAppDescription:
+      'Threads, Instagram 등의 인앱 브라우저에서는 PWA를 안정적으로 설치할 수 없습니다. 오른쪽 위 ...를 눌러 브라우저에서 연 뒤 {{appName}}을(를) 설치하세요.',
+    inAppStep1: '오른쪽 위 ...',
+    inAppStep2: '브라우저에서 열기',
+    inAppStep3: '{{appName}}(으)로 돌아와 설치',
+    androidTitle: 'Android에 {{appName}} 설치',
+    androidDescription: '브라우저 메뉴로 설치하면 일반 앱처럼 홈 화면에서 바로 열 수 있습니다.',
+    androidStep1: '오른쪽 위 ⋮ 누르기',
+    androidStep2: '앱 설치 선택',
+    androidStep3: '완료 후 홈 화면에서 열기',
+    iosTitle: 'iPhone 홈 화면에 {{appName}} 추가',
+    iosDescription:
+      'Safari에서 오른쪽 아래 ...를 누른 뒤 공유, 더 보기를 거쳐 홈 화면에 추가를 선택하세요.',
+    iosStep1: '오른쪽 아래 ...',
+    iosStep2: '공유',
+    iosStep3: '더 보기',
+    iosStep4: '홈 화면에 추가',
+  },
+
   // 404
   notFound: {
     title: '페이지를 찾을 수 없습니다',
     message: '찾으시는 페이지가 존재하지 않거나 삭제되었습니다.',
     goHome: '홈으로 이동',
+    errorAriaLabel: '404 오류',
+    suggestions: '이 페이지를 찾으셨나요?',
+    reportLead: '오류라고 생각되면',
+    reportIssue: '문제를 신고해 주세요',
   },
 
   // Footer
@@ -440,6 +511,7 @@ const ko = {
     later: '나중에',
     dismiss: '다시 표시 안 함',
     thankYou: '평가해 주셔서 감사합니다!',
+    starLabel: '별 {{star}}개',
   },
 };
 

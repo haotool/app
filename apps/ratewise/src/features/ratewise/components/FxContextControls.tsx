@@ -103,7 +103,7 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
             {t('fxUi.location')}{' '}
             <select
               className={selectClass}
-              aria-label="換匯地點"
+              aria-label={t('fxUi.locationAria')}
               value={country}
               onChange={(e) => {
                 state.setServiceCountry(e.target.value);
@@ -124,7 +124,7 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
           {t('fxUi.provider')}{' '}
           <select
             className={selectClass}
-            aria-label="牌告來源"
+            aria-label={t('fxUi.providerAria')}
             value={state.providerPreference.mode === 'best' ? 'best' : (manual ?? '')}
             onChange={(e) => selectProvider(e.target.value)}
           >
@@ -144,7 +144,7 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
             {t('fxUi.branch')}{' '}
             <select
               className={selectClass}
-              aria-label="換匯分店"
+              aria-label={t('fxUi.branchAria')}
               value={state.branchId ?? ''}
               onChange={(e) => {
                 // 顯示的地點是由來源推導出的；使用者選分店時一併寫入，避免 store 仍留舊國家而全部不適用。

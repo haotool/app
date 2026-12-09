@@ -62,7 +62,7 @@ function SkeletonTimeoutFallback() {
           <RefreshCw size={18} className={isReloading ? 'animate-spin' : ''} />
           {isReloading ? t('errors.reloading') : t('errors.forceReload')}
         </button>
-        <SupportContactLinks title="若問題持續發生，請聯絡作者：" description="" />
+        <SupportContactLinks title={t('errors.contactAuthor')} description="" />
         <p className="text-xs text-text-muted">
           {t('errors.cacheHint')} <MailtoLink email={APP_INFO.email} className="underline" />
         </p>
@@ -80,6 +80,7 @@ function SkeletonTimeoutFallback() {
  *              內建 watchdog：客戶端顯示超過 10 秒自動轉為錯誤復原 UI
  */
 export const SkeletonLoader = () => {
+  const { t } = useTranslation();
   const [isTimedOut, setIsTimedOut] = useState(false);
   const isBrowser = typeof window !== 'undefined';
 
@@ -109,7 +110,7 @@ export const SkeletonLoader = () => {
             clip: 'rect(0,0,0,0)',
           }}
         >
-          <p>{APP_INFO.name} 載入中。</p>
+          <p>{t('loading.app', { name: APP_INFO.name })}</p>
         </div>
       )}
 
@@ -173,7 +174,7 @@ export const SkeletonLoader = () => {
         </div>
       </div>
 
-      {isBrowser ? <span className="sr-only">載入匯率資料中...</span> : null}
+      {isBrowser ? <span className="sr-only">{t('loading.rates')}</span> : null}
     </div>
   );
 };
@@ -239,6 +240,7 @@ export const ConverterSkeleton = ({ mode }: { mode: 'single' | 'multi' }) => {
  * 對應 Settings 頁面布局
  */
 export const SettingsSkeleton = () => {
+  const { t } = useTranslation();
   return (
     <div className="skeleton-page p-5 max-w-md mx-auto space-y-6" role="status" aria-live="polite">
       {/* 介面風格區塊 */}
@@ -306,7 +308,7 @@ export const SettingsSkeleton = () => {
         </div>
       </section>
 
-      <span className="sr-only">載入設定中...</span>
+      <span className="sr-only">{t('loading.settings')}</span>
     </div>
   );
 };
@@ -330,6 +332,7 @@ export const SettingsSkeleton = () => {
  * @see segmentedSwitch tokens — Tab 高度 py-3.5 + icon(18) + label(10) ≈ h-14
  */
 export const FavoritesSkeleton = () => {
+  const { t } = useTranslation();
   return (
     <div
       className="flex-1 px-3 sm:px-5 py-6 max-w-md mx-auto w-full"
@@ -371,7 +374,7 @@ export const FavoritesSkeleton = () => {
         ))}
       </section>
 
-      <span className="sr-only">載入收藏中...</span>
+      <span className="sr-only">{t('loading.favorites')}</span>
     </div>
   );
 };
@@ -391,6 +394,7 @@ export const FavoritesSkeleton = () => {
  * @see multiConverterLayoutTokens — SSOT 頁面佈局 token
  */
 export const MultiConverterSkeleton = () => {
+  const { t } = useTranslation();
   return (
     <div
       className="flex-1 flex flex-col px-3 sm:px-5 py-4 max-w-md mx-auto w-full"
@@ -439,7 +443,7 @@ export const MultiConverterSkeleton = () => {
         </div>
       </div>
 
-      <span className="sr-only">載入多幣別換算中...</span>
+      <span className="sr-only">{t('loading.multi')}</span>
     </div>
   );
 };

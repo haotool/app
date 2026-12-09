@@ -2,6 +2,7 @@ import type { QuoteSnapshot } from '@app/shared/fx';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { getRateProvider } from '../../../config/rateProviders';
 import { formatIsoTimestamp } from '../../../utils/timeFormatter';
 
@@ -22,11 +23,11 @@ const time = (iso: string | null | undefined) => {
 };
 
 /** 發布時間優先；來源未提供時退回最後檢查時間；建置快照備援沒有真實時間，只標示性質。 */
-function updatedLabel(source: QuoteSnapshot['sourceQuote']) {
-  if (source.dataKind === 'fixed_fallback') return '備援牌告';
+function updatedLabel(source: QuoteSnapshot['sourceQuote'], t: TFunction) {
+  if (source.dataKind === 'fixed_fallback') return t('singleConverter.cardFallback');
+  const checkedAt = time(source.lastSuccessfulCheckAt);
   return (
-    time(source.sourcePublishedAt) ??
-    (time(source.lastSuccessfulCheckAt) ? `${time(source.lastSuccessfulCheckAt)} 檢查` : '—')
+    time(source.sourcePublishedAt) ?? (checkedAt ? t('fxUi.checkedAt', { time: checkedAt }) : '—')
   );
 }
 
@@ -71,20 +72,25 @@ export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsPro
         <dl className="divide-y divide-border/40">
           {selectedQuote && source && (
             <>
-              <Row label="來源">
+              <Row label={t('fxUi.provider')}>
                 {getRateProvider(selectedQuote.providerId)?.label ?? selectedQuote.providerId}
               </Row>
-              <Row label={`牌告（${source.unitAmount} ${source.subjectCurrency}）`}>
-                買 {price(source.providerBuyPrice, usesBuy)}
-                <span className="text-text-muted"> · </span>賣{' '}
-                {price(source.providerSellPrice, !usesBuy)}
+              <Row
+                label={t('fxUi.boardRate', {
+                  unit: source.unitAmount,
+                  currency: source.subjectCurrency,
+                })}
+              >
+                {t('fxUi.buy')} {price(source.providerBuyPrice, usesBuy)}
+                <span className="text-text-muted"> · </span>
+                {t('fxUi.sell')} {price(source.providerSellPrice, !usesBuy)}
               </Row>
-              <Row label="更新">{updatedLabel(source)}</Row>
+              <Row label={t('fxUi.updated')}>{updatedLabel(source, t)}</Row>
             </>
           )}
           {legs.map((quote) => (
             <Row key={quote.quoteId} label={`${quote.fromCurrency} → ${quote.toCurrency}`}>
-              {time(quote.sourceQuote.sourcePublishedAt) ?? '來源未提供'}
+              {time(quote.sourceQuote.sourcePublishedAt) ?? t('fxUi.sourceNotProvided')}
             </Row>
           ))}
         </dl>
@@ -92,7 +98,7 @@ export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsPro
           {notes.map((note) => (
             <li key={note}>{note}</li>
           ))}
-          <li>未含手續費，實際以業者為準。</li>
+          <li>{t('fxUi.feeDisclaimer')}</li>
         </ul>
       </div>
     </details>

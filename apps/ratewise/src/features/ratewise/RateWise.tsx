@@ -136,7 +136,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
   const bankBadgeTime =
     !cardSelected && !fxFallbackActive && bankQuote?.providerId === 'bot'
       ? formatIsoTimestamp(bankQuote.sourceQuote.sourcePublishedAt, { includeYear: true }) ||
-        '來源發布時間未知'
+        t('fxUi.publishedTimeUnknown')
       : formattedLastUpdate;
 
   useEffect(() => {
@@ -251,7 +251,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
           {/* 載入狀態提示 */}
           {ratesLoading && (
             <div className="text-center text-sm text-neutral-text-secondary py-2">
-              載入即時匯率中...
+              {t('fxUi.loadingRates')}
             </div>
           )}
 
@@ -339,7 +339,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
                       className="inline-flex items-center gap-1 hover:text-primary transition-colors"
                     >
                       <Landmark className="h-3 w-3 text-primary/70" aria-hidden="true" />
-                      臺灣銀行牌告
+                      {t('rateInfo.source')}
                     </a>
                     <span>·</span>
                     <span>{bankBadgeTime}</span>

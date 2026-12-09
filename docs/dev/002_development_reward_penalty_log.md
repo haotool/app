@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+459
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+458
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-ui-hardcoded-chinese-strings
+- 原因：App 介面約 70 處中文直接寫在元件（PWA 安裝引導、計算機按鍵 aria-label、匯率來源詳情、404、載入骨架等），英日韓介面混入中文
+- 解法：移入 i18n 四語系共 63 個新鍵並重用 7 個既有鍵，zh-TW 值維持原文；純函式層通知文案另案處理
 
 - 日期：2026-12-10
 - ID：penalty-docs-stale-workflow-refs-and-dup-numbers

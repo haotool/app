@@ -206,7 +206,7 @@ export default function MultiConverter() {
             {fxNotices.length > 0 && (
               <div
                 role="status"
-                aria-label="報價來源狀態"
+                aria-label={t('fxUi.quoteStatus')}
                 data-testid="multi-fx-quote-notices"
                 className="px-3 pb-2 text-xs text-warning-text"
               >
@@ -237,15 +237,13 @@ export default function MultiConverter() {
                   rel="noopener noreferrer"
                   className="hover:text-primary transition-colors"
                 >
-                  {FX_PROVIDER_METADATA.bot.name}牌告
+                  {t('rateInfo.source')}
                 </a>
                 {' · '}
                 {formatDisplayTime(lastUpdate, lastFetchedAt)}
               </p>
               {/* 此區塊僅揭露臺銀牌告時間；各列實際換算來源依上方來源選擇，避免誤認為皆為臺銀報價。 */}
-              <p className={multiConverterLayoutTokens.info.text}>
-                各幣別換算依上方所選來源；切換為換錢所時，以該來源的牌告為準。
-              </p>
+              <p className={multiConverterLayoutTokens.info.text}>{t('fxUi.multiSourceNote')}</p>
             </div>
           </section>
         )}

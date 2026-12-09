@@ -32,7 +32,10 @@ export default function NotFound() {
       <div className="max-w-md w-full text-center">
         {/* 404 Error Display */}
         <div className="mb-8">
-          <h1 className="text-9xl font-bold text-primary mb-4" aria-label="404 錯誤">
+          <h1
+            className="text-9xl font-bold text-primary mb-4"
+            aria-label={t('notFound.errorAriaLabel')}
+          >
             404
           </h1>
           <h2 className="text-2xl font-semibold text-text mb-2">{t('notFound.title')}</h2>
@@ -51,7 +54,7 @@ export default function NotFound() {
 
         {/* Suggested Pages */}
         <div className="space-y-3">
-          <p className="text-sm text-text-muted mb-3">或許您想前往：</p>
+          <p className="text-sm text-text-muted mb-3">{t('notFound.suggestions')}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to="/faq/"
@@ -70,14 +73,14 @@ export default function NotFound() {
 
         {/* Additional Help Text */}
         <p className="mt-8 text-xs text-text-muted">
-          如果您認為這是一個錯誤，請
+          {t('notFound.reportLead')}
           <a
             href="https://github.com/haotool/app/issues"
             target="_blank"
             rel="noopener noreferrer"
             className="text-primary hover:text-primary/80 underline ml-1"
           >
-            回報問題
+            {t('notFound.reportIssue')}
           </a>
         </p>
       </div>
