@@ -364,6 +364,10 @@ RateWise Cache Storage 清理（含 hydration 前 bootstrap 與冷啟動逾時�
 
 **匯率 API v3 發布**：`scripts/publish-fx-release.mjs` 先以內容雜湊驗證 immutable provider/history objects，再原子替換 `public/rates/v3/current.json`；`update-latest-rates.yml` 與 `update-moneybox-rates.yml` 的 v2 job 不依賴 `pnpm install`／v3 publish；`publish-v3` job 常駐執行（僅 `!cancelled()`，無 repository variable gate），呼叫共用 reusable workflow `publish-fx-v3.yml`，從觸發 SHA checkout 完整 publisher 依賴並推進 v3 pointer，失敗標紅；publisher 原生維護 `v3/history-index.json`（僅最新日期可取代、過去日期不可變）並以 30 日窗口產生 `manifest.history`；v2 檔案持續更新至停更日，停更時一次加註 `deprecated`／`replacement` 後凍結；v3 使用獨立 concurrency group（`data-branch-push` 在 v2 job 層級）、`timeout-minutes`、`persist-credentials: false`（token 只在 push 注入）。歷史 aggregate 失敗不阻斷當日快照 commit，但 run 結尾標紅。provider 狀態取自身最後檢查結果；內容未變不產生新 release，牌價未變不改寫 `latest.json`。RateWise 與 split-meow 只讀 v3（公開旗標與 v2 App 讀取路徑已於 D2 移除，回滾以 git revert 執行）。v3 current 是 mutable pointer，data branch push 後必須一併 purge current URL；immutable objects 不需 purge。前端以 `apps/shared/fx/release.ts` 驗證 current → manifest → latest snapshot 鏈，歷史資料另行驗證，不得把 v2 compatibility projection 當成 v3 release receipt。 公開正式網址為 `https://app.haotool.org/ratewise/api/v3/`，由 security-headers Worker 代理 data 分支並在驗證 pointer 結構與物件 SHA-256 後才寫入邊緣快取；App、split-meow 與文件依序讀 canonical → GitHub Raw；release 部署 Worker 後必須以 `node scripts/verify-fx-v3-canonical.mjs` 走完驗證鏈。
 
+**匯率 status.json 顯示 delayed／monitor 紅燈**：先看 `fx-status` 分支 `status.json` 的 `lastAttemptAt`／`lastSuccessfulCheckAt`——兩者都停在舊時間代表排程沒跑（查 fx-scheduler 與 `gh run list --workflow update-latest-rates.yml`）；`lastAttemptAt` 新但成功時間舊代表上游抓取持續失敗。心跳寫入失敗時 publisher 會中止而非以空白覆寫，修正後下一輪自動恢復。`fx-api-monitor.yml` 每 30 分鐘外部驗證（`--require-healthy`），門檻 SSOT 為 `apps/shared/fx/health.mjs`。
+
+**測試改壞主 repo（core.bare=true）**：pre-push 跑測試時環境帶有 `GIT_DIR`，暫存目錄內的 `git init --bare` 會作用到真正 repo。在暫存 repo 執行 git 的測試必須先清除 `GIT_*` 環境變數；若已發生，執行 `git --git-dir=<repo>/.git config core.bare false` 復原。
+
 **MoneyBox `sell` 欄位全面回 0（上游停供）**：`cems.moneybox.or.kr` 自 2026-08-22 起對多數幣別回傳 `"sell": "0.0000"`（`parseFloat(...) || null` 會轉成 `null`）。腳本先判「上游停供」再判 TWD 個別數值，錯誤訊息為 `Upstream sell-quote outage: only N/M currencies carry a positive sell rate`；**不得**為了讓 CI 變綠而放寬 `TWD_SELL_MIN/MAX` 或由 `spbuy`／`spsell` 推導 `sell`——那等於對使用者輸出捏造的匯率。
 
 **MoneyBox 換網域（2026-12）**：`moneybox-exchange.com` 全站 301 至 `global.m-box.com`。抓取器改讀官網分店頁自身使用的 `user-api.m-box.com/api/user/assets/myeongdong-main`，只發布 `exchangeRates`（等於官網今日匯率牌價、per-1 單位）；`onlineExchangeRates` 是線上申請價，維持不發布。上游無發布時間，`sourcePublishedAt` 必為 `null`。遇到轉址、HTML 或分店代碼不符即拒絕發布。分店 ID 後端用官方 slug，UI 顯示「明洞」，舊 `myeongdong` 經 `canonicalBranchId()` 遷移。
@@ -433,6 +437,7 @@ squirrelscan 會將這些報為「not in sitemap」— **這是正確的**，不
 
 | 日期       | 版本      | 變更摘要                                                                                                                     |
 | ---------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-09 | v5.7      | 新增匯率資料來源健康度（fx-status 心跳、status.json、fx-api-monitor）診斷與測試清除 GIT\_\* 環境變數規範                     |
 | 2026-05-11 | v5.6      | 補充發版後 generated 殘留修改清理 SOP 與 lint-staged stash 復活問題的治理規則                                                |
 | 2026-05-02 | v5.5      | 加入 SEO 迭代治理 SOP 與監控指引，補齊 `docs/dev/036_seo_iterative_execution_protocol.md` 同步點位                           |
 | 2026-04-28 | v5.4      | 補充 Zeabur deployment race 診斷與修復規則，避免 release SHA 被較舊 main SHA 覆蓋                                            |
