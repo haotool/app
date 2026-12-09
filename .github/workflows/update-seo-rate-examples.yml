@@ -16,7 +16,8 @@
 #   - 可追溯：每次更新均有獨立 PR 紀錄與 CI 狀態
 #   - auto-merge 僅為排隊機制：required checks 未過不會合併，禁止的是繞過 checks 的直接合併
 #
-# 觸發：每日 02:00 UTC（台灣時間 10:00）+ 手動觸發
+# 觸發：主觸發為 Cloudflare fx-scheduler（台北 09:30／16:30 週一至五 workflow_dispatch）；
+#       GitHub schedule 實測延遲 8–12 小時，保留每日 02:00 UTC 為備援 + 手動觸發
 
 name: Update SEO Rate Examples
 

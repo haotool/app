@@ -5,14 +5,21 @@ export interface FxSchedulerEnv {
 }
 export const REPO: string;
 export const WORKFLOW: string;
+export const SEO_SNAPSHOT_CRON: string;
+export const SEO_SNAPSHOT_WORKFLOW: string;
+export function workflowForCron(cron: string | undefined): string;
 export function pemToPkcs8(pem: string): Uint8Array;
 export function createAppJwt(
   appId: string,
   privateKeyPem: string,
   nowSeconds?: number,
 ): Promise<string>;
-export function dispatchWorkflow(env: FxSchedulerEnv, fetchImpl?: typeof fetch): Promise<void>;
+export function dispatchWorkflow(
+  env: FxSchedulerEnv,
+  fetchImpl?: typeof fetch,
+  workflow?: string,
+): Promise<void>;
 declare const worker: {
-  scheduled(controller: unknown, env: FxSchedulerEnv): Promise<void>;
+  scheduled(controller: { cron?: string }, env: FxSchedulerEnv): Promise<void>;
 };
 export default worker;

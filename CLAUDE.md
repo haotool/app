@@ -376,6 +376,8 @@ RateWise Cache Storage 清理（含 hydration 前 bootstrap 與冷啟動逾時�
 
 **Release workflow 顯示 success 但沒有語意升版**：先查 `.changeset/*.md` 是否仍存在，再查 release run log。若 `Create Release Pull Request` 在 `git commit` 階段被 commitlint 擋下，將 `changesets/action` 的 `commit` / `title` 改為 `chore(release): 更新版本套件`，且失敗回報步驟必須 `exit 1`，避免 release PR 未建立卻顯示綠燈。
 
+**bot PR（release／每日匯差）CI 停在 action_required**：GitHub 2026-06 起 `GITHUB_TOKEN` 建立的 PR 需有寫入權者核准才執行 workflow。`scripts/approve-bot-pr-workflows.sh` 會在觀察窗內逐批核准陸續出現的 run（舊版只核准第一批，CI 永遠卡住）；人工補救用 `gh api -X POST repos/<repo>/actions/runs/<id>/approve`。勿重跑 release.yml（會重產 release PR、換 head，核准作廢）。
+
 **Release workflow 卡在 Create release tags**：取消卡住 run 後檢查是否在 CI 內呼叫 `pnpm changeset tag`，或 tag push 是否觸發 `.husky/pre-push`。修法是移除互動式 changeset tag 呼叫，改由 `scripts/get-release-metadata.mjs --changed` 顯式輸出 package tag 與 app tag，先驗證 `git check-ref-format`，再用完整 refspec 一次推送全部 tag；CI tag push 必須設定 `HUSKY=0` 並為步驟設定 timeout。
 
 **Release workflow `Wait for RateWise production deployment` 逾時**：先查 release commit 是否有 `Deploy Cloudflare Pages` run。bot 合併的 push 不觸發 workflow，必須由 `Re-dispatch main workflows after bot merge` 補派 `deploy-pages.yml`；缺漏時執行 `gh workflow run deploy-pages.yml --ref main`，確認 `app-version` 切版後再 `gh run rerun <RUN_ID> --failed`。

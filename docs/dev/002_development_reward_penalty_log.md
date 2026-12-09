@@ -14,6 +14,16 @@
 ## 條目（新→舊）
 
 - 日期：2026-12-10
+- ID：penalty-bot-pr-approval-first-batch-only
+- 原因：GitHub 改為 GITHUB_TOKEN 建立的 PR 需核准才跑 workflow，approve 腳本只核准第一批出現的 run，CI 晚幾秒建立即永遠停在 action_required，release 與每日匯差 PR 皆卡住
+- 解法：腳本改為觀察窗內逐批核准、連續 30 秒無新 run 才收斂，並以假 gh 模擬 run 陸續出現的回歸測試鎖定
+
+- 日期：2026-12-10
+- ID：reward-seo-snapshot-precise-schedule
+- 原因：SEO 預渲染快照依賴 GitHub schedule，實測延遲 8–12 小時，幣別頁牌告日期落後一個營業日
+- 解法：fx-scheduler 新增 Cloudflare Cron（台北 09:30／16:30 週一至五，以 MON-FRI 避開 Cloudflare 1＝週日）派發快照 workflow，GitHub cron 降為備援
+
+- 日期：2026-12-10
 - ID：penalty-fx-api-agent-discovery-gap
 - 原因：外部 AI agent 從 current.json 入口只看到 releaseId 與 manifest 雜湊，不知道 latest／convert／status 存在，摘要工具截斷 90KB 的 latest.json，且 llms.txt 把 v2 舊 latest.json 與 v3 latest.json 混稱，導致誤判 v3 棄用
 - 解法：新增 summary.json 精簡牌告表；current.json 附 generatedAt 與 links（含用途）；Worker 加 RFC 8631 Link 標頭；llms.txt 頂端一句話指引並釐清 deprecation 只指 v2；探索連結以 FX_V3_DISCOVERY_LINKS 為單一來源
