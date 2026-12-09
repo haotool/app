@@ -186,7 +186,7 @@ it('應該在 JSON 解析失敗時返回 null', () => {
 
 ```bash
 # lucide-react 升級
-cd /Users/azlife.eth/Tools/app/apps/ratewise
+cd apps/ratewise
 pnpm update lucide-react@0.555.0
 
 # 驗證

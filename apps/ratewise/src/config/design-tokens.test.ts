@@ -3,7 +3,6 @@
  * 測試色彩定義的完整性與一致性
  *
  * @see docs/prompt/BDD.md - BDD 開發流程
- * @see /Users/azlife.eth/.claude/plans/federated-foraging-summit.md - 重構計劃
  */
 
 import { describe, it, expect } from 'vitest';
