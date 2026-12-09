@@ -38,7 +38,7 @@ Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
 Nginx 僅保留最小標頭作為 fallback（當流量未經 Cloudflare 或本地測試時）：
 
 ```nginx
-# /Users/azlife.eth/Tools/app/nginx.conf
+# nginx.conf
 add_header X-Content-Type-Options "nosniff" always;
 add_header X-Frame-Options "SAMEORIGIN" always;
 ```

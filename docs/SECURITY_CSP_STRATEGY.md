@@ -3,7 +3,7 @@
 > **最後更新**: 2026-03-10
 > **Worker 版本**: v4.1
 > **SSOT**: `security-headers/src/worker.js`
-> **詳細 SPEC**: `/Users/azlife.eth/Tools/app/docs/dev/040_cloudflare_security_headers_refactor_spec.md`
+> **詳細 SPEC**: `docs/dev/040_cloudflare_security_headers_refactor_spec.md`
 
 ## 核心原則
 

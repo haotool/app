@@ -69,7 +69,7 @@ curl -I https://app.haotool.org/ratewise/favicon.ico
 ```bash
 # 1. 下載 Google 提供的 HTML 檔案（例如：google1234567890abcdef.html）
 # 2. 放到專案的 public/ 資料夾
-cp google1234567890abcdef.html /Users/azlife.eth/Tools/app/apps/ratewise/public/
+cp google1234567890abcdef.html apps/ratewise/public/
 
 # 3. 重新建置並部署
 pnpm build
@@ -153,7 +153,7 @@ pnpm build
 
 ```bash
 # 下載 BingSiteAuth.xml
-cp BingSiteAuth.xml /Users/azlife.eth/Tools/app/apps/ratewise/public/
+cp BingSiteAuth.xml apps/ratewise/public/
 pnpm build
 # 部署後點擊「驗證」
 ```

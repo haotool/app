@@ -19,8 +19,8 @@
 
 同時，repo 內的 `security-headers` Worker 已是較新的預期值：
 
-- [security-headers/src/worker.js](/Users/azlife.eth/Tools/app/security-headers/src/worker.js)
-- [security-headers/wrangler.jsonc](/Users/azlife.eth/Tools/app/security-headers/wrangler.jsonc)
+- [security-headers/src/worker.js](../../security-headers/src/worker.js)
+- [security-headers/wrangler.jsonc](../../security-headers/wrangler.jsonc)
 
 這代表問題不在 app 程式碼本身，而在 Cloudflare Dashboard 規則、Worker 部署版本、或多重規則疊加。
 
@@ -83,10 +83,10 @@ curl -sI https://app.haotool.org/ratewise/__network_probe__ | tr -d '\r'
 
 先核對以下檔案：
 
-- [security-headers/src/worker.js](/Users/azlife.eth/Tools/app/security-headers/src/worker.js)
-- [security-headers/wrangler.jsonc](/Users/azlife.eth/Tools/app/security-headers/wrangler.jsonc)
-- [apps/ratewise/public/\_headers](/Users/azlife.eth/Tools/app/apps/ratewise/public/_headers)
-- [docs/DEPLOYMENT.md](/Users/azlife.eth/Tools/app/docs/DEPLOYMENT.md)
+- [security-headers/src/worker.js](../../security-headers/src/worker.js)
+- [security-headers/wrangler.jsonc](../../security-headers/wrangler.jsonc)
+- [apps/ratewise/public/\_headers](../../apps/ratewise/public/_headers)
+- [docs/DEPLOYMENT.md](../DEPLOYMENT.md)
 
 判讀原則：
 
@@ -295,8 +295,8 @@ pnpm --filter @app/ratewise preview --host 127.0.0.1 --port 4173
 
 ## 9. 參考文件
 
-- [docs/DEPLOYMENT.md](/Users/azlife.eth/Tools/app/docs/DEPLOYMENT.md)
-- [docs/CLOUDFLARE_CONFIGURATION_GUIDE.md](/Users/azlife.eth/Tools/app/docs/CLOUDFLARE_CONFIGURATION_GUIDE.md)
-- [docs/CLOUDFLARE_SECURITY_HEADERS_GUIDE.md](/Users/azlife.eth/Tools/app/docs/CLOUDFLARE_SECURITY_HEADERS_GUIDE.md)
-- [security-headers/src/worker.js](/Users/azlife.eth/Tools/app/security-headers/src/worker.js)
-- [apps/ratewise/public/\_headers](/Users/azlife.eth/Tools/app/apps/ratewise/public/_headers)
+- [docs/DEPLOYMENT.md](../DEPLOYMENT.md)
+- [docs/CLOUDFLARE_CONFIGURATION_GUIDE.md](../CLOUDFLARE_CONFIGURATION_GUIDE.md)
+- [docs/CLOUDFLARE_SECURITY_HEADERS_GUIDE.md](../CLOUDFLARE_SECURITY_HEADERS_GUIDE.md)
+- [security-headers/src/worker.js](../../security-headers/src/worker.js)
+- [apps/ratewise/public/\_headers](../../apps/ratewise/public/_headers)

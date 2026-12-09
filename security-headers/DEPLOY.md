@@ -94,6 +94,6 @@ curl -sSI https://app.haotool.org/ratewise/ | grep -i 'strict-transport-security
 
 ## 相關文件
 
-- `/Users/azlife.eth/Tools/app/docs/SECURITY_CSP_STRATEGY.md`
-- `/Users/azlife.eth/Tools/app/docs/CLOUDFLARE_SECURITY_HEADERS_GUIDE.md`
-- `/Users/azlife.eth/Tools/app/docs/dev/040_cloudflare_security_headers_refactor_spec.md`
+- `docs/SECURITY_CSP_STRATEGY.md`
+- `docs/CLOUDFLARE_SECURITY_HEADERS_GUIDE.md`
+- `docs/dev/040_cloudflare_security_headers_refactor_spec.md`

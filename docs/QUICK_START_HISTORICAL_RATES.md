@@ -33,7 +33,7 @@ chmod +x scripts/setup-historical-rates.sh
 
 ```bash
 # 1. 確保在專案根目錄
-cd /Users/azlife.eth/Tools/app
+cd "$(git rev-parse --show-toplevel)"
 
 # 2. 確保 main 分支最新
 git checkout main

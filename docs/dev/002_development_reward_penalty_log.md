@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+459
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+460
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-public-repo-hygiene-guard
+- 原因：公開 repo 的 12 份文件與測試含本機家目錄絕對路徑（洩漏使用者名稱），.claude/settings.local.json 與 QA 截圖被追蹤，.gitignore 誤忽略 .dockerignore 與 ISSUE_TEMPLATE/bug_report.md
+- 解法：路徑改為 repo 相對或 git rev-parse，解除追蹤本機檔，.gitignore 補機密樣式並修正誤吃規則，新增 public-repo-hygiene 測試納入 test:root 守門
 
 - 日期：2026-12-09
 - ID：reward-fx-v3-query-layer-single-request

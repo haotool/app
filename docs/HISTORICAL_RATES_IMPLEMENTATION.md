@@ -153,7 +153,7 @@ https://raw.githubusercontent.com/haotool/app/data/public/rates/history/2025-10-
 ### 1️⃣ 建立 data 分支
 
 ```bash
-cd /Users/azlife.eth/Tools/app
+cd "$(git rev-parse --show-toplevel)"
 
 # 基於 main 建立 data 分支
 git checkout -b data main

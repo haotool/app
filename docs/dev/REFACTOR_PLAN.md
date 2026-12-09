@@ -54,7 +54,7 @@
 **執行指令**：
 
 ```bash
-cd /Users/azlife.eth/Tools/app
+cd "$(git rev-parse --show-toplevel)"
 
 # 刪除未使用元件
 rm apps/ratewise/src/components/ReloadPrompt.tsx

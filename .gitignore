@@ -42,6 +42,14 @@ lerna-debug.log*
 !.env.example
 !apps/ratewise/.env.production
 
+# 機密與憑證（公開 repo）
+*.pem
+*.key
+*.p8
+*.p12
+.dev.vars*
+.netrc
+
 # Deployment
 .next
 
@@ -56,9 +64,6 @@ tmp/
 
 # SSG build temp files
 .vite-react-ssg-temp/
-
-# Docker
-.dockerignore
 
 # CI/CD artifacts
 *.zip
@@ -84,7 +89,7 @@ lighthouse-reports/
 lighthouse-report*.*
 *-report.html
 *-report.json
-*_REPORT.md
+/*_REPORT.md
 *_SUMMARY.md
 *_FINAL_REPORT.md
 *_OPTIMIZATION_SUMMARY.md

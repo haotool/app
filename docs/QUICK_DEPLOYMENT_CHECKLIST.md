@@ -10,7 +10,7 @@
 ### ✅ 步驟 1: 合併分支 (2 分鐘)
 
 ```bash
-cd /Users/azlife.eth/Tools/app
+cd "$(git rev-parse --show-toplevel)"
 git status
 git merge feat/seo-domain-migration --no-ff
 git push origin main
@@ -112,7 +112,7 @@ curl https://app.haotool.org/ratewise/robots.txt
 #### B. 上傳驗證檔案
 
 ```bash
-cd /Users/azlife.eth/Tools/app
+cd "$(git rev-parse --show-toplevel)"
 cp ~/Downloads/googleXXXXXX.html apps/ratewise/public/
 git add apps/ratewise/public/googleXXXXXX.html
 git commit -m "chore(seo): 新增 Google 驗證檔案"
