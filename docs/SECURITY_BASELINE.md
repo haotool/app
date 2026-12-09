@@ -82,7 +82,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'
 - [x] **Secrets 掃描** - CI 已使用固定版本 Gitleaks CLI 與 checksum 驗證
 
   ```yaml
-  # .github/workflows/security.yml
+  # .github/workflows/ci.yml
   - name: Run Gitleaks
     run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
   ```

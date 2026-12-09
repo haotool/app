@@ -1,4 +1,4 @@
-# 005 - Design Token SSOT 重構
+# 051 - Design Token SSOT 重構
 
 **建立日期**: 2026-01-12
 **狀態**: ✅ 已完成
@@ -279,7 +279,7 @@ pnpm build             # ✅ Size <500KB
 3. ✅ `apps/ratewise/src/utils/classnames.ts` (160 行) - 工具函數
 4. ✅ `apps/ratewise/src/config/__tests__/theme-consistency.test.ts` (117 行) - 一致性測試
 5. ✅ `apps/ratewise/src/features/calculator/components/__tests__/CalculatorKey.tokens.test.tsx` (184 行) - 組件測試
-6. ✅ `docs/dev/005_design_token_refactoring.md` (本文件) - 技術決策記錄
+6. ✅ `docs/dev/051_design_token_refactoring.md` (本文件) - 技術決策記錄
 
 ### 修改檔案
 

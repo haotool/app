@@ -55,7 +55,7 @@ Service Worker 初始化
 
 ## 2. 匯率資料狀態機
 
-> 2026-12-08 更新：v2 讀取路徑（`useExchangeRates`、`exchangeRateService`、`offlineStorage`、`build-time-rates.json`）已於 #1319 刪除，以下為 v3 流程；契約與發布細節見 `docs/dev/049_exchange_rate_api_v3_implementation.md`。
+> 2026-12-08 更新：v2 讀取路徑（`useExchangeRates`、`exchangeRateService`、`offlineStorage`、`build-time-rates.json`）已於 #1319 刪除，以下為 v3 流程；契約與發布細節見 `docs/dev/052_exchange_rate_api_v3_implementation.md`。
 
 ### 2.1 v3 報價載入流程（useFxQuotes → fxSnapshotService）
 

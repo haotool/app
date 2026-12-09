@@ -201,20 +201,19 @@ pnpm preview
 </picture>
 ```
 
-**package.json 配置**：
+**package.json 配置**（`apps/ratewise/package.json`）：
 
 ```json
 {
   "scripts": {
-    "optimize:images": "node scripts/optimize-images-2025.mjs",
-    "prebuild": "pnpm optimize:images"
+    "optimize:images": "node scripts/optimize-images.js"
   }
 }
 ```
 
 ### 圖片優化腳本
 
-參考：[scripts/optimize-images-2025.mjs](../../scripts/optimize-images-2025.mjs)
+參考：[apps/ratewise/scripts/optimize-images.js](../../apps/ratewise/scripts/optimize-images.js)
 
 **功能**：
 
@@ -225,11 +224,8 @@ pnpm preview
 **執行方式**：
 
 ```bash
-# 手動執行
-node scripts/optimize-images-2025.mjs
-
-# 自動執行（prebuild hook）
-pnpm build  # 會先執行 optimize:images
+# 手動執行（prebuild 不會自動執行）
+pnpm --filter @app/ratewise optimize:images
 ```
 
 ---
@@ -428,7 +424,7 @@ pnpm preview
 
 ```bash
 # 執行優化腳本
-node scripts/optimize-images-2025.mjs
+pnpm --filter @app/ratewise optimize:images
 
 # 或者回到簡單模式（只用 PNG）
 <img src="logo.png" />
@@ -498,7 +494,7 @@ node scripts/optimize-images-2025.mjs
 
 ### 圖片優化腳本
 
-- [scripts/optimize-images-2025.mjs](../../scripts/optimize-images-2025.mjs)
+- [apps/ratewise/scripts/optimize-images.js](../../apps/ratewise/scripts/optimize-images.js)
 - [scripts/**tests**/image-optimization-2025.test.ts](../../scripts/__tests__/image-optimization-2025.test.ts)
 
 ---

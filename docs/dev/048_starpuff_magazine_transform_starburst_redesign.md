@@ -201,8 +201,8 @@ B 點按恢復 `fireStar()`，形態技改綁 **B 長按**（沿 `prism` 既有�
 任一提案實作後**必須**重跑 `level-audit` 勝率門檻：
 
 ```bash
-node scripts/level-audit.mjs <levelId> --bot mid  --runs 5   # 門檻 ≥40%
-node scripts/level-audit.mjs <levelId> --bot high --runs 5   # 門檻 ≥80%
+pnpm --filter @app/starpuff audit:level <levelId> --bot mid  --runs 5   # 門檻 ≥40%
+pnpm --filter @app/starpuff audit:level <levelId> --bot high --runs 5   # 門檻 ≥80%
 ```
 
 受影響最大：四個形態引入關（L21/L23/L25/L27）與四個形態驗收魔王關（L22/L24/L26/L28）。

@@ -704,7 +704,7 @@ export function deriveCrossQuote(
 }
 /**
  * Decimal strings retain raw precision; the legacy writer owns its numeric serialization.
- * S4-DELETE：v2 legacy 投影，S4 切換並下線 v2 後刪除（見 049 實作文件 S4 清單）。
+ * S4-DELETE：v2 legacy 投影，S4 切換並下線 v2 後刪除（見 052 實作文件 S4 清單）。
  */
 export function exportLegacyRates(
   quotes: readonly QuoteSnapshot[],

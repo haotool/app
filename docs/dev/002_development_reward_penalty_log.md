@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 1、penalty 2、neutral 0）｜累計總分：+460
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+459
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-docs-stale-workflow-refs-and-dup-numbers
+- 原因：文件仍指向已移除的 workflow／腳本（auto-tag.yml、security.yml、optimize-images-2025.mjs、test:watch 等），docs/dev 005 與 049 編號各有兩份
+- 解法：改指向現行檔案或標註為歷史步驟；較新的 005／049 文件改號為 051／052 並同步全 repo 引用，歷史紀錄與 CHANGELOG 不改寫
 
 - 日期：2026-12-10
 - ID：penalty-custom-theme-card-double-ring

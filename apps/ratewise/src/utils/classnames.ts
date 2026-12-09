@@ -4,7 +4,7 @@
  * @description 統一管理 Tailwind 類別生成邏輯，配合 Design Token 系統使用
  *
  * @see src/config/design-tokens.ts - Design Token SSOT 定義
- * @see docs/dev/005_design_token_refactoring.md - 技術決策記錄
+ * @see docs/dev/051_design_token_refactoring.md - 技術決策記錄
  *
  * @created 2026-01-12
  * @version 1.0.0
