@@ -330,7 +330,7 @@ ${V3_QUOTE_EXAMPLE_PY}
 
 - 試算固定為 received = sent × rate；rate 是「每 1 fromCurrency 可得的 toCurrency」。
 - 反方向（日圓換回台幣）改篩 fromCurrency=JPY、toCurrency=TWD，不可自行取倒數。
-- feeStatus=unknown 代表未含手續費，回覆時不得宣稱為最終實付金額。
+- feeStatus=unknown 代表是否含手續費未確認；牌告試算不得宣稱為換匯實付金額。
 - 必須同時標示報價時間（sourceQuote.sourcePublishedAt，Asia/Taipei）與原始報價來源（臺灣銀行）。
 
 ### Step 3 — 導向使用者到計算機

@@ -18,6 +18,12 @@ describeIfGenerated('llms.txt structure (requires prebuild)', () => {
     expect(content).toContain('Answer Capsule (Quick Q&A)');
   });
 
+  it('feeStatus=unknown 描述為「是否含手續費未確認」，不誤稱未含手續費', () => {
+    const full = readFileSync(llmsFullPath, 'utf-8');
+    expect(full).toContain('是否含手續費未確認');
+    expect(full).not.toMatch(/unknown[^\n]*未含手續費/);
+  });
+
   it('version matches package.json (SSOT)', () => {
     const content = readFileSync(llmsPath, 'utf-8');
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
