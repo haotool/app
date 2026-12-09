@@ -155,9 +155,9 @@ pnpm changeset:publish
 
 ### 自動標記（Git tags）
 
-- Workflow: `.github/workflows/auto-tag.yml`
+- Workflow: `.github/workflows/release.yml`（`Create release tags` 步驟；`auto-tag.yml` 已移除）
 - 觸發：當 `main` 推送包含版本號變更 (`apps/ratewise/package.json`) 時
-- 行為：建立 `ratewise-vX.Y.Z` 標籤並推送到遠端（避免重複 tag）
+- 行為：依 `scripts/get-release-metadata.mjs --changed` 建立 `ratewise-vX.Y.Z` 標籤並推送到遠端（避免重複 tag）
 - 目的：提供 PWA 更新版本資訊與部署追蹤依據
 - 重點：在建立標籤前透過 `git config user.name/user.email` 設定身分，避免 GitHub Actions 建立註解標籤時失敗
 

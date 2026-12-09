@@ -3,7 +3,7 @@
  * legacy buy/sell 保留；v2 欄位為 additive customer-centric 語意層。
  *
  * S4-DELETE：v2 sunset 後整檔刪除，
- * 連同 openapi／api/latest.json 的 v2 semanticFieldMapping（見 049 實作文件 S4 清單）。
+ * 連同 openapi／api/latest.json 的 v2 semanticFieldMapping（見 052 實作文件 S4 清單）。
  */
 
 export const API_SEMANTICS_SCHEMA_VERSION = '2.0' as const;

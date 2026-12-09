@@ -103,7 +103,7 @@ pnpm test
 pnpm test:coverage
 
 # 監聽模式
-pnpm test:watch
+pnpm --filter @app/ratewise test
 ```
 
 #### 文檔更新
@@ -337,7 +337,7 @@ git rebase upstream/main
 
 # 2. 開發與測試
 pnpm dev          # 開發伺服器
-pnpm test:watch   # 監聽測試
+pnpm --filter @app/ratewise test   # 監聽測試（vitest watch）
 
 # 3. 提交前檢查
 pnpm lint

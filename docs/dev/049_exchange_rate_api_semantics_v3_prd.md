@@ -16,7 +16,7 @@
 - **S4d 公開切換（已收斂）**：#1315 publisher 原生寫入 `v3/history-index.json` 並移除遷移工具與 `RATEWISE_FX_V3_ENABLED` gate；#1316 App 改讀 v3 建置快照 `fx-build-snapshot.json`；#1319 刪除 `FX_V3_PUBLIC` 開關與全部 v2 App 模組，回滾改為 git revert。v2 端點於文件標示 deprecated，停更日 2027-01-07（Asia/Taipei）；停更後凍結 v2 檔案並移除 v2 writers 與 `api-semantics-v2.ts`（`docs/dev/050_fx_api_v3_1_convergence_design.md` Phase F）。
 - **v2 資料 additive 變動**：台銀 `latest.json` 的 `details` 新增 ZAR／SEK 等只有即期報價的幣別（`cash` 兩側為 `null`，`rates` 不含，因主匯率為現金賣出），另新增 `sourceQuotes`（來源原文）、`fetchedAt`、`sourcePublishedAt`；既有欄位與數值不變。
 - **正式切換阻塞項未變**：§17 #1／#6 與 §19.8 #8／#11（再散布授權、中間價來源授權、CDN 原子發布）。
-- **S4 啟用檢查清單**：R5 裁決延後至 S4 的項目（v3 `manifest.history` 接線、多幣每鍵效能、rollback 後 localStorage 清理、首爾日期檢查、per-currency denominator、再散布條款 human gate、MoneyBox 9 位有效數字倒數評估等）集中記錄於 `docs/dev/049_exchange_rate_api_v3_implementation.md`「S4 啟用檢查清單」。
+- **S4 啟用檢查清單**：R5 裁決延後至 S4 的項目（v3 `manifest.history` 接線、多幣每鍵效能、rollback 後 localStorage 清理、首爾日期檢查、per-currency denominator、再散布條款 human gate、MoneyBox 9 位有效數字倒數評估等）集中記錄於 `docs/dev/052_exchange_rate_api_v3_implementation.md`「S4 啟用檢查清單」。
 
 ---
 

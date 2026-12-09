@@ -4,7 +4,9 @@
 **預計時間**: 5 分鐘  
 **難度**: 🟢 簡單
 
-> **2026-12-08 註**：本文描述的 v2 前端服務 `exchangeRateHistoryService.ts` 已於 #1319 刪除；現行歷史趨勢由 v3 `manifest.history` 經 `fxSnapshotService.fetchFxHistory()` 載入，詳見 `docs/dev/049_exchange_rate_api_v3_implementation.md`。
+> **2026-12-08 註**：本文描述的 v2 前端服務 `exchangeRateHistoryService.ts` 已於 #1319 刪除；現行歷史趨勢由 v3 `manifest.history` 經 `fxSnapshotService.fetchFxHistory()` 載入，詳見 `docs/dev/052_exchange_rate_api_v3_implementation.md`。
+>
+> **工作流名稱註**：本文的 `update-exchange-rates.yml`／`update-exchange-rates-historical.yml` 已不存在，現行為 `.github/workflows/update-latest-rates.yml`（即時）與 `.github/workflows/update-historical-rates.yml`（歷史快照）；本文的 workflow 搬移／複製步驟為歷史紀錄，勿執行。
 
 ---
 

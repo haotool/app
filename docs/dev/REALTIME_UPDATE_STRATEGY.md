@@ -361,7 +361,7 @@ location.reload();
 
 - `docs/HISTORICAL_RATES_IMPLEMENTATION.md` - 歷史匯率實作指南
 - `docs/PWA_IMPLEMENTATION.md` - PWA 實作指南
-- `.github/workflows/update-exchange-rates-historical.yml` - 自動化工作流
+- `.github/workflows/update-latest-rates.yml`、`.github/workflows/update-historical-rates.yml` - 自動化工作流（取代已刪除的 `update-exchange-rates-historical.yml`，見 `docs/dev/CI_WORKFLOW_SEPARATION.md`）
 
 ---
 

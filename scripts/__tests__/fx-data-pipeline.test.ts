@@ -68,7 +68,7 @@ describe('data workflow contract', () => {
   });
   it('tracks the runs dispatched by the activation runbook and requires provider-level coverage', () => {
     const runbook = readFileSync(
-      join(ROOT, 'docs/dev/049_exchange_rate_api_v3_implementation.md'),
+      join(ROOT, 'docs/dev/052_exchange_rate_api_v3_implementation.md'),
       'utf8',
     );
     expect(runbook).toContain('gh run list --workflow "$workflow" --event workflow_dispatch');

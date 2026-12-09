@@ -6,7 +6,7 @@
  *              使用 CSS Variables 實現動態主題切換
  *
  * @see docs/design/COLOR_SCHEME_OPTIONS.md - 方案 A: 品牌對齊
- * @see docs/dev/005_design_token_refactoring.md - 技術決策記錄
+ * @see docs/dev/051_design_token_refactoring.md - 技術決策記錄
  *
  * @reference Context7 - Tailwind CSS Official Docs:
  * - https://tailwindcss.com/docs/customizing-colors#using-css-variables
