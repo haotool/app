@@ -29,7 +29,7 @@ haotool Apps 是一個專業的 pnpm Monorepo，包含多個高品質的 React 1
 
 | 應用                                                | 描述                                           | 狀態 | 連結                                                                  |
 | --------------------------------------------------- | ---------------------------------------------- | ---- | --------------------------------------------------------------------- |
-| **[RateWise](./apps/ratewise/)**                    | 台銀即時匯率換算 PWA，支援 17 種外幣與 TWD     | Live | [app.haotool.org/ratewise](https://app.haotool.org/ratewise/)         |
+| **[HaoRate 匯率好工具](./apps/ratewise/)**          | 台銀即時匯率換算 PWA，支援 17 種外幣與 TWD     | Live | [app.haotool.org/ratewise](https://app.haotool.org/ratewise/)         |
 | **[NihonName](./apps/nihonname/)**                  | 日本名字產生器，探索皇民化歷史                 | Live | [app.haotool.org/nihonname](https://app.haotool.org/nihonname/)       |
 | **[Quake-School](./apps/quake-school/)**            | 互動式地震科學教育平台                         | Live | [app.haotool.org/quake-school](https://app.haotool.org/quake-school/) |
 | **[Park Keeper](./apps/park-keeper/)**              | 停車場導航工具，GPS 指引 + 多語言（i18n）      | Live | [app.haotool.org/park-keeper](https://app.haotool.org/park-keeper/)   |
@@ -41,7 +41,9 @@ haotool Apps 是一個專業的 pnpm Monorepo，包含多個高品質的 React 1
 
 ### 應用特色
 
-#### RateWise - 匯率好工具
+#### HaoRate 匯率好工具（`apps/ratewise`）
+
+> 產品名稱為 HaoRate 匯率好工具；`ratewise` 僅為保留相容的技術識別（URL 路徑、套件名稱、PWA scope）。
 
 基於臺灣銀行牌告匯率的即時匯率 PWA 應用，顯示實際買賣價（非中間價）
 
@@ -148,7 +150,7 @@ pnpm install
 pnpm dev
 
 # 或啟動特定應用
-pnpm --filter @app/ratewise dev      # RateWise (http://localhost:4173)
+pnpm --filter @app/ratewise dev      # HaoRate (http://localhost:4173)
 pnpm --filter @app/nihonname dev     # NihonName (http://localhost:3002)
 pnpm --filter @app/quake-school dev  # Quake-School (http://localhost:3003)
 pnpm --filter @app/park-keeper dev   # Park Keeper (http://localhost:3004)
@@ -293,7 +295,7 @@ haotool Apps is a professional pnpm Monorepo containing multiple high-quality Re
 
 | App                                                 | Description                                                 | Status | Link                                                                  |
 | --------------------------------------------------- | ----------------------------------------------------------- | ------ | --------------------------------------------------------------------- |
-| **[RateWise](./apps/ratewise/)**                    | Taiwan Bank exchange rate PWA, 17 foreign currencies + TWD  | Live   | [app.haotool.org/ratewise](https://app.haotool.org/ratewise/)         |
+| **[HaoRate](./apps/ratewise/)**                     | Taiwan Bank exchange rate PWA, 17 foreign currencies + TWD  | Live   | [app.haotool.org/ratewise](https://app.haotool.org/ratewise/)         |
 | **[NihonName](./apps/nihonname/)**                  | Japanese name generator, historical exploration             | Live   | [app.haotool.org/nihonname](https://app.haotool.org/nihonname/)       |
 | **[Quake-School](./apps/quake-school/)**            | Interactive earthquake science education                    | Live   | [app.haotool.org/quake-school](https://app.haotool.org/quake-school/) |
 | **[Park Keeper](./apps/park-keeper/)**              | Parking lot navigator with GPS compass + i18n               | Live   | [app.haotool.org/park-keeper](https://app.haotool.org/park-keeper/)   |

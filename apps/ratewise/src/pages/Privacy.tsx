@@ -4,14 +4,8 @@ import { SEOHelmet } from '../components/SEOHelmet';
 import { PageNavHeader } from '../components/PageNavHeader';
 import { APP_INFO, getCopyrightYears } from '../config/app-info';
 import { MailtoLink } from '../components/MailtoLink';
-import { PRIVACY_PAGE_SEO, SITE_SEO } from '../config/seo-metadata';
-
-const LAST_UPDATED = new Date(SITE_SEO.updatedTime).toLocaleDateString('zh-TW', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'Asia/Taipei',
-});
+import { PRIVACY_PAGE_SEO } from '../config/seo-metadata';
+import { LastUpdated } from '../components/LastUpdated';
 
 export default function Privacy() {
   const { t } = useTranslation();
@@ -36,7 +30,10 @@ export default function Privacy() {
 
           <div className="mb-8">
             <h1 className="mb-2 text-3xl font-bold text-text">隱私政策</h1>
-            <p className="text-text-muted">最後更新：{LAST_UPDATED}</p>
+            <p className="text-text-muted">
+              最後更新：
+              <LastUpdated path="/privacy/" />
+            </p>
           </div>
 
           <section className="card mb-6 p-6">

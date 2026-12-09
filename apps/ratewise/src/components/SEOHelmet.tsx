@@ -17,6 +17,7 @@ import {
   DEFAULT_LOCALE,
   OG_IMAGE_ALT,
   SITE_SEO,
+  getContentLastmod,
   buildAbsoluteAssetUrl,
   buildCanonicalUrl,
   buildDefaultAlternates,
@@ -201,13 +202,17 @@ export function SEOHelmet({
   locale = DEFAULT_LOCALE,
   alternates,
   keywords: _keywords,
-  updatedTime = SITE_SEO.updatedTime,
+  updatedTime: updatedTimeProp,
   howTo,
   breadcrumb,
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
 }: SEOProps) {
   const fullTitle = buildDocumentTitle(title);
   const canonicalUrl = canonical ? buildCanonicalUrl(canonical) : buildCanonicalUrl(pathname);
+  // og:updated_time 與 JSON-LD dateModified、sitemap lastmod 同源：取頁面內容更新日而非建置時間。
+  const contentPath = canonical ?? pathname;
+  const updatedTime =
+    updatedTimeProp ?? (contentPath ? getContentLastmod(contentPath) : SITE_SEO.updatedTime);
   const ogImageUrl = buildAbsoluteAssetUrl(ogImage);
   const normalizedAlternates = useMemo(() => {
     const alternatesToRender = alternates?.length

@@ -6,15 +6,9 @@ import { AnswerCapsule } from '../components/AnswerCapsule';
 import { getDisplayVersion } from '../config/version';
 import { APP_INFO, AUTHOR_PERSON, getCopyrightYears } from '../config/app-info';
 import { MailtoLink } from '../components/MailtoLink';
-import { ABOUT_PAGE_SEO, SITE_SEO } from '../config/seo-metadata';
+import { ABOUT_PAGE_SEO } from '../config/seo-metadata';
+import { LastUpdated } from '../components/LastUpdated';
 import { SUPPORTED_CURRENCY_COUNT } from '../features/ratewise/constants';
-
-const LAST_UPDATED = new Date(SITE_SEO.updatedTime).toLocaleDateString('zh-TW', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'Asia/Taipei',
-});
 
 export default function About() {
   const { t } = useTranslation();
@@ -55,7 +49,7 @@ export default function About() {
                 {AUTHOR_PERSON.name}
               </a>
               （{APP_INFO.author}）・ 版本：{getDisplayVersion()} ・ 最後更新：
-              <time dateTime={new Date(SITE_SEO.updatedTime).toISOString()}>{LAST_UPDATED}</time>
+              <LastUpdated path="/about/" />
             </p>
           </div>
 
