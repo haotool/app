@@ -230,7 +230,7 @@ export function renderFxV3View(view, release, query, now = new Date().toISOStrin
  * 資料來源健康度：合併 release（報價是否可用）與心跳（是否仍在正常檢查）。
  * 任一來源取不到仍回 200，以 state 表達；release 取不到時整體為 unavailable。
  */
-export function renderFxV3Status(release, heartbeat, now = new Date().toISOString()) {
+export function renderFxV3Status(release, heartbeat, now = new Date().toISOString(), lastKnownGood = false) {
 	const manifestProviders = release?.manifest.providers ?? [];
 	const beats = heartbeat?.providers ?? [];
 	const ids = [...new Set([...manifestProviders, ...beats].map((entry) => entry.providerId))].sort();
@@ -246,7 +246,11 @@ export function renderFxV3Status(release, heartbeat, now = new Date().toISOStrin
 		status: 200,
 		body: {
 			schemaVersion: '1',
-			state: release ? overallHealth(providers.map((provider) => provider.state)) : 'unavailable',
+			// 上游取不到而改用最後有效 release 時，整體至少為 degraded。
+			state: release
+				? overallHealth([...providers.map((provider) => provider.state), ...(lastKnownGood ? ['degraded'] : [])])
+				: 'unavailable',
+			lastKnownGood,
 			servedAt: now,
 			heartbeatAvailable: Boolean(heartbeat),
 			release: release ? releaseLink(release) : null,

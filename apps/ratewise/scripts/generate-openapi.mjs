@@ -856,7 +856,7 @@ const FX_V3_PATHS = {
     get: {
       summary: '取得 v3 已驗證發布指標',
       description:
-        '回傳不可變 v3 manifest 的內容位址。用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。',
+        '回傳不可變 v3 manifest 的內容位址。用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。上游暫時無法取得時回最後一次驗證通過的 pointer，並帶 `X-FX-Last-Known-Good: true` 與 `Cache-Control: no-store`（查詢層與 status.json 同樣標示）。',
       operationId: 'getFxV3CurrentRelease',
       tags: ['FX API v3'],
       servers: [
