@@ -5,6 +5,16 @@
 
 export const REPO = 'haotool/app';
 export const WORKFLOW = 'update-latest-rates.yml';
+/**
+ * SEO 預渲染牌告快照：臺銀約 09:00 開始掛牌，於台北 09:30／16:30（週一至五）各觸發一次；Cloudflare 週幾 1＝週日，故用 MON-FRI 避免歧義。
+ * GitHub schedule 實測延遲 8–12 小時，導致預渲染頁落後一個營業日；GitHub 端 cron 保留為備援。
+ */
+export const SEO_SNAPSHOT_CRON = '30 1,8 * * MON-FRI';
+export const SEO_SNAPSHOT_WORKFLOW = 'update-seo-rate-examples.yml';
+
+/** 依觸發的 Cron 表達式決定要派發的 workflow。 */
+export const workflowForCron = (cron) =>
+  cron === SEO_SNAPSHOT_CRON ? SEO_SNAPSHOT_WORKFLOW : WORKFLOW;
 const API = 'https://api.github.com';
 const HEADERS = {
   Accept: 'application/vnd.github+json',
@@ -66,24 +76,24 @@ async function github(fetchImpl, path, token, init = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-export async function dispatchWorkflow(env, fetchImpl = fetch) {
+export async function dispatchWorkflow(env, fetchImpl = fetch, workflow = WORKFLOW) {
   const jwt = await createAppJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
   const { id } = await github(fetchImpl, `/repos/${REPO}/installation`, jwt);
   const { token } = await github(fetchImpl, `/app/installations/${id}/access_tokens`, jwt, {
     method: 'POST',
     body: JSON.stringify({ repositories: [REPO.split('/')[1]], permissions: { actions: 'write' } }),
   });
-  await github(fetchImpl, `/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, token, {
+  await github(fetchImpl, `/repos/${REPO}/actions/workflows/${workflow}/dispatches`, token, {
     method: 'POST',
     body: JSON.stringify({ ref: 'main' }),
   });
 }
 
 export default {
-  async scheduled(_controller, env) {
+  async scheduled(controller, env) {
     if (!env.GITHUB_APP_ID || !env.GITHUB_APP_PRIVATE_KEY) {
       throw new Error('GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY secrets not configured');
     }
-    await dispatchWorkflow(env);
+    await dispatchWorkflow(env, fetch, workflowForCron(controller?.cron));
   },
 };

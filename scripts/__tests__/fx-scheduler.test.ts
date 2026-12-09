@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-import worker, { WORKFLOW, createAppJwt, dispatchWorkflow } from '../../fx-scheduler/src/worker.js';
+import worker, {
+  SEO_SNAPSHOT_CRON,
+  SEO_SNAPSHOT_WORKFLOW,
+  WORKFLOW,
+  createAppJwt,
+  dispatchWorkflow,
+  workflowForCron,
+} from '../../fx-scheduler/src/worker.js';
 
 const root = join(__dirname, '../..');
 const pair = (type: 'pkcs1' | 'pkcs8') =>
@@ -17,9 +24,20 @@ const decode = (part: string) =>
   JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 
 describe('fx-scheduler worker', () => {
-  it('目標 workflow 存在且接受 workflow_dispatch', () => {
-    const workflow = readFileSync(join(root, '.github/workflows', WORKFLOW), 'utf8');
-    expect(workflow).toMatch(/^\s+workflow_dispatch:/m);
+  it.each([WORKFLOW, SEO_SNAPSHOT_WORKFLOW])(
+    '目標 workflow %s 存在且接受 workflow_dispatch',
+    (name) => {
+      const workflow = readFileSync(join(root, '.github/workflows', name), 'utf8');
+      expect(workflow).toMatch(/^\s+workflow_dispatch:/m);
+    },
+  );
+
+  it('SEO 快照 Cron 已註冊於 wrangler 並派發 SEO workflow，其餘 Cron 派發牌告更新', () => {
+    const config = readFileSync(join(root, 'fx-scheduler/wrangler.jsonc'), 'utf8');
+    expect(config).toContain(`"${SEO_SNAPSHOT_CRON}"`);
+    expect(workflowForCron(SEO_SNAPSHOT_CRON)).toBe(SEO_SNAPSHOT_WORKFLOW);
+    expect(workflowForCron('*/5 * * * *')).toBe(WORKFLOW);
+    expect(workflowForCron(undefined)).toBe(WORKFLOW);
   });
 
   it.each(['pkcs1', 'pkcs8'] as const)('以 %s 私鑰簽出可驗證的 RS256 App JWT', async (type) => {
