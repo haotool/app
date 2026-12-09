@@ -312,8 +312,8 @@ export function getIncludedRoutes(paths) {
 export const SITE_CONFIG = {
   url: withTrailingSlash('https://app.haotool.org/ratewise/'),
   name: APP_INFO.name,
-  title: `${APP_INFO.shortName} — 台銀牌告匯率換算器`,
-  description: `${APP_INFO.shortName} 依臺灣銀行牌告的實際買入賣出價（非中間價）換算匯率，讓你換匯前清楚知道要付多少台幣。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣（共 ${SUPPORTED_CURRENCY_COUNT} 種，含 TWD）即時換算、現金/即期匯率切換、7-30 天歷史趨勢圖、PWA 離線使用，每 5 分鐘自動同步，免費無廣告無註冊。`,
+  title: `${APP_INFO.shortName} — 台灣最精準匯率換算器`,
+  description: `${APP_INFO.shortName} 是台灣最精準的匯率換算工具，顯示臺灣銀行牌告的實際買入賣出價（非中間價），讓你換匯前清楚知道要付多少台幣。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣（共 ${SUPPORTED_CURRENCY_COUNT} 種，含 TWD）即時換算、現金/即期匯率切換、7-30 天歷史趨勢圖、PWA 離線使用，每 5 分鐘自動同步，免費無廣告無註冊。`,
 };
 
 /**

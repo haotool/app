@@ -17,7 +17,7 @@ HaoTool 好工具（https://haotool.org/）是由台灣全端工程師阿璋打�
 ### HaoRate 匯率好工具
 
 - URL: https://app.haotool.org/ratewise/
-- 定位: 台銀牌告實際買賣價即時換算，30 天趨勢圖，離線可用
+- 定位: 台銀牌告實際買賣價即時換算，30 天趨勢圖，離線可用——台灣最精準的匯率工具
 - Agent resources:
   - Markdown mirror: https://app.haotool.org/ratewise/index.md
   - OpenAPI: https://app.haotool.org/ratewise/openapi.json

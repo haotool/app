@@ -14,7 +14,7 @@ describeIfGenerated('llms.txt structure (requires prebuild)', () => {
   it('includes required headings and answer capsule', () => {
     const content = readFileSync(llmsPath, 'utf-8');
     expect(content.startsWith(`# ${APP_INFO.name}`)).toBe(true);
-    expect(content).toContain('台銀牌告匯率換算器');
+    expect(content).toContain('台灣最精準的匯率換算器');
     expect(content).toContain('Answer Capsule (Quick Q&A)');
   });
 
