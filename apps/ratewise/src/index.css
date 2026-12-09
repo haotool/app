@@ -1353,31 +1353,6 @@ body {
 }
 
 /**
- * iOS PWA Status Bar Blur Effect
- *
- * When using black-translucent, content scrolls behind the transparent status bar.
- * This pseudo-element creates a blurred backdrop to improve readability.
- *
- * @see https://muffinman.io/blog/pwa-ios-status-bar-blur/
- * @see https://danielpietzsch.com/articles/how-to-create-a-blurry-status-bar-for-pwas-on-ios
- */
-@supports (backdrop-filter: blur(10px)) and (padding-top: env(safe-area-inset-top)) {
-  body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: env(safe-area-inset-top, 0px);
-    background-color: rgb(var(--color-background) / 0.8);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    z-index: 9999;
-    pointer-events: none;
-  }
-}
-
-/**
  * 現代化動畫與工具類
  */
 @layer utilities {

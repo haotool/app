@@ -9,19 +9,6 @@
   }
 }
 
-@keyframes rw-season-glint {
-  0%,
-  100% {
-    opacity: 0;
-    transform: scale(0.4) rotate(0deg);
-  }
-  40%,
-  55% {
-    opacity: 1;
-    transform: scale(1) rotate(30deg);
-  }
-}
-
 @keyframes rw-season-spin {
   to {
     transform: rotate(360deg);
@@ -52,17 +39,6 @@
   animation: rw-season-twinkle var(--rw-bulb-duration, 3s) ease-in-out infinite;
 }
 
-/* 星芒：淺底用金色、深底用淡金，清晰小形狀不暈染。 */
-.rw-season-sparkle {
-  color: rgb(202 138 4);
-  opacity: 0;
-  animation: rw-season-glint 6s ease-in-out infinite;
-}
-
-:is([data-style='nitro'], [data-style='racing']) .rw-season-sparkle {
-  color: rgb(253 230 138);
-}
-
 /* 冰晶角飾：淺底加冷灰柔影才看得到白色冰晶。 */
 .rw-season-crystal {
   opacity: 0.28;
@@ -82,10 +58,5 @@
   .rw-season-bulb,
   .rw-season-crystal {
     animation: none;
-  }
-
-  .rw-season-sparkle {
-    animation: none;
-    opacity: 0.8;
   }
 }

@@ -15,7 +15,6 @@ const LAYERS: Record<
   LazyExoticComponent<ComponentType<{ density: number; burst: number }>>
 > = {
   snow: lazy(() => import('./layers/SnowCanvas')),
-  sparkle: lazy(() => import('./layers/StarSparkle')),
   lights: lazy(() => import('./layers/FairyLights')),
   frost: lazy(() => import('./layers/FrostCrystals')),
 };
@@ -47,7 +46,11 @@ export default function SeasonalAmbience({
   const reducedMotion = usePrefersReducedMotion();
   const layers = ambience.layers.filter((layer) => !(reducedMotion && layer === 'snow'));
   return (
-    <div className="pointer-events-none fixed inset-0 z-30" data-seasonal-ambience={ambience.id}>
+    // 避開狀態列安全區域：頂端留給不透明頁首，iOS 才會以頁首底色鋪滿狀態列。
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 top-[env(safe-area-inset-top,0px)] z-30"
+      data-seasonal-ambience={ambience.id}
+    >
       <Suspense fallback={null}>
         {layers.map((layer) => {
           const Layer = LAYERS[layer];

@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+455
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+456
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-ios-pwa-top-blur-opaque-header
+- 原因：`black-translucent` 狀態列讓 iOS 26+ 已安裝 PWA 頂端疊系統模糊，且 standalone 隱藏頁首後頂端無不透明元素可取色，品牌 LOGO 也一併消失
+- 解法：狀態列改 `default`、移除 body::before 模糊條，恢復不透明全寬 sticky LOGO 頁首並讓季節疊層避開安全區域；同時移除節慶星芒層
 
 - 日期：2026-12-09
 - ID：reward-ratewise-open-data-simplified

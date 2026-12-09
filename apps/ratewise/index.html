@@ -29,11 +29,10 @@
     <link rel="apple-touch-icon" href="__BASE_PATH__apple-touch-icon.png?v=20260703" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- iOS PWA Status Bar Configuration
-         black-translucent: Allows content to extend behind status bar area
-         Requires: viewport-fit=cover + env(safe-area-inset-*) for proper safe area handling
-         @see https://webkit.org/blog/7929/designing-websites-for-iphone-x/ -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- iOS PWA 狀態列：用 default 而非 black-translucent。black-translucent 會讓 iOS 26+ 在頂端疊系統模糊；
+         default 搭配頂端不透明全寬 sticky 頁首，WebKit 會取頁首底色鋪滿狀態列。
+         @see https://github.com/rexdotsh/ios-pwa-top-blur -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="__BRAND_SHORT__" />
 
     <!-- LCP 關鍵資源預載入：logo 是首頁 LCP 元素，preload 可提前請求避免 render-blocking 延遲。 -->
