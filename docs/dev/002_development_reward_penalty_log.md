@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+462
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+463
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-repo-hygiene-dead-code-sweep
+- 原因：公開 repo 追蹤一次性 .reports、已忽略卻仍追蹤的 .example、部署觸發檔與手動 SW 測試腳本；7 個匯出與 3 個檔案零引用；idb-keyval、workbox-cli 未使用；AGENTS/CLAUDE 仍指向已拆成目錄的 seo-metadata.ts
+- 解法：knip 候選逐一以 git grep 確認零引用後刪除，移除未使用依賴，文件指標改為 seo-metadata/
 
 - 日期：2026-12-09
 - ID：reward-ratewise-seo-reverse-pair-links

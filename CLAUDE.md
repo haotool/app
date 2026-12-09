@@ -267,9 +267,9 @@ RateWise Cache Storage 清理（含 hydration 前 bootstrap 與冷啟動逾時�
 
 ## SEO 內容新鮮度與真實性（SSOT 規則）
 
-- SEO 文案（title / description / FAQ / JSON-LD）**必須**從 `src/config/seo-metadata.ts` 單一來源產生；禁止分散硬編碼。
+- SEO 文案（title / description / FAQ / JSON-LD）**必須**從 `src/config/seo-metadata/` 單一來源產生；禁止分散硬編碼。
 - 幣別頁模板不得含其他幣別的專有名詞（例如非 JPY 頁出現「日圓」）；修改模板後必須執行 `pnpm test` 確認 template-bleed 測試通過。
-- 技術設定（匯率來源域名、base path、版本號）若變更，**必須**同步更新 `seo-metadata.ts` 內相關 FAQ / JSON-LD 描述，避免 SEO 內容與實際行為不符。
+- 技術設定（匯率來源域名、base path、版本號）若變更，**必須**同步更新 `seo-metadata/` 內相關 FAQ / JSON-LD 描述，避免 SEO 內容與實際行為不符。
 - `buildShareImageJsonLd` 的 `dateModified` 必須使用 `BUILD_TIME`（buildtime 常數），不可寫死日期。
 - 新增 FAQ 或 schema 時先確認無重複 `@type`（尤其 `FAQPage`、`BreadcrumbList`）；驗證指令：`grep -r "FAQPage" dist/ | wc -l`。
 

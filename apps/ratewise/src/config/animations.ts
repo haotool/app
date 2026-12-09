@@ -226,18 +226,6 @@ export function getTopLevelTransitionDirection(
 }
 
 /**
- * 頁面切換動畫：enter-only 進場動畫（無 exit）
- *
- * 採用 enter-only 策略避免 AnimatePresence mode="wait" 的空白閃爍。
- * 此為 iOS/Android tab bar 切換的業界標準做法。
- *
- * AppLayout 直接使用 transition + inline initial/animate props。
- */
-export const pageTransition = {
-  transition: { duration: 0.15, ease: [0.25, 0.1, 0.25, 1] } as Transition,
-} as const;
-
-/**
  * PWA 更新通知動畫配置
  *
  * 通知入場（底部彈入）動畫，搭配 notificationTokens 使用。
