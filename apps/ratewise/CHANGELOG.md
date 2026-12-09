@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.34.8
+
+### Patch Changes
+
+- 83618e5: 內部文件引用整理（無使用者可見變更）。
+
 ## 2.34.7
 
 ### Patch Changes
