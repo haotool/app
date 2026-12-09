@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.32.3
+
+### Patch Changes
+
+- 1a66bd0: 多幣別模式基準貨幣列的匯率說明文字加深，提升淺藍底色上的可讀性。
+
 ## 2.32.2
 
 ### Patch Changes
