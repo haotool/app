@@ -38,7 +38,10 @@ function readPrevious(remote) {
   }
   git(['fetch', '--quiet', '--depth=1', remote, FX_STATUS_BRANCH], { stdio: 'pipe' });
   const oid = git(['rev-parse', 'FETCH_HEAD']);
-  return { oid, previous: JSON.parse(git(['show', `${oid}:${FILE}`], { stdio: 'pipe' })) };
+  const previous = JSON.parse(git(['show', `${oid}:${FILE}`], { stdio: 'pipe' }));
+  // 可解析但結構不符也中止：nextHeartbeat 會把無效 previous 當空白，等同刪除其他 provider 心跳。
+  if (!isValidHeartbeat(previous)) throw new Error('fx-status heartbeat is invalid');
+  return { oid, previous };
 }
 
 function buildCommit(status, providerId, now) {
