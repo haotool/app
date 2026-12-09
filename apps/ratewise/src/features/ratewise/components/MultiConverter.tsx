@@ -308,7 +308,10 @@ export const MultiConverter = ({
                   >
                     {formatAmountDisplay(multiAmounts[code] ?? '', code) || '0.00'}
                   </div>
-                  <div className="text-[11px] text-right leading-tight text-text-muted tabular-nums mt-0.5">
+                  {/* 基準列底色為 primary/10，muted 灰對比不足 4.5:1，改用主文字色。 */}
+                  <div
+                    className={`text-[11px] text-right leading-tight tabular-nums mt-0.5 ${isBase ? 'text-text' : 'text-text-muted'}`}
+                  >
                     {(() => {
                       const availability = getUnifiedRateAvailability(code);
                       const nextOption = getNextAvailableOption(availability);
