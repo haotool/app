@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+457
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+456
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：penalty-ratewise-multi-base-rate-line-contrast
+- 原因：平面化改版把多幣別逐列匯率改為 text-muted，基準列 primary/10 底色上 11px 字對比僅 4.24:1，PR CI 不跑 E2E Full 導致合併後 main 才失敗
+- 解法：基準列匯率說明改用 text-text，非基準列維持 muted；本機以 accessibility.spec 11 項驗證
 
 - 日期：2026-12-09
 - ID：reward-ratewise-settings-theme-cards-restore
