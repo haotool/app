@@ -21,7 +21,7 @@ describe('index.html - Static Template (SEOHelmet Architecture)', () => {
     });
 
     it('should have theme-color meta tag', () => {
-      expect(indexHtmlContent).toContain('<meta name="theme-color" content="#3182F6"');
+      expect(indexHtmlContent).toContain('<meta name="theme-color" content="#F8FAFC"');
     });
 
     it('should have Cloudflare Rocket Loader disabled', () => {
@@ -116,7 +116,7 @@ describe('index.html - Static Template (SEOHelmet Architecture)', () => {
 
   describe('🟢 PWA Meta Tags（保留）', () => {
     it('should retain PWA essential tags', () => {
-      expect(indexHtmlContent).toContain('<meta name="theme-color" content="#3182F6"');
+      expect(indexHtmlContent).toContain('<meta name="theme-color" content="#F8FAFC"');
       expect(indexHtmlContent).toContain('<meta name="viewport"');
       expect(indexHtmlContent).toContain('<link rel="apple-touch-icon"');
       expect(indexHtmlContent).toContain('<link rel="icon"');

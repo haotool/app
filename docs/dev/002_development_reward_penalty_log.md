@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+457
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+458
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-status-bar-follows-theme
+- 原因：theme-color 固定為品牌藍且切換主題不更新，iOS 已安裝 PWA 狀態列停在初次取樣色（如 Nitro 深藍），自訂主題後頂端與頁首不同色
+- 解法：applyTheme 以目前主題底色原地更新 theme-color，新增頂端安全區不透明色條供 WebKit 取樣；manifest／offline／index.html 預設 theme-color 改為主題底色，並補單元與 E2E 測試
 
 - 日期：2026-12-09
 - ID：penalty-ratewise-feestatus-unknown-misworded

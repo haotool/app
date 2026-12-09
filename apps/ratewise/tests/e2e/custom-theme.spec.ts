@@ -36,11 +36,19 @@ test('previews the live design tokens, cancels without saving and restores the a
     'rgb(0, 0, 0)',
   );
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  // 狀態列（theme-color）與頂端安全區色條跟著自訂底色變色。
+  const themeColor = page.locator('meta[name="theme-color"]');
+  await expect(themeColor).toHaveAttribute('content', '#000000');
+  await expect(page.getByTestId('status-bar-backdrop')).toHaveCSS(
+    'background-color',
+    'rgb(0, 0, 0)',
+  );
   expect(await storedTheme()).toBe(saved);
   await sheet.getByRole('button', { name: '取消' }).click();
   await expect(toggle).toBeFocused();
   await expect(sheet).toHaveCount(0);
   await expect(root).not.toHaveAttribute('data-custom-theme');
+  await expect(themeColor).toHaveAttribute('content', '#f8fafc');
   expect(await storedTheme()).toBe(saved);
 
   await toggle.click();

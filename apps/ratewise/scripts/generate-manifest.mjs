@@ -35,7 +35,8 @@ const manifest = {
   name: APP_INFO.name,
   short_name: APP_MANIFEST.shortName,
   description: `${APP_INFO.name}顯示臺灣銀行牌告實際買賣價（非中間價），支援 ${foreignCurrencyCount} 種外幣與 TWD 基準幣換算，每 5 分鐘同步，離線可用的 PWA 匯率工具。`,
-  theme_color: rgbTripletToHex(zenColors.primary),
+  // 與頁首／狀態列同色（主題底色），執行期由 syncThemeColorMeta 依目前主題覆寫 meta。
+  theme_color: rgbTripletToHex(zenColors.background),
   background_color: rgbTripletToHex(zenColors.background),
   display: 'standalone',
   // 絕對 HTTPS scope/start_url：避免獨立 PWA partition + Chrome HTTPS-First 在啟動時以 http 語意解析。
