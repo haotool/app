@@ -170,6 +170,7 @@ Contact: haotool.org@gmail.com
 - v3 convert（一次試算）: https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch
 - v3 rates（依條件查詢）: https://app.haotool.org/ratewise/api/v3/rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash
 - v3 latest.json（同一 release 全部報價）: https://app.haotool.org/ratewise/api/v3/latest.json
+- v3 status.json（資料來源健康度，與報價 freshness 分開判斷）: https://app.haotool.org/ratewise/api/v3/status.json
 - v3 錯誤碼（RFC 9457 problem+json）: https://app.haotool.org/ratewise/open-data/#api-errors
 - v3 current pointer（canonical，可驗證入口）: https://app.haotool.org/ratewise/api/v3/current.json
 - v3 current pointer（備援，GitHub Raw）: https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json
@@ -207,6 +208,7 @@ GET https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000
 #    feeStatus=unknown means fees are unconfirmed: never present toAmount as the amount actually paid.
 GET https://app.haotool.org/ratewise/api/v3/rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash   # list matching quotes
 GET https://app.haotool.org/ratewise/api/v3/latest.json         # every quote of the current release in one response
+GET https://app.haotool.org/ratewise/api/v3/status.json         # provider health: healthy | delayed | degraded | unavailable | unknown
 
 # Verifiable path (independent SHA-256 check):
 # 1. Fetch the v3 release pointer

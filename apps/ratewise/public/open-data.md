@@ -12,6 +12,7 @@
 | v3 convert（一次試算） | `https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch` |
 | v3 rates（依條件查詢） | `https://app.haotool.org/ratewise/api/v3/rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash` |
 | v3 latest.json（同一 release 全部報價） | `https://app.haotool.org/ratewise/api/v3/latest.json` |
+| v3 status.json（資料來源健康度） | `https://app.haotool.org/ratewise/api/v3/status.json` |
 | v3 current pointer（canonical，SHA-256 可驗證入口） | `https://app.haotool.org/ratewise/api/v3/current.json` |
 | v3 current pointer（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json` |
 | legacy 最新匯率（已棄用，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json` |

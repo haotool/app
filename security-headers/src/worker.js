@@ -2,8 +2,9 @@
 
 // apps/shared/fx/publisher-metadata.mjs is a deploy dependency of this Worker.
 import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
-import { FX_V3_QUERY_PATHS, fxProblem, renderFxV3View, validateFxV3Query } from './fx-query.js';
+import { FX_V3_QUERY_PATHS, fxProblem, renderFxV3Status, renderFxV3View, validateFxV3Query } from './fx-query.js';
 import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts';
+import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/health.mjs';
 
 /**
  * 安全標頭 Worker v7.1
@@ -978,9 +979,51 @@ async function loadFxV3Release(origin, ctx) {
 	};
 }
 
+/** 心跳為可變檔、無 sha256 可驗：只接受通過結構驗證的 200 回應，其餘視為不可得（null）。 */
+async function fetchFxHeartbeat(origin, ctx) {
+	// 心跳以 30 秒 edge 快取，避免 status.json 流量直接打到 GitHub Raw。
+	const cache = globalThis.caches?.default;
+	const cacheKey = new Request(`${origin}${FX_V3_PUBLIC_PREFIX}__heartbeat`);
+	const cached = await cache?.match(cacheKey);
+	if (cached) return cached.json();
+	const heartbeat = await fetchFxHeartbeatUpstream();
+	if (heartbeat && cache) {
+		const put = cache.put(cacheKey, new Response(JSON.stringify(heartbeat), { headers: { 'Cache-Control': 'public, max-age=30' } }));
+		if (ctx?.waitUntil) ctx.waitUntil(put);
+		else await put;
+	}
+	return heartbeat;
+}
+
+async function fetchFxHeartbeatUpstream() {
+	try {
+		const response = await fetch(FX_STATUS_HEARTBEAT_URL, {
+			headers: { Accept: 'application/json' },
+			redirect: 'manual',
+			signal: AbortSignal.timeout(FX_V3_FETCH_TIMEOUT_MS),
+			cf: { cacheTtl: -1 },
+		});
+		if (response.status !== 200) return null;
+		const text = await response.text();
+		if (text.length > 64 * 1024) return null;
+		const heartbeat = JSON.parse(text);
+		return isValidHeartbeat(heartbeat) ? heartbeat : null;
+	} catch {
+		return null;
+	}
+}
+
+async function handleFxV3Status(request, workerStart, origin, ctx) {
+	const [loaded, heartbeat] = await Promise.all([loadFxV3Release(origin, ctx), fetchFxHeartbeat(origin, ctx)]);
+	const view = renderFxV3Status(loaded.release ?? null, heartbeat);
+	const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' };
+	return fxV3Response(request.method === 'HEAD' ? null : JSON.stringify(view.body), 200, headers, workerStart);
+}
+
 async function handleFxV3Query(request, url, route, workerStart, ctx) {
 	const { problem, query } = validateFxV3Query(route.relativePath, url.searchParams);
 	if (problem) return fxV3ProblemResponse(problem, workerStart);
+	if (route.relativePath === 'status.json') return handleFxV3Status(request, workerStart, url.origin, ctx);
 	const loaded = await loadFxV3Release(url.origin, ctx);
 	if (!loaded.release) return fxV3ProblemResponse(upstreamProblem(loaded.status === 404 ? 502 : loaded.status), workerStart);
 	const view = renderFxV3View(route.relativePath, loaded.release, query);

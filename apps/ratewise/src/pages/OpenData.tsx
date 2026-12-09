@@ -141,6 +141,9 @@ curl -s "${RATES_API.v3RatesExample}"
 # 最新 release 全部報價（同一 releaseId）
 curl -s "${RATES_API.v3Latest}"
 
+# 資料來源健康度：healthy／delayed／degraded／unavailable／unknown
+curl -s "${RATES_API.v3Status}"
+
 # 需獨立驗證時：v3 current pointer → manifest → object（SHA-256）
 curl -s "${RATES_API.v3Current}"
 

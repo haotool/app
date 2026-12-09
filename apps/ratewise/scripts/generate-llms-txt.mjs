@@ -229,6 +229,7 @@ ${API_ATTRIBUTION.terms.join('\n')}
 - v3 convert（一次試算）: ${RATES_API.v3ConvertExample}
 - v3 rates（依條件查詢）: ${RATES_API.v3RatesExample}
 - v3 latest.json（同一 release 全部報價）: ${RATES_API.v3Latest}
+- v3 status.json（資料來源健康度，與報價 freshness 分開判斷）: ${RATES_API.v3Status}
 - v3 錯誤碼（RFC 9457 problem+json）: ${BASE_URL}open-data/#api-errors
 - v3 current pointer（canonical，可驗證入口）: ${RATES_API.v3Current}
 - v3 current pointer（備援，GitHub Raw）: ${RATES_API.v3CurrentFallback}
@@ -266,6 +267,7 @@ GET ${RATES_API.v3ConvertExample}
 #    feeStatus=unknown means fees are unconfirmed: never present toAmount as the amount actually paid.
 GET ${RATES_API.v3RatesExample}   # list matching quotes
 GET ${RATES_API.v3Latest}         # every quote of the current release in one response
+GET ${RATES_API.v3Status}         # provider health: healthy | delayed | degraded | unavailable | unknown
 
 # Verifiable path (independent SHA-256 check):
 # 1. Fetch the v3 release pointer

@@ -11,8 +11,9 @@ import {
 } from '../../apps/shared/fx/index.ts';
 import { FX_V3_CANONICAL_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
 import { FX_API_PROBLEMS, fxProblemType } from '../../apps/shared/fx/api-problems.mjs';
+import { overallHealth, providerHealth } from '../../apps/shared/fx/health.mjs';
 
-export const FX_V3_QUERY_PATHS = new Set(['latest.json', 'rates', 'convert']);
+export const FX_V3_QUERY_PATHS = new Set(['latest.json', 'rates', 'convert', 'status.json']);
 
 const CURRENCY = /^[A-Z]{3}$/;
 const ENUMS = {
@@ -23,6 +24,7 @@ const ENUMS = {
 const FILTERS = ['provider', 'deliveryMethod', 'channel', 'country', 'branchId'];
 const ALLOWED_PARAMS = {
 	'latest.json': [],
+	'status.json': [],
 	rates: ['from', 'to', ...FILTERS],
 	convert: ['from', 'to', 'amount', 'mode', ...FILTERS],
 };
@@ -222,4 +224,33 @@ export function renderFxV3View(view, release, query, now = new Date().toISOStrin
 	if (view === 'latest.json') return latestView(release);
 	if (view === 'rates') return ratesView(release, query);
 	return convertView(release, query, now);
+}
+
+/**
+ * 資料來源健康度：合併 release（報價是否可用）與心跳（是否仍在正常檢查）。
+ * 任一來源取不到仍回 200，以 state 表達；release 取不到時整體為 unavailable。
+ */
+export function renderFxV3Status(release, heartbeat, now = new Date().toISOString()) {
+	const manifestProviders = release?.manifest.providers ?? [];
+	const beats = heartbeat?.providers ?? [];
+	const ids = [...new Set([...manifestProviders, ...beats].map((entry) => entry.providerId))].sort();
+	const providers = ids.map((providerId) =>
+		providerHealth({
+			providerId,
+			manifestProvider: manifestProviders.find((entry) => entry.providerId === providerId),
+			heartbeat: beats.find((entry) => entry.providerId === providerId),
+			now,
+		}),
+	);
+	return {
+		status: 200,
+		body: {
+			schemaVersion: '1',
+			state: release ? overallHealth(providers.map((provider) => provider.state)) : 'unavailable',
+			servedAt: now,
+			heartbeatAvailable: Boolean(heartbeat),
+			release: release ? releaseLink(release) : null,
+			providers,
+		},
+	};
 }

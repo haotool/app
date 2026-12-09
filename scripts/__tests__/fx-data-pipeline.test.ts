@@ -181,8 +181,12 @@ describe('data workflow contract', () => {
     const checkouts = text.split('uses: actions/checkout@').slice(1);
     expect(checkouts).toHaveLength(2);
     for (const step of checkouts) expect(step).toMatch(/persist-credentials: false/);
-    // token 只注入 push 步驟。
-    expect(text.match(/github\.token/g)).toHaveLength(1);
+    // token 只注入兩個 push 步驟：release commit 與心跳。
+    expect(text.match(/github\.token/g)).toHaveLength(2);
+    const heartbeat = text.indexOf('- name: Record provider check heartbeat');
+    expect(heartbeat).toBeGreaterThan(text.indexOf('- name: Commit, push and purge v3 pointer'));
+    expect(text.slice(heartbeat)).toContain('if: ${{ !cancelled() }}');
+    expect(text.slice(heartbeat)).toContain('publish-fx-status.mjs');
     const commit = text.indexOf('- name: Commit, push and purge v3 pointer');
     const verify = text.indexOf('- name: Verify published v3 release');
     expect(verify).toBeGreaterThan(text.indexOf('- name: Publish verified v3 release'));

@@ -608,19 +608,31 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
     distribution: [
       {
         '@type': 'DataDownload',
-        name: '匯率 API v3 發版指標（current pointer）',
+        name: '最新匯率 JSON（v3，同一 release 全部報價）',
+        contentUrl: RATES_API.v3Latest,
+        encodingFormat: 'application/json',
+      },
+      {
+        '@type': 'DataDownload',
+        name: '匯率 API v3 發版指標（current pointer，SHA-256 可驗證）',
         contentUrl: RATES_API.v3Current,
         encodingFormat: 'application/json',
       },
       {
         '@type': 'DataDownload',
-        name: '最新匯率 JSON',
+        name: '資料來源健康度（status.json）',
+        contentUrl: RATES_API.v3Status,
+        encodingFormat: 'application/json',
+      },
+      {
+        '@type': 'DataDownload',
+        name: '最新匯率 JSON（v2 相容，已棄用）',
         contentUrl: RATES_API.latestCdn,
         encodingFormat: 'application/json',
       },
       {
         '@type': 'DataDownload',
-        name: '歷史匯率 JSON 範例',
+        name: '歷史匯率 JSON 範例（v2 相容，已棄用）',
         contentUrl: RATES_API.historyCdnExample,
         encodingFormat: 'application/json',
       },
@@ -632,7 +644,7 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
       },
       {
         '@type': 'DataDownload',
-        name: 'MoneyBox 換錢所最新匯率 JSON',
+        name: 'MoneyBox 換錢所最新匯率 JSON（v2 相容，已棄用）',
         contentUrl: RATES_API.moneyboxCdn,
         encodingFormat: 'application/json',
       },
@@ -1310,7 +1322,7 @@ export const OPEN_DATA_PAGE_SEO = {
     ),
     buildTechArticleJsonLd(
       '開放資料 API — 台銀牌告匯率 JSON 端點',
-      `${APP_INFO.shortName} 開放台灣銀行牌告匯率 JSON 資料：v3 current pointer、SHA-256 manifest/object 驗證與 legacy adapter，支援 curl / JS / Python 查詢。免 API Key；資料使用依 provider 條款。`,
+      `${APP_INFO.shortName} 開放台灣銀行牌告匯率 JSON 資料：convert 一次試算、rates 條件查詢、latest.json 全部報價與 status.json 健康度，另提供 SHA-256 可驗證的 v3 current pointer，支援 curl / JS / Python 查詢。免 API Key；資料使用依 provider 條款。`,
       '/open-data/',
       GUIDE_PUBLISH_DATES.openData,
       {

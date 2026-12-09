@@ -393,6 +393,28 @@
         }
       }
     },
+    "/ratewise/api/v3/status.json": {
+      "get": {
+        "summary": "資料來源健康度",
+        "description": "合併最新 release 與每次排程檢查的心跳：state 回答「系統是否仍在正常檢查上游」，與報價本身的 freshness（依來源發布時間）分開判斷。release 未變但持續檢查成功為 healthy；最近成功檢查超過 delayedAfterMinutes 為 delayed；最近一次檢查失敗而仍提供最後有效資料為 degraded；release 中沒有該來源為 unavailable；沒有心跳可判斷為 unknown。一律回 200，以 state 表達。",
+        "operationId": "getFxV3Status",
+        "tags": [
+          "FX API v3"
+        ],
+        "responses": {
+          "200": {
+            "description": "各來源健康度與整體狀態（取最嚴重者）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ratewise/api/v3/rates": {
       "get": {
         "summary": "依幣別與條件查詢報價",
@@ -2087,6 +2109,142 @@
           "legs",
           "recommendable"
         ]
+      },
+      "HealthStatus": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "state",
+          "servedAt",
+          "heartbeatAvailable",
+          "release",
+          "providers"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "1"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "delayed",
+              "degraded",
+              "unavailable",
+              "unknown"
+            ]
+          },
+          "servedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "heartbeatAvailable": {
+            "type": "boolean"
+          },
+          "release": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "releaseId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "generatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "manifest": {
+                    "type": "object",
+                    "required": [
+                      "url",
+                      "sha256"
+                    ],
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "providerId",
+                "state"
+              ],
+              "properties": {
+                "providerId": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "healthy",
+                    "delayed",
+                    "degraded",
+                    "unavailable",
+                    "unknown"
+                  ]
+                },
+                "expectedCheckIntervalMinutes": {
+                  "type": "integer"
+                },
+                "delayedAfterMinutes": {
+                  "type": "integer"
+                },
+                "checkStatus": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ok",
+                    "failed",
+                    "carried_forward",
+                    null
+                  ]
+                },
+                "lastChangedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "報價內容最後變動並發布的時間"
+                },
+                "lastAttemptAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "最近一次排程檢查時間"
+                },
+                "lastSuccessfulCheckAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "最近一次確認上游正常的時間"
+                }
+              }
+            }
+          }
+        }
       },
       "Problem": {
         "type": "object",

@@ -94,6 +94,7 @@ jobs:
           echo "FX_REQUIRED_PROVIDERS=$providers" >> "$GITHUB_ENV"
 
       - name: Publish verified v3 release
+        id: publish
         env:
           FX_PROVIDER: ${{ inputs.provider }}
           FX_DATA_ROOT: ${{ github.workspace }}/public/rates
@@ -101,14 +102,26 @@ jobs:
         run: node _fx-code/scripts/publish-fx-release.mjs
 
       - name: Verify published v3 release
+        id: verify
         run: |
           node _fx-code/scripts/verify-fx-v3-release.mjs \
             --data-root "$GITHUB_WORKSPACE/public/rates" \
             --require-providers "$FX_REQUIRED_PROVIDERS"
 
       - name: Commit, push and purge v3 pointer
+        id: commit
         if: success()
         env:
           COMMIT_MESSAGE: 'chore(rates): publish ${{ inputs.provider }} v3 release'
           GIT_PUSH_TOKEN: ${{ github.token }}
         run: bash _fx-code/scripts/commit-fx-v3-release.sh "$COMMIT_MESSAGE"
+
+      # 心跳：release 未變也要記錄本次檢查，讓 status.json 能分辨「上游沒變」與「系統停擺」。
+      # 任何前置步驟失敗都記為 failed（保留上次成功時間）；心跳寫入本身失敗則 job 標紅。
+      - name: Record provider check heartbeat
+        if: ${{ !cancelled() }}
+        env:
+          FX_PROVIDER: ${{ inputs.provider }}
+          FX_CHECK_OK: ${{ !inputs.fetch-failed && steps.publish.outcome == 'success' && steps.verify.outcome == 'success' && steps.commit.outcome == 'success' }}
+          GIT_PUSH_TOKEN: ${{ github.token }}
+        run: node _fx-code/scripts/publish-fx-status.mjs
