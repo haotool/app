@@ -6,6 +6,7 @@
  */
 
 import type { ConversionHistoryEntry } from '../features/ratewise/types';
+import { formatAmountDisplay } from './currencyFormatter';
 
 /**
  * 複製文字到剪貼簿
@@ -47,8 +48,9 @@ export async function copyToClipboard(text: string): Promise<boolean> {
  *   timestamp: Date.now(),
  * };
  * const text = formatConversionForCopy(entry);
- * // "1000 USD = 30900 TWD"
+ * // "1,000 USD = 30,900 TWD"
  */
 export function formatConversionForCopy(entry: ConversionHistoryEntry): string {
-  return `${entry.amount} ${entry.from} = ${entry.result} ${entry.to}`;
+  // 與畫面同一顯示位數（如 IDR 0 位）；歷史保存的是換算精度原值。
+  return `${formatAmountDisplay(entry.amount, entry.from)} ${entry.from} = ${formatAmountDisplay(entry.result, entry.to)} ${entry.to}`;
 }

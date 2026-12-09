@@ -156,19 +156,21 @@ export function formatDisplayTime(lastUpdate: string | null, lastFetchedAt: stri
  * getRelativeTimeString(now - 3 * 24 * 60 * 60 * 1000) // "12/24 16:20"
  */
 export function getRelativeTimeString(timestamp: number): string {
-  const now = Date.now();
-  const diff = now - timestamp;
-  const oneDayMs = 24 * 60 * 60 * 1000;
+  // 依日曆日判斷今天／昨天（非距今 24 小時），昨晚的紀錄不會被標成「今天」。
+  const startOfToday = new Date().setHours(0, 0, 0, 0);
+  const startOfYesterday = new Date(startOfToday).setDate(new Date(startOfToday).getDate() - 1);
 
   const date = new Date(timestamp);
+  // 24 小時制，避免 zh-TW 預設輸出「上午01:01」與文件範例「今天 14:30」不符。
   const timeStr = date.toLocaleTimeString('zh-TW', {
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
 
-  if (diff < oneDayMs) {
+  if (timestamp >= startOfToday) {
     return `今天 ${timeStr}`;
-  } else if (diff < 2 * oneDayMs) {
+  } else if (timestamp >= startOfYesterday) {
     return `昨天 ${timeStr}`;
   } else {
     const dateStr = date.toLocaleDateString('zh-TW', {
