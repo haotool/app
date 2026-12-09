@@ -11,7 +11,13 @@
  */
 
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+import { typographyTokens } from '../config/design-tokens';
+
+// 自訂字級（text-caption 等）需註冊為 font-size，否則 twMerge 會誤判為文字色並互相覆蓋
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { 'font-size': [{ text: Object.keys(typographyTokens.fontSize) }] } },
+});
 
 /**
  * 合併 Tailwind 類別名稱

@@ -147,7 +147,7 @@ export default function Favorites() {
         {seoHelmet}
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="card p-8 max-w-md w-full text-center">
-            <AlertCircle className="text-destructive mx-auto" size={48} />
+            <AlertCircle className="text-danger mx-auto" size={48} />
             <h1 className="text-2xl font-bold text-text mt-4">{t('errors.loadingFailed')}</h1>
             <p className="text-text-muted mt-2 mb-6">{t('errors.dataLoadFailed')}</p>
             <button
@@ -203,7 +203,7 @@ export default function Favorites() {
                   >
                     <TabIcon size={18} className={isActive ? 'text-primary' : ''} />
                   </motion.div>
-                  <span className="text-[10px] font-bold">{tab.label}</span>
+                  <span className="text-2xs font-bold">{tab.label}</span>
                 </motion.button>
               );
             })}
@@ -215,10 +215,10 @@ export default function Favorites() {
           <section>
             <div className="flex items-center justify-between px-2 mb-3">
               <div className="flex items-center gap-2 text-text-muted">
-                <h3 className="text-[13px] font-semibold">{t('favorites.allCurrencies')}</h3>
+                <h3 className="text-label font-semibold">{t('favorites.allCurrencies')}</h3>
               </div>
               {favorites.length > 0 && (
-                <span className="text-[10px] opacity-40 font-medium">
+                <span className="text-2xs opacity-40 font-medium">
                   {t('favorites.dragToReorder')}
                 </span>
               )}
@@ -324,7 +324,7 @@ export default function Favorites() {
                                 {/* 幣別名稱 */}
                                 <div className="min-w-0">
                                   <div className="font-bold text-sm">{code}</div>
-                                  <div className="text-[10px] opacity-60">
+                                  <div className="text-2xs opacity-60">
                                     {t(`currencies.${code}`) || CURRENCY_DEFINITIONS[code]?.name}
                                     {isTWD && (
                                       <span className="ml-1 opacity-50">
@@ -346,7 +346,7 @@ export default function Favorites() {
                                 }}
                                 aria-label={`${t('favorites.goToConvert')} ${code}`}
                               >
-                                <span className="text-[10px] font-bold opacity-60 group-hover:opacity-100 group-hover:text-primary transition">
+                                <span className="text-2xs font-bold opacity-60 group-hover:opacity-100 group-hover:text-primary transition">
                                   {t('favorites.clickToConvert')}
                                 </span>
                               </div>
@@ -368,12 +368,12 @@ export default function Favorites() {
           <section>
             <div className="flex items-center justify-between px-2 mb-3">
               <div className="flex items-center gap-2 text-text-muted">
-                <h3 className="text-[13px] font-semibold">{t('favorites.history')}</h3>
+                <h3 className="text-label font-semibold">{t('favorites.history')}</h3>
               </div>
               {history.length > 0 && (
                 <button
                   onClick={clearAllHistory}
-                  className="flex items-center gap-1 text-[10px] text-destructive hover:bg-destructive/10 px-2 py-1 rounded-lg transition font-bold"
+                  className="flex items-center gap-1 text-2xs text-danger hover:bg-danger/10 px-2 py-1 rounded-lg transition font-bold"
                 >
                   <Trash2 size={12} />
                   {t('common.clearAll')}
@@ -385,7 +385,7 @@ export default function Favorites() {
               <div className="card p-8 text-center">
                 <Clock className="w-12 h-12 text-text-muted mx-auto mb-4 opacity-30" />
                 <h2 className="text-sm font-bold text-text mb-2">{t('favorites.noHistory')}</h2>
-                <p className="text-[10px] text-text-muted mb-4 opacity-60">
+                <p className="text-2xs text-text-muted mb-4 opacity-60">
                   {t('favorites.noHistoryHint')}
                 </p>
                 <button

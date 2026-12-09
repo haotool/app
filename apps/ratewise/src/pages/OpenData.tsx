@@ -396,7 +396,7 @@ function UrlRow({ label, url }: { label: string; url: string }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-w-0 flex-1 break-all font-mono text-[13px] text-primary-on-surface hover:underline"
+          className="min-w-0 flex-1 break-all font-mono text-label text-primary-on-surface hover:underline"
         >
           {url}
         </a>
@@ -446,7 +446,7 @@ function FieldList({
       {rows.map((row) => (
         <div key={row.field} className="py-2.5 first:pt-0 last:pb-0">
           <dt className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <code className="break-all font-mono text-[13px] text-primary-on-surface">
+            <code className="break-all font-mono text-label text-primary-on-surface">
               {row.field}
             </code>
             {row.type && <span className="text-xs text-text-muted">{row.type}</span>}
@@ -501,7 +501,7 @@ function TabbedCodeExamples() {
           role="region"
           aria-label={`程式碼範例：${example.label}`}
           hidden={example.id !== activeId}
-          className="m-2 max-w-full overflow-x-auto rounded-xl bg-background p-4 text-[13px] leading-relaxed text-text"
+          className="m-2 max-w-full overflow-x-auto rounded-xl bg-background p-4 text-label leading-relaxed text-text"
         >
           <code>{example.code}</code>
         </pre>
@@ -517,9 +517,9 @@ function EndpointRow({ ep }: { ep: (typeof OPEN_DATA_API_ENDPOINTS)[number] }) {
       title={
         <span className="flex min-w-0 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="text-[15px]">{ep.description}</span>
+            <span className="text-prose">{ep.description}</span>
             {isV3 && (
-              <span className="shrink-0 whitespace-nowrap rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary-on-surface">
+              <span className="shrink-0 whitespace-nowrap rounded-md bg-primary/10 px-1.5 py-0.5 text-caption font-semibold text-primary-on-surface">
                 建議
               </span>
             )}
@@ -623,8 +623,8 @@ const OpenData = () => {
 
           {/* ── Hero：一句話說明＋三個事實 ── */}
           <header className="mb-8 px-1">
-            <h1 className="text-[28px] font-bold leading-tight text-text">開放資料 API</h1>
-            <p className="mt-2 text-[15px] leading-relaxed text-text-muted">
+            <h1 className="text-display font-bold leading-tight text-text">開放資料 API</h1>
+            <p className="mt-2 text-prose leading-relaxed text-text-muted">
               臺灣銀行牌告與換錢所匯率的公開 JSON，免 API Key、可驗證 SHA-256；資料使用依各 provider
               條款。
             </p>
@@ -750,7 +750,7 @@ const OpenData = () => {
               >
                 <div className="flex min-w-0 flex-wrap gap-1.5">
                   {SUPPORTED_CURRENCIES.map((c) => (
-                    <span key={c.code} className="rounded-lg bg-background px-2.5 py-1 text-[13px]">
+                    <span key={c.code} className="rounded-lg bg-background px-2.5 py-1 text-label">
                       <span className="font-mono font-semibold text-text">{c.code}</span>
                       <span className="ml-1 text-text-muted">{c.name}</span>
                     </span>
@@ -773,7 +773,7 @@ const OpenData = () => {
                   className="scroll-mt-20 px-4 py-3 text-sm"
                 >
                   <dt className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                    <code className="font-mono text-[13px] text-primary-on-surface">
+                    <code className="font-mono text-label text-primary-on-surface">
                       {problem.code}
                     </code>
                     <span className="text-xs text-text-muted">HTTP {problem.status}</span>
@@ -818,7 +818,7 @@ const OpenData = () => {
                       <span>{snippet.label}</span>
                       <CopyButton text={snippet.code} className="bg-background" />
                     </div>
-                    <pre className="overflow-x-auto rounded-xl bg-background p-3 text-[13px] text-text">
+                    <pre className="overflow-x-auto rounded-xl bg-background p-3 text-label text-text">
                       <code>{snippet.code}</code>
                     </pre>
                   </div>

@@ -31,12 +31,12 @@ export function HomepageSEOSection() {
       className="px-5 pt-5 pb-3 max-w-md mx-auto w-full standalone:hidden"
     >
       <div className="rounded-[28px] border border-black/5 bg-surface shadow-card p-5">
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-primary">
+        <p className="text-2xs font-black uppercase tracking-[0.18em] text-primary">
           {content.eyebrow}
         </p>
         <h2
           id="homepage-seo-section-heading"
-          className="mt-2 text-[28px] font-black tracking-tight text-text"
+          className="mt-2 text-display font-black tracking-tight text-text"
         >
           {content.heading}
         </h2>

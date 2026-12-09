@@ -117,9 +117,9 @@ function Toast({ id: _id, message, type, onClose }: ToastMessage & { onClose: ()
         };
       case 'error':
         return {
-          bg: 'bg-destructive/15 border border-destructive/20',
-          text: 'text-destructive',
-          iconBg: 'bg-destructive/20',
+          bg: 'bg-danger/15 border border-danger/20',
+          text: 'text-danger',
+          iconBg: 'bg-danger/20',
           icon: <X className="w-4 h-4" strokeWidth={2.5} />,
         };
       case 'info':

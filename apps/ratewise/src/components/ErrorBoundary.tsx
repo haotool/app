@@ -91,7 +91,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="min-h-screen bg-gradient-to-br from-danger-bg to-warning-light flex items-center justify-center p-4">
           <div className="bg-surface rounded-2xl shadow-2xl p-8 max-w-md w-full">
             <div className="flex items-center gap-3 mb-4">
-              <AlertCircle className="text-destructive" size={32} />
+              <AlertCircle className="text-danger" size={32} />
               <h1 className="text-2xl font-bold text-text">{i18n.t('errors.crashTitle')}</h1>
             </div>
 

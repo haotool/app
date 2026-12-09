@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+462
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+461
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-type-scale-and-red-token-drift
+- 原因：89 處 text-[Npx] 任意字級繞過字級 SSOT，錯誤紅色同時有 danger 與 destructive 兩套 token，Kawaii 兩者值不同
+- 解法：字級 SSOT 新增 3xs／caption／label／prose／display 並收斂至剩 14 處；destructive 併入 danger 並移除 7 個主題的重複變數，cn() 註冊新字級避免被誤判為色彩
 
 - 日期：2026-12-10
 - ID：penalty-bot-pr-approval-first-batch-only

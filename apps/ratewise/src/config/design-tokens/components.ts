@@ -60,8 +60,8 @@ export const buttonTokens = {
     },
     /** 危險按鈕 - 警示操作 */
     danger: {
-      default: 'bg-destructive text-white',
-      hover: 'hover:bg-destructive-hover hover:shadow-lg hover:-translate-y-0.5',
+      default: 'bg-danger text-white',
+      hover: 'hover:bg-danger-hover hover:shadow-lg hover:-translate-y-0.5',
       active: 'active:translate-y-0 active:shadow-md',
     },
   },
@@ -75,7 +75,7 @@ export const buttonTokens = {
     ghostMd:
       'inline-flex items-center justify-center font-semibold rounded-2xl cursor-pointer transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none px-4 py-2 text-base h-10 gap-2 bg-transparent text-text hover:bg-surface-elevated hover:text-primary active:bg-surface-sunken',
     dangerMd:
-      'inline-flex items-center justify-center font-semibold rounded-2xl cursor-pointer transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none px-4 py-2 text-base h-10 gap-2 bg-destructive text-white hover:bg-destructive-hover hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-md',
+      'inline-flex items-center justify-center font-semibold rounded-2xl cursor-pointer transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none px-4 py-2 text-base h-10 gap-2 bg-danger text-white hover:bg-danger-hover hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-md',
   },
 } as const;
 

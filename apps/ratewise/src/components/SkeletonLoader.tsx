@@ -424,7 +424,7 @@ export const MultiConverterSkeleton = () => {
               </div>
               {/* 國旗欄 — 對應 'text-xl flex-shrink-0 w-7 text-center' */}
               <div className="skeleton-shimmer w-6 h-5 rounded flex-shrink-0 mx-1" />
-              {/* 幣別代碼 + 名稱 — 對應 code text-sm + name text-[11px] */}
+              {/* 幣別代碼 + 名稱 — 對應 code text-sm + name text-caption */}
               <div className="space-y-1 ml-1 flex-shrink-0">
                 <div className="skeleton-shimmer h-3.5 w-10 rounded" />
                 <div className="skeleton-shimmer h-2.5 w-16 rounded" />

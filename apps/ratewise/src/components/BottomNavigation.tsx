@@ -83,7 +83,7 @@ function BottomNavigationItem({
             aria-hidden="true"
           />
         )}
-        <span className={`text-[11px] leading-none ${isActive ? 'font-semibold' : 'font-medium'}`}>
+        <span className={`text-caption leading-none ${isActive ? 'font-semibold' : 'font-medium'}`}>
           {t(item.labelKey)}
         </span>
       </div>

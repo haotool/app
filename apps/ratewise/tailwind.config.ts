@@ -70,11 +70,6 @@ export default {
           hover: 'rgb(var(--color-primary-hover) / <alpha-value>)',
           foreground: 'rgb(var(--color-primary-foreground) / <alpha-value>)',
         },
-        destructive: {
-          DEFAULT: 'rgb(var(--color-destructive) / <alpha-value>)',
-          hover: 'rgb(var(--color-destructive-hover) / <alpha-value>)',
-          foreground: 'rgb(var(--color-destructive-foreground) / <alpha-value>)',
-        },
         success: {
           DEFAULT: 'rgb(var(--color-success) / <alpha-value>)',
           foreground: 'rgb(var(--color-success-foreground) / <alpha-value>)',
@@ -164,7 +159,12 @@ export default {
       },
       // 字型大小 - 補充 2xs 尺寸
       fontSize: {
-        '2xs': [typographyTokens.fontSize['2xs'].size, typographyTokens.fontSize['2xs'].lineHeight],
+        '3xs': typographyTokens.fontSize['3xs'].size,
+        '2xs': typographyTokens.fontSize['2xs'].size,
+        caption: typographyTokens.fontSize.caption.size,
+        label: typographyTokens.fontSize.label.size,
+        prose: typographyTokens.fontSize.prose.size,
+        display: typographyTokens.fontSize.display.size,
       },
     },
     // 斷點 - 使用 breakpointTokens SSOT (覆蓋預設)

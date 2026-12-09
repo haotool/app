@@ -521,7 +521,7 @@ export const SingleConverter = ({
               </div>
               {/* 互動提示 - 與整體漸層融合 */}
               <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface-elevated/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-1 pointer-events-none">
-                <span className="text-[10px] font-semibold text-text-muted">查看趨勢圖</span>
+                <span className="text-2xs font-semibold text-text-muted">查看趨勢圖</span>
               </div>
             </div>
           )}

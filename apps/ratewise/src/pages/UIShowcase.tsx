@@ -74,7 +74,7 @@ function ColorSwatch({
       <div className="flex-1 min-w-0">
         <div className="font-semibold text-text text-sm truncate">{name}</div>
         <div className="text-xs text-text-muted font-mono truncate">{cssVar}</div>
-        <div className="text-[10px] text-text-muted opacity-60 truncate">{description}</div>
+        <div className="text-2xs text-text-muted opacity-60 truncate">{description}</div>
       </div>
     </div>
   );
@@ -285,8 +285,8 @@ export default function UIShowcase() {
                 <div className="p-4 rounded-xl bg-success text-white text-center">
                   <span className="text-sm font-bold">Success</span>
                 </div>
-                <div className="p-4 rounded-xl bg-destructive text-white text-center">
-                  <span className="text-sm font-bold">Destructive</span>
+                <div className="p-4 rounded-xl bg-danger text-white text-center">
+                  <span className="text-sm font-bold">Danger</span>
                 </div>
               </div>
               <div className="mt-4 p-4 card">
@@ -319,11 +319,7 @@ export default function UIShowcase() {
             <Section title="狀態色彩" icon={Bell}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <ColorSwatch name="Success" cssVar="--color-success" description="成功狀態" />
-                <ColorSwatch
-                  name="Destructive"
-                  cssVar="--color-destructive"
-                  description="錯誤/危險"
-                />
+                <ColorSwatch name="Danger" cssVar="--color-danger" description="錯誤/危險" />
                 <ColorSwatch name="Warning" cssVar="--color-warning" description="警告狀態" />
                 <ColorSwatch name="Info" cssVar="--color-info" description="資訊提示" />
               </div>
@@ -516,7 +512,7 @@ export default function UIShowcase() {
                   { icon: RefreshCw, name: 'Refresh', color: 'text-success' },
                   { icon: Copy, name: 'Copy', color: 'text-info' },
                   { icon: Check, name: 'Check', color: 'text-success' },
-                  { icon: X, name: 'Close', color: 'text-destructive' },
+                  { icon: X, name: 'Close', color: 'text-danger' },
                 ].map(({ icon: IconComponent, name, color }) => (
                   <div
                     key={name}

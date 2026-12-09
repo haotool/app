@@ -271,7 +271,7 @@ export function MiniTrendChart({
       {showBasisBadge && basisLabel && (
         <span
           data-testid="trend-basis-label"
-          className="absolute top-1 left-2 z-10 pointer-events-none text-[10px] font-medium text-text-muted/80 whitespace-nowrap"
+          className="absolute top-1 left-2 z-10 pointer-events-none text-2xs font-medium text-text-muted/80 whitespace-nowrap"
         >
           {basisLabel}
         </span>
@@ -307,11 +307,11 @@ export function MiniTrendChart({
                   <div className="relative">
                     <div className="bg-card/98 backdrop-blur-md px-3 py-1.5 rounded-lg shadow-2xl border-2 border-border">
                       {basisLabel && (
-                        <div className="text-[10px] leading-tight text-text-muted whitespace-nowrap">
+                        <div className="text-2xs leading-tight text-text-muted whitespace-nowrap">
                           {basisLabel}
                         </div>
                       )}
-                      <div className="flex items-center gap-2.5 text-[11px] leading-tight whitespace-nowrap">
+                      <div className="flex items-center gap-2.5 text-caption leading-tight whitespace-nowrap">
                         <span className="text-primary font-semibold">{tooltipData.date}</span>
                         <span className="text-foreground font-bold">
                           {formatExchangeRate(tooltipData.rate)}
