@@ -2,7 +2,7 @@
 
 > 顯示臺灣銀行牌告的實際買入賣出價（不是中間價），讓你換匯前就知道真正要付多少台幣。支援 17 種外幣（共 18 種，含 TWD）、現金與即期匯率切換、計算機快速輸入、收藏與拖曳排序、換算歷史、7 種主題風格與自訂主題色、4 語言介面與 PWA 離線使用。
 
-Version: v2.34.6
+Version: v2.34.7
 
 > 要匯率：GET https://app.haotool.org/ratewise/api/v3/summary.json（全部幣別買入／賣出牌告，數 KB，免金鑰、CORS 開放）。單筆試算用 https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch。SHA-256 驗證為選用，不需走 current.json 也能取得數字。
 
