@@ -40,7 +40,7 @@ console.log({
   receivedJpy: twd * Number(quote.rate), // received = sent × rate
   rate: quote.rate, // 每 1 TWD 可得的 JPY
   sourcePublishedAt: quote.sourceQuote.sourcePublishedAt,
-  feeStatus: quote.sourceQuote.feeStatus ?? "unknown", // unknown 代表未含手續費
+  feeStatus: quote.sourceQuote.feeStatus ?? "unknown", // unknown：是否含手續費未確認，不是實付金額
 });`;
 
 export const V3_QUOTE_EXAMPLE_PY = `import hashlib

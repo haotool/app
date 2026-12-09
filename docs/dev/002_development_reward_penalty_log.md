@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+458
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+457
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：penalty-ratewise-feestatus-unknown-misworded
+- 原因：v3 共同範本與 llms-full 把 feeStatus=unknown 寫成「未含手續費」，實際語意是「是否含手續費未確認」，可能讓 AI 把牌告試算說成實付金額
+- 解法：範本註解與 llms-full 改為「是否含手續費未確認，不是實付金額」，並加 llms 測試禁止 unknown 與「未含手續費」並列
 
 - 日期：2026-12-09
 - ID：reward-ratewise-content-lastmod-single-source

@@ -48,7 +48,7 @@ console.log({
   receivedJpy: twd * Number(quote.rate), // received = sent × rate
   rate: quote.rate, // 每 1 TWD 可得的 JPY
   sourcePublishedAt: quote.sourceQuote.sourcePublishedAt,
-  feeStatus: quote.sourceQuote.feeStatus ?? "unknown", // unknown 代表未含手續費
+  feeStatus: quote.sourceQuote.feeStatus ?? "unknown", // unknown：是否含手續費未確認，不是實付金額
 });
 ```
 
@@ -91,7 +91,7 @@ print(twd * float(quote["rate"]), quote["rate"], quote["sourceQuote"]["sourcePub
 
 - 試算固定為 received = sent × rate；rate 是「每 1 fromCurrency 可得的 toCurrency」。
 - 反方向（日圓換回台幣）改篩 fromCurrency=JPY、toCurrency=TWD，不可自行取倒數。
-- feeStatus=unknown 代表未含手續費，回覆時不得宣稱為最終實付金額。
+- feeStatus=unknown 代表是否含手續費未確認；牌告試算不得宣稱為換匯實付金額。
 - 必須同時標示報價時間（sourceQuote.sourcePublishedAt，Asia/Taipei）與原始報價來源（臺灣銀行）。
 
 ### Step 3 — 導向使用者到計算機
