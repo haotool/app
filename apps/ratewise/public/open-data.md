@@ -9,6 +9,7 @@
 
 | 類型 | URL |
 |------|-----|
+| v3 summary.json（一般讀取首選，精簡牌告表） | `https://app.haotool.org/ratewise/api/v3/summary.json` |
 | v3 convert（一次試算） | `https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch` |
 | v3 rates（依條件查詢） | `https://app.haotool.org/ratewise/api/v3/rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash` |
 | v3 latest.json（同一 release 全部報價） | `https://app.haotool.org/ratewise/api/v3/latest.json` |

@@ -36,3 +36,46 @@ export const FX_PUBLISHER = Object.freeze({
   termsUrl: `${PRODUCT_URL}open-data/#api-terms`,
   requiredText: `資料整理：${BRAND_NAME}（${PRODUCT_URL}）`,
 });
+
+/**
+ * v3 探索連結 SSOT：current.json 的 links、summary.json、Worker Link 標頭與 llms.txt 共用。
+ * purpose 寫給 AI agent 與開發者：一般讀取用 summary／convert，需要獨立驗證才走 current → manifest。
+ */
+export const FX_V3_DISCOVERY_LINKS = Object.freeze({
+  summary: {
+    href: `${FX_V3_CANONICAL_BASE_URL}summary.json`,
+    purpose: '一般讀取首選：全部業者與幣別的買入／賣出牌告精簡表，一次 GET 即可',
+  },
+  convert: {
+    href: `${FX_V3_CANONICAL_BASE_URL}convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch`,
+    purpose: '單筆試算：指定幣別、金額與交付方式，回傳實際可得金額',
+  },
+  rates: {
+    href: `${FX_V3_CANONICAL_BASE_URL}rates?from=TWD&to=JPY`,
+    purpose: '依幣對與篩選條件查詢完整報價（含來源欄位）',
+  },
+  latest: {
+    href: `${FX_V3_CANONICAL_BASE_URL}latest.json`,
+    purpose: '同一 release 的全部完整報價（體積較大，約 90KB）',
+  },
+  status: {
+    href: `${FX_V3_CANONICAL_BASE_URL}status.json`,
+    purpose: '資料來源健康度（是否持續檢查更新），與報價新鮮度分開判斷',
+  },
+  current: {
+    href: `${FX_V3_CANONICAL_BASE_URL}current.json`,
+    purpose: '可驗證入口（選用）：manifest.sha256 → provider snapshot 的雜湊鏈',
+  },
+  contract: {
+    href: `${FX_V3_CANONICAL_BASE_URL}contract.schema.json`,
+    purpose: 'JSON Schema 資料契約',
+  },
+  openapi: {
+    href: `${PRODUCT_URL}openapi.json`,
+    purpose: 'OpenAPI 3.1 機器可讀規格',
+  },
+  docs: {
+    href: `${PRODUCT_URL}open-data/`,
+    purpose: '人類可讀說明、使用條款與錯誤碼',
+  },
+});

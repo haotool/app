@@ -386,6 +386,7 @@ function buildOpenDataMd() {
 
 | 類型 | URL |
 |------|-----|
+| v3 summary.json（一般讀取首選，精簡牌告表） | \`${RATES_API.v3Summary}\` |
 | v3 convert（一次試算） | \`${RATES_API.v3ConvertExample}\` |
 | v3 rates（依條件查詢） | \`${RATES_API.v3RatesExample}\` |
 | v3 latest.json（同一 release 全部報價） | \`${RATES_API.v3Latest}\` |

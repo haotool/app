@@ -113,6 +113,8 @@ const content = `# ${BRAND_FULL} — 台灣最精準的匯率換算器
 
 Version: v${VERSION}
 
+> 要匯率：GET ${RATES_API.v3Summary}（全部幣別買入／賣出牌告，數 KB，免金鑰、CORS 開放）。單筆試算用 ${RATES_API.v3ConvertExample}。SHA-256 驗證為選用，不需走 current.json 也能取得數字。
+
 ## Answer Capsule (Quick Q&A)
 
 - Q: ${BRAND_SHORT} 提供什麼？ A: 顯示臺灣銀行牌告的實際買入賣出價（非中間價）的即時匯率換算工具。內建計算機鍵盤（支援四則運算）、快速金額按鈕、收藏管理、拖曳排序、換算歷史紀錄、7~30 天匯率趨勢圖、現金/即期匯率切換、${THEME_COUNT} 種主題風格與自訂主題色、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
@@ -123,7 +125,7 @@ Version: v${VERSION}
 - Q: 現金匯率和即期匯率的差別？ A: 現金匯率用於臨櫃換外幣紙鈔，即期匯率用於外幣帳戶轉帳或匯款。因銀行持有實鈔有保管、運送、偽鈔鑑定成本，現金匯率通常比即期差約 0.5～2%，換 1,000 美元現金比即期多付約 150～600 元台幣。
 - Q: 買入和賣出怎麼看？ A: 買入/賣出是銀行視角：出國換外幣（你支付台幣）看「賣出」價；回國換台幣（你交出外幣）看「買入」價。台銀買賣價差通常為即期匯率 0.3～1%、現金匯率 1～2%。
 - Q: 刷卡匯率跟台銀牌告一樣嗎？ A: 不一樣，是完全不同的體系。刷卡匯率 = 卡組織清算匯率（Visa/Mastercard）+ 發卡銀行海外手續費（台灣約 1.5%）；若選 DCC 再加 3～18% 匯差。台銀牌告匯率適用臨櫃換鈔和外幣帳戶匯款，與刷卡費用無關。
-- Q: 如何取得方向明確的 v3 匯率（適合開發者/LLM）？ A: 一次試算用 ${RATES_API.v3ConvertExample}（多筆符合時回 422 並列出 candidates）。需要獨立驗證時，先讀取可變的發版指標 ${RATES_API.v3Current}（edge 快取 60 秒），再以 manifest 的 SHA-256 references 讀取 provider snapshot。每筆 quote 使用 fromCurrency、toCurrency、rate（每 1 fromCurrency 可取得的 toCurrency，decimal string）；試算固定為 received = sent × rate，完整契約見 ${BASE_URL}api/v3/contract.schema.json。舊 latest.json 仍是相容投影，不能取代 v3 hash chain。
+- Q: 如何取得方向明確的 v3 匯率（適合開發者/LLM）？ A: 全部幣別牌告一次讀取用 ${RATES_API.v3Summary}；一次試算用 ${RATES_API.v3ConvertExample}（多筆符合時回 422 並列出 candidates）。需要獨立驗證時，先讀取可變的發版指標 ${RATES_API.v3Current}（edge 快取 60 秒），再以 manifest 的 SHA-256 references 讀取 provider snapshot。每筆 quote 使用 fromCurrency、toCurrency、rate（每 1 fromCurrency 可取得的 toCurrency，decimal string）；試算固定為 received = sent × rate，完整契約見 ${BASE_URL}api/v3/contract.schema.json。v3 的 ${RATES_API.v3Latest} 為同一 release 全部完整報價；已棄用的是 legacy（v2）的 data 分支 latest.json，manifest 的 deprecation 欄位指的也是 v2 停更，不是 v3。
 
 ## E-E-A-T Signals
 
@@ -226,12 +228,13 @@ ${API_ATTRIBUTION.terms.join('\n')}
 ## API Endpoints
 
 ### 匯率資料端點（v3 為 canonical，legacy 為相容投影）
+- v3 summary.json（一般讀取首選，全部幣別買入／賣出牌告精簡表）: ${RATES_API.v3Summary}
 - v3 convert（一次試算）: ${RATES_API.v3ConvertExample}
 - v3 rates（依條件查詢）: ${RATES_API.v3RatesExample}
 - v3 latest.json（同一 release 全部報價）: ${RATES_API.v3Latest}
 - v3 status.json（資料來源健康度，與報價 freshness 分開判斷）: ${RATES_API.v3Status}
 - v3 錯誤碼（RFC 9457 problem+json）: ${BASE_URL}open-data/#api-errors
-- v3 current pointer（canonical，可驗證入口）: ${RATES_API.v3Current}
+- v3 current pointer（canonical，可驗證入口；含 generatedAt 與 links 端點目錄）: ${RATES_API.v3Current}
 - v3 current pointer（備援，GitHub Raw）: ${RATES_API.v3CurrentFallback}
   - v3 為正式 canonical 資料面；使用前沿 manifest 取得 provider snapshot，並驗證每個 immutable object 的 SHA-256
   - v3 quote：fromCurrency、toCurrency、providerId、quoteId、quoteSeriesId、rate（decimal string）、sourceQuote 與來源/擷取時間
@@ -265,6 +268,7 @@ GET ${RATES_API.v3ConvertExample}
 #    Several matching quotes → HTTP 422 application/problem+json (code=ambiguous-quote) with candidates;
 #    add provider / deliveryMethod / channel / country / branchId. The API never picks a price for you.
 #    feeStatus=unknown means fees are unconfirmed: never present toAmount as the amount actually paid.
+GET ${RATES_API.v3Summary}        # compact buy/sell board for every provider and currency (a few KB)
 GET ${RATES_API.v3RatesExample}   # list matching quotes
 GET ${RATES_API.v3Latest}         # every quote of the current release in one response
 GET ${RATES_API.v3Status}         # provider health: healthy | delayed | degraded | unavailable | unknown

@@ -6,6 +6,7 @@ import { bytesHash, writeObject } from './lib/fx-release-objects.mjs';
 import {
   FX_V2_DEPRECATION_ANNOUNCED_AT,
   fxV2SunsetAt,
+  FX_V3_DISCOVERY_LINKS,
 } from '../apps/shared/fx/publisher-metadata.mjs';
 export { bytesHash, writeObject } from './lib/fx-release-objects.mjs';
 import { extractSeoulSnapshotDate, guardPublishedAt } from './fetch-moneybox-rates.js';
@@ -337,7 +338,14 @@ export async function publishRelease(
     throw new Error('Invalid release manifest');
   validateManifestReferences(root, manifest);
   const ref = writeObject(root, manifest, 'releases');
-  const current = { schemaVersion: '3.0', releaseId: ref.sha256, manifest: ref };
+  // generatedAt 與 links 為附加欄位：驗證只依 releaseId／manifest，讓 agent 不必先讀 manifest 就知道新鮮度與可用端點。
+  const current = {
+    schemaVersion: '3.0',
+    releaseId: ref.sha256,
+    manifest: ref,
+    generatedAt: manifest.generatedAt,
+    links: FX_V3_DISCOVERY_LINKS,
+  };
   // Only this mutable pointer is replaced; failures above leave last-known-good intact.
   writeFileSync(resolve(root, 'current.json.tmp'), JSON.stringify(current) + '\n');
   renameSync(resolve(root, 'current.json.tmp'), resolve(root, 'current.json'));

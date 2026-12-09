@@ -1,19 +1,25 @@
 /* global HTMLRewriter, performance, AbortSignal, TextDecoder */
 
 // apps/shared/fx/publisher-metadata.mjs is a deploy dependency of this Worker.
-import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
+import {
+	FX_PUBLISHER,
+	FX_V3_CANONICAL_BASE_URL,
+	FX_V3_DISCOVERY_LINKS,
+	FX_V3_RAW_BASE_URL,
+} from '../../apps/shared/fx/publisher-metadata.mjs';
 import { FX_V3_QUERY_PATHS, fxProblem, renderFxV3Status, renderFxV3View, validateFxV3Query } from './fx-query.js';
 import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts';
 import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/health.mjs';
 
 /**
- * 安全標頭 Worker v7.2
+ * 安全標頭 Worker v7.3
  *
  * 處理 Cloudflare 無法以固定規則精準表達的安全邏輯。
  * 固定站點級政策由 Cloudflare Edge 管理，Worker 專注於路由分層 CSP、
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
+ * - v7.3: 匯率 API v3 summary.json 精簡牌告表與 RFC 8631 探索 Link 標頭（alternate／service-desc／service-doc）
  * - v7.2: status.json 資料來源健康度（合併 fx-status 心跳與 release）與 pointer Last Known Good（X-FX-Last-Known-Good、no-store）
  * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）與 RFC 9457 problem+json 錯誤
  * - v7.0: 匯率 API v3 canonical 交付（/ratewise/api/v3/ 代理 data 分支、edge 快取、sha256 驗證與 ETag）
@@ -54,7 +60,7 @@ import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/
  * - v3.6: 改用 HTMLRewriter 解析 inline script
  */
 
-const SECURITY_POLICY_VERSION = '7.2';
+const SECURITY_POLICY_VERSION = '7.3';
 const CSP_REPORT_MAX_BYTES = 16 * 1024;
 const HASHED_ASSET_PATH = /^\/(?:[^/]+\/)?assets\/[^/]+-[A-Za-z0-9_-]{6,12}\.(?:js|css|mjs)$/;
 
@@ -958,6 +964,13 @@ async function getVerifiedFxV3(origin, route, ctx) {
 
 const FX_V3_LKG_CACHE_CONTROL = 'public, max-age=86400';
 const FX_V3_LKG_HEADER = 'X-FX-Last-Known-Good';
+/** RFC 8288／8631 探索連結：只讀標頭的 agent 也能找到精簡端點、規格與文件。 */
+const FX_V3_DISCOVERY_LINK = [
+	`<${FX_PUBLISHER.termsUrl}>; rel="terms-of-service"`,
+	`<${FX_V3_DISCOVERY_LINKS.summary.href}>; rel="alternate"; type="application/json"; title="summary"`,
+	`<${FX_V3_DISCOVERY_LINKS.openapi.href}>; rel="service-desc"; type="application/openapi+json"`,
+	`<${FX_V3_DISCOVERY_LINKS.docs.href}>; rel="service-doc"`,
+].join(', ');
 const lkgKey = (origin) => new Request(`${origin}${FX_V3_PUBLIC_PREFIX}__lkg/current.json`);
 
 async function getVerifiedFxV3Json(origin, route, ctx) {
@@ -1054,7 +1067,7 @@ async function handleFxV3Query(request, url, route, workerStart, ctx) {
 		'Content-Type': 'application/json; charset=utf-8',
 		'Cache-Control': loaded.lastKnownGood ? 'no-store' : FX_V3_POINTER_CACHE_CONTROL,
 		...(loaded.lastKnownGood ? { [FX_V3_LKG_HEADER]: 'true' } : {}),
-		Link: `<${FX_PUBLISHER.termsUrl}>; rel="terms-of-service", <${view.body.manifest.url}>; rel="describedby"`,
+		Link: `${FX_V3_DISCOVERY_LINK}, <${view.body.manifest.url}>; rel="describedby"`,
 	};
 	if (view.etag) {
 		headers.ETag = view.etag;
@@ -1087,7 +1100,7 @@ async function handleFxV3Request(request, url, route, workerStart, ctx) {
 		'Cache-Control': verified.headers.get('cache-control'),
 		...(result.lastKnownGood ? { [FX_V3_LKG_HEADER]: 'true' } : {}),
 		ETag: etag,
-		Link: `<${FX_PUBLISHER.termsUrl}>; rel="terms-of-service"`,
+		Link: FX_V3_DISCOVERY_LINK,
 	};
 	if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
 		return fxV3Response(null, 304, headers, workerStart);

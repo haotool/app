@@ -9,11 +9,11 @@ import {
 	isQuoteApplicable,
 	isValidAmount,
 } from '../../apps/shared/fx/index.ts';
-import { FX_V3_CANONICAL_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
+import { FX_V3_CANONICAL_BASE_URL, FX_V3_DISCOVERY_LINKS } from '../../apps/shared/fx/publisher-metadata.mjs';
 import { FX_API_PROBLEMS, fxProblemType } from '../../apps/shared/fx/api-problems.mjs';
 import { overallHealth, providerHealth } from '../../apps/shared/fx/health.mjs';
 
-export const FX_V3_QUERY_PATHS = new Set(['latest.json', 'rates', 'convert', 'status.json']);
+export const FX_V3_QUERY_PATHS = new Set(['latest.json', 'summary.json', 'rates', 'convert', 'status.json']);
 
 const CURRENCY = /^[A-Z]{3}$/;
 const ENUMS = {
@@ -24,6 +24,7 @@ const ENUMS = {
 const FILTERS = ['provider', 'deliveryMethod', 'channel', 'country', 'branchId'];
 const ALLOWED_PARAMS = {
 	'latest.json': [],
+	'summary.json': [],
 	'status.json': [],
 	rates: ['from', 'to', ...FILTERS],
 	convert: ['from', 'to', 'amount', 'mode', ...FILTERS],
@@ -139,6 +140,54 @@ function latestView(release) {
 	};
 }
 
+/**
+ * 精簡牌告表：每列為一組業者／交付方式／通路／分行，rates 以外幣代碼列出業者牌告原值（不換算、不四捨五入）。
+ * 給摘要型 AI 工具與快速串接；完整欄位與雜湊驗證見 latest.json 與 current.json。
+ */
+function summaryView(release) {
+	const boards = new Map();
+	for (const quote of allQuotes(release)) {
+		const row = quote.sourceQuote;
+		const key = [quote.providerId, row.deliveryMethod, row.channel, row.serviceCountry, row.branchId ?? '', row.priceCurrency].join('|');
+		const board = boards.get(key) ?? {
+			providerId: quote.providerId,
+			deliveryMethod: row.deliveryMethod,
+			channel: row.channel,
+			country: row.serviceCountry,
+			branchId: row.branchId ?? null,
+			priceCurrency: row.priceCurrency,
+			sourcePublishedAt: row.sourcePublishedAt,
+			rates: {},
+		};
+		if (row.sourcePublishedAt > board.sourcePublishedAt) board.sourcePublishedAt = row.sourcePublishedAt;
+		board.rates[row.subjectCurrency] ??= {
+			unit: row.unitAmount,
+			buy: row.providerBuyPrice ?? null,
+			sell: row.providerSellPrice ?? null,
+		};
+		boards.set(key, board);
+	}
+	return {
+		status: 200,
+		body: {
+			schemaVersion: '3.0',
+			...releaseLink(release),
+			howToRead:
+				'rates[幣別] 為每 unit 外幣兌 priceCurrency 的業者牌告：buy＝業者買入（你賣外幣可得），sell＝業者賣出（你買外幣須付）。null 表示該業者不提供。',
+			publisher: release.manifest.publisher,
+			providers: release.manifest.providers.map(({ providerId, name, checkStatus, attribution }) => ({
+				providerId,
+				name,
+				checkStatus,
+				attribution,
+			})),
+			boards: [...boards.values()],
+			links: FX_V3_DISCOVERY_LINKS,
+		},
+		etag: `"summary-${release.releaseId}"`,
+	};
+}
+
 function ratesView(release, query) {
 	const quotes = allQuotes(release).filter((quote) => matchesFilters(quote, query));
 	return { status: 200, body: { schemaVersion: '3.0', ...releaseLink(release), query, quotes } };
@@ -222,6 +271,7 @@ export function validateFxV3Query(view, searchParams) {
 /** @param release {{ releaseId: string, manifest: object, snapshots: Map<string, object> }} */
 export function renderFxV3View(view, release, query, now = new Date().toISOString()) {
 	if (view === 'latest.json') return latestView(release);
+	if (view === 'summary.json') return summaryView(release);
 	if (view === 'rates') return ratesView(release, query);
 	return convertView(release, query, now);
 }
