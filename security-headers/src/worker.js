@@ -3,6 +3,7 @@
 // apps/shared/fx/publisher-metadata.mjs is a deploy dependency of this Worker.
 import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
 import { FX_V3_QUERY_PATHS, fxProblem, renderFxV3View, validateFxV3Query } from './fx-query.js';
+import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts';
 
 /**
  * 安全標頭 Worker v7.1
@@ -957,12 +958,17 @@ async function loadFxV3Release(origin, ctx) {
 	if (!pointer.json) return pointer;
 	const manifest = await getVerifiedFxV3Json(origin, objectRoute(pointer.json.manifest), ctx);
 	if (!manifest.json) return manifest;
+	// sha256 正確不代表符合契約：與 App 的 loadRelease 使用同一組驗證。
+	if (!validManifest(manifest.json)) return { status: 502 };
 	const providers = manifest.json.providers ?? [];
 	const routes = providers.map((provider) => objectRoute(provider.snapshot));
 	if (routes.some((route) => !route)) return { status: 502 };
 	const snapshots = await Promise.all(routes.map((route) => getVerifiedFxV3Json(origin, route, ctx)));
 	const failed = snapshots.find((snapshot) => !snapshot.json);
 	if (failed) return failed;
+	if (!snapshots.every((snapshot, index) => validSnapshotFor(providers[index].providerId, snapshot.json))) {
+		return { status: 502 };
+	}
 	return {
 		release: {
 			releaseId: pointer.json.releaseId,

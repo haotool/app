@@ -670,6 +670,16 @@
     },
     "/public/rates/providers/{providerId}/latest.json": {
       "get": {
+        "servers": [
+          {
+            "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
+            "description": "v2 相容（jsDelivr，已棄用）：新整合請改用 v3 canonical 端點。"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/haotool/app/data",
+            "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
+          }
+        ],
         "summary": "取得指定 provider 最新換錢所匯率",
         "description": "取得指定 provider 的最新換錢所匯率資料。 目前 App 只在 KRW 相關換算啟用 MoneyBox，且換錢所來源固定視為現金匯率。 CDN 端點支援 ETag 條件式請求（If-None-Match）。",
         "operationId": "getExchangeShopProviderRates",
@@ -752,7 +762,11 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "/public/rates/providers/{providerId}/history/{date}.json": {
+      "get": {
         "servers": [
           {
             "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
@@ -762,11 +776,7 @@
             "url": "https://raw.githubusercontent.com/haotool/app/data",
             "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
           }
-        ]
-      }
-    },
-    "/public/rates/providers/{providerId}/history/{date}.json": {
-      "get": {
+        ],
         "summary": "取得指定 provider 指定日期換錢所歷史匯率",
         "description": "取得指定 provider 與指定日期的換錢所歷史匯率快照。 資料路徑與台銀 history 分離，避免銀行與換錢所歷史資料語意混用。",
         "operationId": "getExchangeShopProviderHistoryRates",
@@ -863,21 +873,17 @@
               }
             }
           }
-        },
-        "servers": [
-          {
-            "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
-            "description": "v2 相容（jsDelivr，已棄用）：新整合請改用 v3 canonical 端點。"
-          },
-          {
-            "url": "https://raw.githubusercontent.com/haotool/app/data",
-            "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
-          }
-        ]
+        }
       }
     },
     "/ratewise/api/pairs/{pair}.json": {
       "get": {
+        "servers": [
+          {
+            "url": "https://app.haotool.org",
+            "description": "HaoRate 應用程式伺服器"
+          }
+        ],
         "summary": "取得指定幣對資訊",
         "description": "取得指定幣對（如 usd-twd）的靜態資訊，包含幣對代碼、即時匯率 CDN 端點、匯率欄位路徑與對應落地頁 URL。適合搜尋系統與 AI agent 查詢特定幣對。",
         "operationId": "getPairInfo",
@@ -915,16 +921,6 @@
             }
           }
         ],
-        "servers": [
-          {
-            "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
-            "description": "v2 相容（jsDelivr，已棄用）：新整合請改用 v3 canonical 端點。"
-          },
-          {
-            "url": "https://raw.githubusercontent.com/haotool/app/data",
-            "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
-          }
-        ],
         "responses": {
           "200": {
             "description": "成功取得幣對資訊",
@@ -941,6 +937,16 @@
     },
     "/public/rates/latest.json": {
       "get": {
+        "servers": [
+          {
+            "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
+            "description": "v2 相容（jsDelivr，已棄用）：新整合請改用 v3 canonical 端點。"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/haotool/app/data",
+            "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
+          }
+        ],
         "summary": "取得最新匯率",
         "description": "取得臺灣銀行最新牌告匯率資料。 資料每 5 分鐘由 GitHub Actions 自動同步。 包含各幣別的現金買入、現金賣出、即期買入、即期賣出四種報價。 CDN 端點支援 ETag 條件式請求（If-None-Match），資料未變時回傳 304（零 body）。",
         "operationId": "getLatestRates",
@@ -1009,7 +1015,11 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "/public/rates/history/{date}.json": {
+      "get": {
         "servers": [
           {
             "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
@@ -1019,11 +1029,7 @@
             "url": "https://raw.githubusercontent.com/haotool/app/data",
             "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
           }
-        ]
-      }
-    },
-    "/public/rates/history/{date}.json": {
-      "get": {
+        ],
         "summary": "取得指定日期歷史匯率",
         "description": "取得指定日期的臺灣銀行牌告匯率歷史資料。可查詢日期自資料收集起始日起（約 2025-02 至今）；國定假日（台銀未開市）或收集前日期均無資料，回傳 404。CDN 端點支援 ETag 條件式請求（If-None-Match），資料未變時回傳 304（零 body）。",
         "operationId": "getHistoryRates",
@@ -1106,17 +1112,7 @@
               }
             }
           }
-        },
-        "servers": [
-          {
-            "url": "https://cdn.jsdelivr.net/gh/haotool/app@data",
-            "description": "v2 相容（jsDelivr，已棄用）：新整合請改用 v3 canonical 端點。"
-          },
-          {
-            "url": "https://raw.githubusercontent.com/haotool/app/data",
-            "description": "v2 相容（GitHub Raw data 分支，已棄用）。"
-          }
-        ]
+        }
       }
     }
   },

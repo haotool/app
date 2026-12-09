@@ -782,13 +782,14 @@ const LEGACY_SERVERS = [
   { url: RAW_DATA_BASE, description: 'v2 相容（GitHub Raw data 分支，已棄用）。' },
 ];
 
-/** v2 legacy 路徑在各 operation 綁定舊 CDN；全域 servers 只留 canonical。 */
+/** 未指定 servers 的 v2 legacy operation 綁定舊 CDN；全域 servers 只留 canonical。 */
 const withLegacyServers = (paths) =>
   Object.fromEntries(
     Object.entries(paths).map(([path, item]) => [
       path,
       Object.fromEntries(
-        Object.entries(item).map(([method, op]) => [method, { ...op, servers: LEGACY_SERVERS }]),
+        // 已明確指定 servers 的 operation（例如 App 自身提供的幣對資訊）保留原設定。
+        Object.entries(item).map(([method, op]) => [method, { servers: LEGACY_SERVERS, ...op }]),
       ),
     ]),
   );

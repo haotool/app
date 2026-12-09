@@ -202,4 +202,46 @@ describe('匯率 API v3 查詢層（latest／rates／convert）', () => {
     expect(missing.status).toBe(404);
     expect(missing.headers.get('content-type')).toContain('application/problem+json');
   });
+
+  it('sha256 正確但不符 v3 契約的 snapshot 回 502 upstream-invalid，不包裝成空結果', async () => {
+    await buildRelease();
+    const bad = JSON.stringify({ providerId: 'bot', quotes: { bad: true } });
+    const badSha = await sha256(bad);
+    const manifest = JSON.stringify(
+      buildReleaseManifest({
+        generatedAt: '2026-12-09T03:51:00Z',
+        providers: [
+          {
+            providerId: 'bot',
+            snapshot: { path: `objects/${badSha}.json`, sha256: badSha },
+            checkStatus: 'ok',
+            lastSuccessfulCheckAt: '2026-12-09T03:51:00Z',
+          },
+        ],
+        history: [],
+        deprecation: { activatedAt: null, sunsetAt: null, replacement: 'https://example.test/' },
+      }),
+    );
+    const releaseId = await sha256(manifest);
+    const files = new Map([
+      [
+        'current.json',
+        JSON.stringify({
+          schemaVersion: '3.0',
+          releaseId,
+          manifest: { path: `releases/${releaseId}.json`, sha256: releaseId },
+        }),
+      ],
+      [`releases/${releaseId}.json`, manifest],
+      [`objects/${badSha}.json`, bad],
+    ]);
+    globalThis.fetch = vi.fn((url: string) => {
+      const body = files.get(String(url).replace(RAW_BASE, ''));
+      return Promise.resolve(new Response(body ?? '', { status: body ? 200 : 404 }));
+    }) as unknown as typeof fetch;
+
+    const response = await get('rates?from=TWD&to=JPY');
+    expect(response.status).toBe(502);
+    expect((await response.json()).code).toBe('upstream-invalid');
+  });
 });
