@@ -4,6 +4,8 @@ export const FX_V2_DEPRECATION_ANNOUNCED_AT: string;
 export function fxV2SunsetAt(activatedAt: string | null): string | null;
 export const FX_V2_SUNSET_AT: string;
 export const FX_V2_SUNSET_DATE: string;
+export const BRAND_SHORT_NAME: string;
+export const BRAND_SUBTITLE: string;
 export const FX_PUBLISHER: Readonly<{
   name: string;
   url: string;

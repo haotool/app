@@ -143,10 +143,10 @@
     ],
     "x-webapp": "https://app.haotool.org/ratewise/",
     "x-publisher": {
-      "name": "匯率好工具 RateWise",
+      "name": "HaoRate 匯率好工具",
       "url": "https://app.haotool.org/ratewise/",
       "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
-      "requiredText": "資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）"
+      "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
     },
     "x-documentation": "https://app.haotool.org/ratewise/open-data/",
     "x-app-version": "2.32.3",
@@ -737,7 +737,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "example": "匯率好工具 RateWise"
+            "example": "HaoRate 匯率好工具"
           },
           "url": {
             "type": "string",
@@ -751,7 +751,7 @@
           },
           "requiredText": {
             "type": "string",
-            "example": "資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）"
+            "example": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
           }
         },
         "required": [
@@ -761,10 +761,10 @@
           "requiredText"
         ],
         "example": {
-          "name": "匯率好工具 RateWise",
+          "name": "HaoRate 匯率好工具",
           "url": "https://app.haotool.org/ratewise/",
           "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
-          "requiredText": "資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）"
+          "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
         }
       },
       "SourceQuote": {
@@ -2309,10 +2309,10 @@
           "publisher": {
             "$ref": "#/components/schemas/Publisher",
             "example": {
-              "name": "匯率好工具 RateWise",
+              "name": "HaoRate 匯率好工具",
               "url": "https://app.haotool.org/ratewise/",
               "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
-              "requiredText": "資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）"
+              "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
             }
           },
           "pair": {

@@ -20,10 +20,19 @@ export const FX_V2_SUNSET_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Taipei',
 }).format(new Date(FX_V2_SUNSET_AT));
 
-/** v2／v3 共用的 RateWise 發布者標示 SSOT。 */
+/**
+ * 產品品牌原子 SSOT：App UI（APP_INFO）與 API 發布者共用，改名只改這兩個常數。
+ * `/ratewise/` 路徑與 `@app/ratewise` 等技術識別刻意保留，不隨品牌更名。
+ */
+export const BRAND_SHORT_NAME = 'HaoRate';
+export const BRAND_SUBTITLE = '匯率好工具';
+const BRAND_NAME = `${BRAND_SHORT_NAME} ${BRAND_SUBTITLE}`;
+const PRODUCT_URL = 'https://app.haotool.org/ratewise/';
+
+/** v2／v3 共用的發布者標示 SSOT。 */
 export const FX_PUBLISHER = Object.freeze({
-  name: '匯率好工具 RateWise',
-  url: 'https://app.haotool.org/ratewise/',
-  termsUrl: 'https://app.haotool.org/ratewise/open-data/#api-terms',
-  requiredText: '資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）',
+  name: BRAND_NAME,
+  url: PRODUCT_URL,
+  termsUrl: `${PRODUCT_URL}open-data/#api-terms`,
+  requiredText: `資料整理：${BRAND_NAME}（${PRODUCT_URL}）`,
 });

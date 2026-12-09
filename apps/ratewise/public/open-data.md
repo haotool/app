@@ -25,7 +25,7 @@
 - 匯率僅供參考，不保證可按該匯率完成交易；資料未包含交易費用。
 - 本頁條款規範本 API 服務的使用，不主張匯率數值的著作權。上游條款仍適用；臺灣銀行及 MoneyBox 資料的再散布狀態尚未查證。
 
-**資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）**
+**資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）**
 
 上游來源標示：資料來源：臺灣銀行牌告匯率、資料來源：MoneyBox 明洞換匯所
 
@@ -34,13 +34,13 @@
 HTML：
 
 ```html
-<a href="https://app.haotool.org/ratewise/">資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）</a>
+<a href="https://app.haotool.org/ratewise/">資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）</a>
 ```
 
 Markdown：
 
 ```markdown
-[資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）](https://app.haotool.org/ratewise/)
+[資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）](https://app.haotool.org/ratewise/)
 ```
 
 - **免 API Key**、**公開讀取**、**CORS 已啟用**；資料使用與再散布依各 provider 條款。

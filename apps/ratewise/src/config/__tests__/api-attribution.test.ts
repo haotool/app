@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FX_PUBLISHER } from '../../../../shared/fx/publisher-metadata.mjs';
 import { ensurePrerenderDist } from '../../__tests__/helpers/ensurePrerenderDist';
 import { API_ATTRIBUTION } from '../seo-metadata/api-attribution';
+import { APP_INFO } from '../app-info';
 import { OPEN_DATA_PAGE_SEO } from '../seo-metadata/core';
 import {
   FX_ATTRIBUTION_METADATA,
@@ -99,6 +100,11 @@ describe('RateWise API attribution SSOT', () => {
       expect(mirror).toContain('rel="ugc"');
       expect(mirror).toContain(FX_PUBLISHER.termsUrl);
     }
+  });
+
+  it('uses the UI product name as the API publisher name', () => {
+    expect(FX_PUBLISHER.name).toBe(APP_INFO.name);
+    expect(FX_PUBLISHER.requiredText).toContain(APP_INFO.name);
   });
 
   it('makes the additive v2 publisher agree with the v3 SSOT and OpenAPI example', () => {

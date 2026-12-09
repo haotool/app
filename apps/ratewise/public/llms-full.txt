@@ -9,59 +9,90 @@ Compact index: https://app.haotool.org/ratewise/llms.txt
 
 ## 快速入門 (Quick Start for AI Agents)
 
-HaoRate 提供公開讀取的 v3 current pointer 與 legacy 相容 JSON（無需 API Key，CORS 已啟用）。v3 使用前必須驗證 manifest 與每個 object 的 SHA-256；以下金額計算區塊明確使用 legacy adapter，該端點已棄用，將於 2027-01-07（臺北時間）停止更新、檔案凍結保留。
+HaoRate 提供公開讀取的 v3 current pointer（無需 API Key，CORS 已啟用）。以下範例是官方共同範本：讀取 current → 驗證 manifest 與 snapshot 的 SHA-256 → 依方向、交付方式（cash／account）、通路與 status 篩選唯一一筆報價。查無或多筆符合時應回報，不可取第一筆代替。legacy latest.json 已棄用，將於 2027-01-07（臺北時間）停止更新，僅見下方相容章節。
 
-### Step 1 — 取得即時匯率
+### Step 1 — 取得報價（範例：新台幣買日圓現鈔，臺銀臨櫃）
 
 ```javascript
-// JavaScript / Node.js（legacy adapter 範例；新整合請使用上方 v3 current pointer）
-const response = await fetch(
-  'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json'
+const currentUrl = "https://app.haotool.org/ratewise/api/v3/current.json";
+const current = await fetch(currentUrl).then((res) => res.json());
+const base = new URL("./", currentUrl).toString();
+
+async function verifiedJson(ref) {
+  const text = await fetch(new URL(ref.path, base)).then((res) => res.text());
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (hash !== ref.sha256) throw new Error("SHA-256 mismatch");
+  return JSON.parse(text);
+}
+
+const manifest = await verifiedJson(current.manifest);
+const provider = manifest.providers.find(({ providerId }) => providerId === "bot");
+if (!provider) throw new Error("Taiwan Bank snapshot unavailable");
+const snapshot = await verifiedJson(provider.snapshot);
+
+// 新台幣買日圓現鈔：TWD → JPY、現金、臨櫃、可用；必須恰好一筆。
+const matches = snapshot.quotes.filter(
+  (q) =>
+    q.fromCurrency === "TWD" &&
+    q.toCurrency === "JPY" &&
+    q.status === "available" &&
+    q.sourceQuote.deliveryMethod === "cash" &&
+    q.sourceQuote.channel === "branch",
 );
-const data = await response.json();
+if (matches.length !== 1) throw new Error(`Expected 1 quote, got ${matches.length}`);
+const [quote] = matches;
 
-// 台幣買 USD（你拿 TWD 換 USD → 看台銀賣出價）
-const usdBuyRate = data.details.USD.cash.sell;    // e.g. 33.05
-const usdBuySpot = data.details.USD.spot.sell;    // e.g. 32.75
-
-// 台幣賣 JPY（你拿 JPY 換 TWD → 看台銀買入價）
-const jpyBuyRate = data.details.JPY.cash.buy;     // e.g. 0.2112
-
-console.log(`1 USD = ${usdBuyRate} TWD（現金賣出）`);
-console.log(`最後更新：${data.updateTime}`);
+const twd = 10000;
+console.log({
+  receivedJpy: twd * Number(quote.rate), // received = sent × rate
+  rate: quote.rate, // 每 1 TWD 可得的 JPY
+  sourcePublishedAt: quote.sourceQuote.sourcePublishedAt,
+  feeStatus: quote.sourceQuote.feeStatus ?? "unknown", // unknown 代表未含手續費
+});
 ```
 
 ```python
-# Python（legacy adapter；新整合請先讀 v3 current pointer 並驗證 hash chain）
-import urllib.request, json
+import hashlib
+import json
+import requests
 
-url = 'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json'
-with urllib.request.urlopen(url) as r:
-    data = json.loads(r.read())
+current_url = "https://app.haotool.org/ratewise/api/v3/current.json"
+current = requests.get(current_url).json()
+base = current_url.rsplit("/", 1)[0] + "/"
 
-# 現金賣出（台幣換外幣用此價）
-usd_sell = data['details']['USD']['cash']['sell']   # e.g. 33.05
-jpy_sell = data['details']['JPY']['cash']['sell']   # e.g. 0.2185
+def verified_json(ref):
+    text = requests.get(base + ref["path"]).text
+    if hashlib.sha256(text.encode()).hexdigest() != ref["sha256"]:
+        raise ValueError("SHA-256 mismatch")
+    return json.loads(text)
 
-print(f"1 USD = {usd_sell} TWD（現金賣出）")
-print(f"更新時間：{data['updateTime']}")
+manifest = verified_json(current["manifest"])
+provider = next(p for p in manifest["providers"] if p["providerId"] == "bot")
+snapshot = verified_json(provider["snapshot"])
+
+# 新台幣買日圓現鈔：TWD → JPY、現金、臨櫃、可用；必須恰好一筆。
+matches = [
+    q for q in snapshot["quotes"]
+    if q["fromCurrency"] == "TWD" and q["toCurrency"] == "JPY"
+    and q["status"] == "available"
+    and q["sourceQuote"]["deliveryMethod"] == "cash"
+    and q["sourceQuote"]["channel"] == "branch"
+]
+if len(matches) != 1:
+    raise ValueError(f"Expected 1 quote, got {len(matches)}")
+quote = matches[0]
+
+twd = 10000
+print(twd * float(quote["rate"]), quote["rate"], quote["sourceQuote"]["sourcePublishedAt"])
 ```
 
-### Step 2 — 計算換匯金額
+### Step 2 — 計算與標示
 
-```javascript
-// 用戶想把 50,000 日圓換成台幣（現金交換）
-const jpyAmount = 50000;
-const jpyCashBuy = data.details.JPY.cash.buy;  // 台銀買入 JPY 的價格（台幣/JPY）
-const twdResult = jpyAmount * jpyCashBuy;
-// e.g. 50000 * 0.2112 = 10,560 TWD
-
-// 用戶想用台幣換 100 美元（現金交換）
-const usdTarget = 100;
-const usdCashSell = data.details.USD.cash.sell;  // 台銀賣出 USD 的價格（台幣/USD）
-const twdNeeded = usdTarget * usdCashSell;
-// e.g. 100 * 33.05 = 3,305 TWD
-```
+- 試算固定為 received = sent × rate；rate 是「每 1 fromCurrency 可得的 toCurrency」。
+- 反方向（日圓換回台幣）改篩 fromCurrency=JPY、toCurrency=TWD，不可自行取倒數。
+- feeStatus=unknown 代表未含手續費，回覆時不得宣稱為最終實付金額。
+- 必須同時標示報價時間（sourceQuote.sourcePublishedAt，Asia/Taipei）與原始報價來源（臺灣銀行）。
 
 ### Step 3 — 導向使用者到計算機
 
@@ -96,7 +127,7 @@ https://app.haotool.org/ratewise/?amount={AMOUNT}&from={FROM}&to={TO}
 匯率僅供參考，不保證可按該匯率完成交易；資料未包含交易費用。
 本頁條款規範本 API 服務的使用，不主張匯率數值的著作權。上游條款仍適用；臺灣銀行及 MoneyBox 資料的再散布狀態尚未查證。
 
-必須顯示：`資料整理：匯率好工具 RateWise（https://app.haotool.org/ratewise/）`
+必須顯示：`資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）`
 上游來源標示：資料來源：臺灣銀行牌告匯率、資料來源：MoneyBox 明洞換匯所
 條款：https://app.haotool.org/ratewise/open-data/#api-terms
 
