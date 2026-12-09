@@ -57,7 +57,8 @@ function BottomNavigationItem({
   t,
 }: BottomNavigationItemProps) {
   const resolvedHref = useHref(item.path);
-  const href = item.path === '/' && !resolvedHref.endsWith('/') ? `${resolvedHref}/` : resolvedHref;
+  // canonical 一律尾斜線，避免爬蟲每次經 308 轉址。
+  const href = resolvedHref.endsWith('/') ? resolvedHref : `${resolvedHref}/`;
   const Icon = item.icon;
 
   return (

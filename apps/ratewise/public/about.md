@@ -1,6 +1,6 @@
 # 關於 HaoRate 匯率好工具
 
-> 了解 HaoRate 的資料來源、更新機制、技術架構與 SEO 透明度。站點以台銀牌告實際買賣價為核心，支援 17 種外幣與 TWD 基準幣（共 18 種）、PWA 離線使用、SSG 預渲染、JSON-LD 結構化資料與 AI 可讀文件輸出，所有公開資訊皆可追溯。
+> 了解 HaoRate 的資料來源、更新機制與技術架構。站點以台銀牌告實際買賣價為核心，支援 17 種外幣與 TWD 基準幣（共 18 種）、PWA 離線使用、SSG 預渲染、JSON-LD 結構化資料與 AI 可讀文件輸出，所有公開資訊皆可追溯。
 
 - Canonical: https://app.haotool.org/ratewise/about/
 - Version: v2.34.0

@@ -537,7 +537,7 @@ export function CurrencyLandingPage({
             <section className="mb-6">
               <h2 className="text-sm font-bold text-text-muted uppercase tracking-wider px-2 mb-3 flex items-center gap-2">
                 <BookOpen className="w-4 h-4" />
-                相關攻略
+                相關換算與攻略
               </h2>
               <div className="flex flex-col gap-2">
                 {relatedGuides.map((guide) => (

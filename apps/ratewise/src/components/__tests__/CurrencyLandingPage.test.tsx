@@ -43,7 +43,7 @@ describe('CurrencyLandingPage', () => {
         <CurrencyLandingPage {...BASE_PROPS} relatedGuides={[]} />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole('heading', { name: /相關攻略/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /相關換算與攻略/ })).not.toBeInTheDocument();
   });
 
   it('P8: relatedGuides 有資料時應渲染相關攻略連結（含 label 與 href）', () => {
@@ -58,7 +58,7 @@ describe('CurrencyLandingPage', () => {
     );
 
     // 相關攻略標題
-    expect(screen.getByRole('heading', { name: /相關攻略/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /相關換算與攻略/ })).toBeInTheDocument();
 
     // 每個 guide 的連結存在且指向正確路徑
     const link1 = screen.getByRole('link', { name: /賣出價 vs 中間價/ });

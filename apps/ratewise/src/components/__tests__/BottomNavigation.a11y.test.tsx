@@ -146,9 +146,9 @@ describe('BottomNavigation A11y Compliance', () => {
 
     expect(hrefs).toEqual([
       '/ratewise/',
-      '/ratewise/multi',
-      '/ratewise/favorites',
-      '/ratewise/settings',
+      '/ratewise/multi/',
+      '/ratewise/favorites/',
+      '/ratewise/settings/',
     ]);
   });
 });
