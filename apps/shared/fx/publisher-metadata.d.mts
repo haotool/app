@@ -12,3 +12,16 @@ export const FX_PUBLISHER: Readonly<{
   termsUrl: string;
   requiredText: string;
 }>;
+export type FxV3DiscoveryLinkName =
+  | 'summary'
+  | 'convert'
+  | 'rates'
+  | 'latest'
+  | 'status'
+  | 'current'
+  | 'contract'
+  | 'openapi'
+  | 'docs';
+export const FX_V3_DISCOVERY_LINKS: Readonly<
+  Record<FxV3DiscoveryLinkName, { href: string; purpose: string }>
+>;

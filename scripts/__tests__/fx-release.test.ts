@@ -9,6 +9,7 @@ import {
   retainedHistory,
   sunsetAt,
 } from '../publish-fx-release.mjs';
+import { validateCurrentRelease } from '../../apps/shared/fx/validators.js';
 import { parseRequiredProviders, verifyDataRoot } from '../verify-fx-v3-release.mjs';
 import {
   FX_PUBLISHER,
@@ -55,9 +56,14 @@ describe('v3 publication', () => {
       const b = await publishRelease(dir, { bot: null }, '2026-09-21T01:05:00Z');
       expect(b.manifest.providers[0]!.snapshot).toEqual(a.manifest.providers[0]!.snapshot);
       expect(b.manifest.providers[0]!.checkStatus).toBe('failed');
-      expect(JSON.parse(readFileSync(join(dir, 'current.json'), 'utf8')).releaseId).toBe(
-        b.current.releaseId,
+      const pointer = JSON.parse(readFileSync(join(dir, 'current.json'), 'utf8'));
+      expect(pointer.releaseId).toBe(b.current.releaseId);
+      // 探索欄位為附加欄位：agent 不讀 manifest 也知道新鮮度與一般讀取端點，既有驗證器仍接受。
+      expect(pointer.generatedAt).toBe('2026-09-21T01:05:00Z');
+      expect(pointer.links.summary.href).toBe(
+        'https://app.haotool.org/ratewise/api/v3/summary.json',
       );
+      expect(validateCurrentRelease(pointer)).toBe(true);
       expect(readFileSync(join(dir, String(a.current.manifest.path)), 'utf8')).toContain(
         'schemaVersion',
       );

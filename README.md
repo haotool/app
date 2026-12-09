@@ -53,6 +53,7 @@ haotool Apps 是一個專業的 pnpm Monorepo，包含多個高品質的 React 1
 - 刷卡估算：在單幣別換算選擇「刷卡估算」，以台銀賣出牌告與可調海外交易手續費試算新臺幣帳單或預算
 - 自訂顏色：在設定選擇色票或輸入 HEX 色碼，預覽主色與背景後套用
 - 匯率 API v3 已公開：以支付幣別 → 取得幣別表達方向，保留來源買賣側、條件與 SHA-256 release manifest。Open Data 與 App 的牌告換算只使用 v3；v3 資料發布常駐執行，v2 公開 JSON 持續更新至停更日後凍結
+- API 探索：一般讀取用 `https://app.haotool.org/ratewise/api/v3/summary.json`（全部幣別買入／賣出精簡表）；`current.json` 附 `generatedAt` 與 `links` 端點目錄，回應帶 RFC 8631 `Link` 標頭，SHA-256 驗證為選用
 - 趨勢圖表：30 天歷史匯率走勢視覺化
 - PWA 支援：可安裝至手機，支援離線使用；重新整理與錯誤恢復會驗證離線資源，網路失敗保留原有離線副本與同站其他工具的資料
 - 收藏管理：自訂常用貨幣快速存取

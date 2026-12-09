@@ -641,6 +641,24 @@ const FX_V3_QUERY_PATHS = {
       },
     },
   },
+  '/ratewise/api/v3/summary.json': {
+    get: {
+      summary: '精簡牌告表（一般讀取首選）',
+      description:
+        '同一 release 依業者、交付方式、通路與分行分組，rates[幣別] 列出業者牌告原值（每 unit 外幣兌 priceCurrency；buy＝業者買入、sell＝業者賣出，null＝不提供），不換算、不四捨五入。體積數 KB，適合摘要型 AI 工具與快速串接；完整欄位見 latest.json，雜湊驗證見 current.json。',
+      operationId: 'getFxV3Summary',
+      tags: ['FX API v3'],
+      responses: {
+        200: {
+          description: '精簡牌告表與探索連結',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/SummaryView' } } },
+        },
+        304: { description: 'ETag（"summary-{releaseId}"）未變' },
+        502: fxProblemResponse('上游資料未通過驗證'),
+        503: fxProblemResponse('上游暫時無法取得；依 Retry-After 重試'),
+      },
+    },
+  },
   '/ratewise/api/v3/status.json': {
     get: {
       summary: '資料來源健康度',
@@ -785,6 +803,56 @@ const FX_V3_VIEW_SCHEMAS = {
       quotes: { type: 'array', items: { $ref: '#/components/schemas/QuoteSnapshot' } },
     },
   },
+  SummaryView: {
+    type: 'object',
+    required: ['schemaVersion', 'releaseId', 'generatedAt', 'manifest', 'boards', 'links'],
+    properties: {
+      schemaVersion: { const: '3.0' },
+      ...releaseLinkProperties,
+      howToRead: { type: 'string' },
+      boards: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: [
+            'providerId',
+            'deliveryMethod',
+            'channel',
+            'country',
+            'priceCurrency',
+            'rates',
+          ],
+          properties: {
+            providerId: { type: 'string' },
+            deliveryMethod: { type: 'string', enum: ['cash', 'account'] },
+            channel: { type: 'string' },
+            country: { type: 'string' },
+            branchId: { type: ['string', 'null'] },
+            priceCurrency: { type: 'string' },
+            sourcePublishedAt: { type: ['string', 'null'], format: 'date-time' },
+            rates: {
+              type: 'object',
+              additionalProperties: {
+                type: 'object',
+                properties: {
+                  unit: { type: 'string' },
+                  buy: { type: ['string', 'null'] },
+                  sell: { type: ['string', 'null'] },
+                },
+              },
+            },
+          },
+        },
+      },
+      links: {
+        type: 'object',
+        additionalProperties: {
+          type: 'object',
+          properties: { href: { type: 'string', format: 'uri' }, purpose: { type: 'string' } },
+        },
+      },
+    },
+  },
   RatesView: {
     type: 'object',
     required: ['schemaVersion', 'releaseId', 'manifest', 'quotes'],
@@ -856,7 +924,7 @@ const FX_V3_PATHS = {
     get: {
       summary: '取得 v3 已驗證發布指標',
       description:
-        '回傳不可變 v3 manifest 的內容位址。用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。上游暫時無法取得時回最後一次驗證通過的 pointer，並帶 `X-FX-Last-Known-Good: true` 與 `Cache-Control: no-store`（查詢層與 status.json 同樣標示）。',
+        '回傳不可變 v3 manifest 的內容位址，並附 generatedAt 與 links（各端點網址與用途；只要讀數字請直接用 links.summary 或 links.convert，驗證為選用）。需要獨立驗證時，用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。上游暫時無法取得時回最後一次驗證通過的 pointer，並帶 `X-FX-Last-Known-Good: true` 與 `Cache-Control: no-store`（查詢層與 status.json 同樣標示）。',
       operationId: 'getFxV3CurrentRelease',
       tags: ['FX API v3'],
       servers: [

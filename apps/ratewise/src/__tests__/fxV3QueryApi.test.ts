@@ -121,6 +121,41 @@ describe('匯率 API v3 查詢層（latest／rates／convert）', () => {
     expect(notModified.status).toBe(304);
   });
 
+  it('summary.json 以業者／交付方式分組列出牌告原值，附探索連結與 release ETag', async () => {
+    const { releaseId } = await buildRelease();
+    const response = await get('summary.json');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('etag')).toBe(`"summary-${releaseId}"`);
+    const link = response.headers.get('link') ?? '';
+    expect(link).toContain('rel="service-desc"');
+    expect(link).toContain('summary.json>; rel="alternate"');
+    const body = await response.json();
+    expect(body.releaseId).toBe(releaseId);
+    expect(body.boards).toEqual([
+      expect.objectContaining({
+        providerId: 'bot',
+        deliveryMethod: 'cash',
+        priceCurrency: 'TWD',
+        sourcePublishedAt: '2026-12-09T03:50:00Z',
+        rates: { JPY: { unit: '1', buy: '0.2012', sell: '0.2088' } },
+      }),
+      expect.objectContaining({
+        deliveryMethod: 'account',
+        rates: { JPY: { unit: '1', buy: '0.2050', sell: '0.2070' } },
+      }),
+    ]);
+    expect(body.links.summary.href).toBe(`${API}summary.json`);
+    expect(body.links.current.purpose).toMatch(/驗證/);
+  });
+
+  it('current.json 與物件回應帶探索 Link 標頭', async () => {
+    await buildRelease();
+    const link = (await get('current.json')).headers.get('link') ?? '';
+    expect(link).toContain('rel="terms-of-service"');
+    expect(link).toContain('rel="service-doc"');
+    expect(link).toContain('summary.json>; rel="alternate"');
+  });
+
   it('rates 依幣別與交付方式篩選', async () => {
     await buildRelease();
     const body = await (await get('rates?from=twd&to=JPY&deliveryMethod=cash')).json();

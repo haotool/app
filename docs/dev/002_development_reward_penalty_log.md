@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+462
+> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+462
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,16 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-fx-api-agent-discovery-gap
+- 原因：外部 AI agent 從 current.json 入口只看到 releaseId 與 manifest 雜湊，不知道 latest／convert／status 存在，摘要工具截斷 90KB 的 latest.json，且 llms.txt 把 v2 舊 latest.json 與 v3 latest.json 混稱，導致誤判 v3 棄用
+- 解法：新增 summary.json 精簡牌告表；current.json 附 generatedAt 與 links（含用途）；Worker 加 RFC 8631 Link 標頭；llms.txt 頂端一句話指引並釐清 deprecation 只指 v2；探索連結以 FX_V3_DISCOVERY_LINKS 為單一來源
+
+- 日期：2026-12-10
+- ID：reward-fx-api-summary-contract-tests
+- 原因：新增端點與指標欄位若無測試，易破壞既有驗證器或回應格式
+- 解法：Worker 整合測試鎖定 summary 分組、ETag 與 Link 標頭；發布測試確認指標附加欄位後仍通過 validateCurrentRelease
 
 - 日期：2026-12-10
 - ID：penalty-history-raw-precision-and-stale-time

@@ -69,6 +69,8 @@ export const RATES_API = {
   v3Current: `${FX_V3_CANONICAL_BASE_URL}current.json`,
   /** v3 current pointer 備援（GitHub Raw，同一 data 分支路徑）。 */
   v3CurrentFallback: `${FX_V3_RAW_BASE_URL}current.json`,
+  /** 精簡牌告表：全部業者與幣別的買入／賣出原值，一般讀取首選（數 KB）。 */
+  v3Summary: `${FX_V3_CANONICAL_BASE_URL}summary.json`,
   /** 一次取得最新 release 全部報價（同一 releaseId 投影）。 */
   v3Latest: `${FX_V3_CANONICAL_BASE_URL}latest.json`,
   /** 資料來源健康度（心跳 + release）。 */
