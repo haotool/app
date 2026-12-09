@@ -242,6 +242,10 @@ export default function MultiConverter() {
                 {' · '}
                 {formatDisplayTime(lastUpdate, lastFetchedAt)}
               </p>
+              {/* 此區塊僅揭露臺銀牌告時間；各列實際換算來源依上方來源選擇，避免誤認為皆為臺銀報價。 */}
+              <p className={multiConverterLayoutTokens.info.text}>
+                各幣別換算依上方所選來源；切換為換錢所時，以該來源的牌告為準。
+              </p>
             </div>
           </section>
         )}
