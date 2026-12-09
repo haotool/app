@@ -1,3 +1,4 @@
+import { FX_PROVIDER_METADATA } from '../../../shared/fx/provider-metadata.mjs';
 import { FxContextControls } from '../features/ratewise/components/FxContextControls';
 import { getFxQuoteNotices } from '../features/ratewise/fxQuoteNotices';
 /**
@@ -230,6 +231,15 @@ export default function MultiConverter() {
             </div>
             <div className={multiConverterLayoutTokens.info.card}>
               <p className={multiConverterLayoutTokens.info.text}>
+                <a
+                  href={FX_PROVIDER_METADATA.bot.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-primary transition-colors"
+                >
+                  {FX_PROVIDER_METADATA.bot.name}牌告
+                </a>
+                {' · '}
                 {formatDisplayTime(lastUpdate, lastFetchedAt)}
               </p>
             </div>

@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+463
+> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+463
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,16 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：penalty-ratewise-check-time-labeled-as-source
+- 原因：牌告 lastUpdate 取自本站檢查時間，卻在多幣別頁、頁尾與備援徽章標示為「來源」時間，與單幣別頁的臺銀發布時間不一致
+- 解法：lastUpdate 改由 sourcePublishedAt 投影，測試鎖定來源時間；多幣別頁補臺銀來源連結
+
+- 日期：2026-12-09
+- ID：reward-ratewise-fintech-display-consistency
+- 原因：缺值匯率顯示為 0.0000、趨勢載入失敗誤報「無歷史」、負數格式殘留空白、小數位數兩處定義、過期門檻寫死在文案、來源徽章對比僅約 2.25:1
+- 解法：缺值改顯示「—」，趨勢錯誤獨立狀態，顯示位數收斂至 CURRENCY_DEFINITIONS，門檻改讀 FRESHNESS_MAX_HOURS，臺銀連結改讀 provider SSOT，徽章提升為 12px 一般 muted 色，並移除不可達的過期警告與未使用 formatAmountInput
 
 - 日期：2026-12-09
 - ID：reward-repo-hygiene-dead-code-sweep

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { MiniTrendChart, clampTooltipCenterX, type MiniTrendDataPoint } from '../MiniTrendChart';
+import { MiniTrendChart, type MiniTrendDataPoint } from '../MiniTrendChart';
+import { clampTooltipCenterX } from '../miniTrendChartLayout';
 
 // Store crosshair callback for testing
 let crosshairCallback: ((param: unknown) => void) | null = null;

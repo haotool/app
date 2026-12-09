@@ -18,7 +18,6 @@ export interface BoardRatesState {
   details: Record<string, RateDetails>;
   isLoading: boolean;
   error: Error | null;
-  warning: Error | null;
   lastUpdate: string | null;
   sourcePublishedAt: string | null;
   lastFetchedAt: string | null;
@@ -33,10 +32,7 @@ export function getFxBuildSnapshotQuotes(): QuoteSnapshot[] {
   return snapshotQuotes;
 }
 
-const latest = (
-  quotes: readonly QuoteSnapshot[],
-  key: 'sourcePublishedAt' | 'lastSuccessfulCheckAt',
-) =>
+const latest = (quotes: readonly QuoteSnapshot[], key: 'sourcePublishedAt') =>
   quotes
     .map((quote) => quote.sourceQuote[key])
     .filter((value): value is string => Boolean(value))
@@ -80,11 +76,13 @@ export function boardRatesFromQuotes(quotes: readonly QuoteSnapshot[]) {
       code === 'TWD' ? 1 : (board[code]?.cash.sell ?? null),
     ]),
   ) as Record<CurrencyCode, number | null>;
+  const sourcePublishedAt = latest(bot, 'sourcePublishedAt');
   return {
     rates,
     details,
-    lastUpdate: formatTaipeiTime(latest(bot, 'lastSuccessfulCheckAt')),
-    sourcePublishedAt: latest(bot, 'sourcePublishedAt'),
+    // lastUpdate 在 UI 標示為「來源」時間，必須是臺銀發布時間而非本站檢查時間。
+    lastUpdate: formatTaipeiTime(sourcePublishedAt),
+    sourcePublishedAt,
   };
 }
 
@@ -101,8 +99,6 @@ export function useFxBoardRates(): BoardRatesState & { refresh: () => Promise<vo
     ...board,
     isLoading: !hasBoard && fx.isLoading,
     error: !hasBoard && fx.error ? new Error(fx.error) : null,
-    // v3 刷新失敗由報價提示揭露，不重複顯示舊版過期警告。
-    warning: null,
     lastFetchedAt: live ? fx.lastFetchedAt : null,
     // 與舊版一致：只有刷新失敗而改用快照時才標示 fallback；首屏使用建置快照不算備援。
     source: live ? 'fx-v3' : fx.error ? 'fallback' : 'fx-v3-build-snapshot',

@@ -1,3 +1,4 @@
+import { FX_PROVIDER_METADATA } from '../../../../shared/fx/provider-metadata.mjs';
 import { FxContextControls } from './components/FxContextControls';
 import { FxQuoteDetails } from './components/FxQuoteDetails';
 /**
@@ -64,7 +65,6 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     rates: exchangeRates,
     isLoading: ratesLoading,
     error: ratesError,
-    warning: ratesWarning,
     lastUpdate,
     lastFetchedAt,
     sourcePublishedAt,
@@ -255,17 +255,6 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
             </div>
           )}
 
-          {ratesWarning && (
-            <div
-              role="status"
-              data-testid="ratewise-stale-rates-warning"
-              className="mb-3 flex items-center gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning-text"
-            >
-              <AlertCircle size={14} aria-hidden="true" />
-              <span>{t('errors.rateStaleWarning')}</span>
-            </div>
-          )}
-
           {/* 單幣別轉換區塊 - RWD 全頁面佈局 */}
           <section className={rateWiseLayoutTokens.section.className}>
             <div className={rateWiseLayoutTokens.card.className}>
@@ -341,10 +330,10 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
                 ) : (
                   <div
                     key="bank-badge"
-                    className="inline-flex items-center gap-2 text-[10px] text-text-muted/60"
+                    className="inline-flex items-center gap-2 text-xs text-text-muted"
                   >
                     <a
-                      href="https://rate.bot.com.tw/xrt?Lang=zh-TW"
+                      href={FX_PROVIDER_METADATA.bot.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 hover:text-primary transition-colors"

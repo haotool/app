@@ -109,6 +109,7 @@ export const SingleConverter = ({
   const { t } = useTranslation();
   const [trendData, setTrendData] = useState<MiniTrendDataPoint[]>([]);
   const [historyGap, setHistoryGap] = useState(false);
+  const [trendFailed, setTrendFailed] = useState(false);
   const [_loadingTrend, setLoadingTrend] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
   const [trendDateKey, setTrendDateKey] = useState(() => getLocalDateKey());
@@ -206,6 +207,7 @@ export const SingleConverter = ({
       try {
         if (!isMounted) return;
         setLoadingTrend(true);
+        setTrendFailed(false);
         if (!fxQuote) {
           setTrendData([]);
           return;
@@ -221,6 +223,8 @@ export const SingleConverter = ({
         );
       } catch {
         if (!isMounted) return;
+        // 載入失敗與「無歷史」分開呈現，避免把網路錯誤誤導成資料不存在。
+        setTrendFailed(true);
         setTrendData([]);
       } finally {
         if (isMounted) {
@@ -493,7 +497,11 @@ export const SingleConverter = ({
                   {trendData.length === 0 ? (
                     fxQuote !== undefined ? (
                       <p className="p-4 text-sm">
-                        {historyGap ? '歷史含缺值，暫不連線。' : '尚無此方向的可驗證歷史。'}
+                        {trendFailed
+                          ? '歷史資料暫時無法載入，請稍後下拉重新整理。'
+                          : historyGap
+                            ? '歷史含缺值，暫不連線。'
+                            : '尚無此方向的可驗證歷史。'}
                       </p>
                     ) : (
                       <TrendChartSkeleton />

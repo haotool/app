@@ -20,6 +20,7 @@
  *
  */
 
+import { FX_PROVIDER_METADATA } from '../../../shared/fx/provider-metadata.mjs';
 import { Link } from 'react-router-dom';
 import { ClientOnly } from 'vite-react-ssg';
 import { useTranslation } from 'react-i18next';
@@ -104,7 +105,7 @@ export function Footer() {
         {/* 匯率來源與更新時間 */}
         <div className="flex flex-col items-center justify-center gap-4 mb-6">
           <a
-            href="https://rate.bot.com.tw/xrt?Lang=zh-TW"
+            href={FX_PROVIDER_METADATA.bot.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl hover:bg-white/20 hover:border-white/30 transition-all duration-300 group"
@@ -258,7 +259,7 @@ export function Footer() {
         {/* 匯率來源與更新時間 */}
         <div className="flex flex-row items-center justify-center gap-4 mb-6">
           <a
-            href="https://rate.bot.com.tw/xrt?Lang=zh-TW"
+            href={FX_PROVIDER_METADATA.bot.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl hover:bg-white/20 hover:border-white/30 transition-all duration-300 group"
