@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.32.4
+
+### Patch Changes
+
+- 032ab21: 開放資料 API 的發布者與引用標示統一為「HaoRate 匯率好工具」；API 範例改為明確篩選現金／臨櫃報價的新台幣買日圓情境，AI 文件主題數量同步為 7 種。
+
 ## 2.32.3
 
 ### Patch Changes
