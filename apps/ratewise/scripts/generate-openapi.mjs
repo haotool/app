@@ -9,6 +9,7 @@ import { PROVIDER_RATES_PATH } from '../src/config/api-endpoints.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
 import { FX_PUBLISHER, FX_V2_SUNSET_DATE } from '../../shared/fx/publisher-metadata.mjs';
 import { FX_API_PROBLEMS } from '../../shared/fx/api-problems.mjs';
+import { FX_HEALTH_STATES } from '../../shared/fx/health.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -640,6 +641,23 @@ const FX_V3_QUERY_PATHS = {
       },
     },
   },
+  '/ratewise/api/v3/status.json': {
+    get: {
+      summary: '資料來源健康度',
+      description:
+        '合併最新 release 與每次排程檢查的心跳：state 回答「系統是否仍在正常檢查上游」，與報價本身的 freshness（依來源發布時間）分開判斷。release 未變但持續檢查成功為 healthy；最近成功檢查超過 delayedAfterMinutes 為 delayed；最近一次檢查失敗而仍提供最後有效資料為 degraded；release 中沒有該來源為 unavailable；沒有心跳可判斷為 unknown。一律回 200，以 state 表達。',
+      operationId: 'getFxV3Status',
+      tags: ['FX API v3'],
+      responses: {
+        200: {
+          description: '各來源健康度與整體狀態（取最嚴重者）',
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/HealthStatus' } },
+          },
+        },
+      },
+    },
+  },
   '/ratewise/api/v3/rates': {
     get: {
       summary: '依幣別與條件查詢報價',
@@ -704,7 +722,46 @@ const FX_V3_QUERY_PATHS = {
   },
 };
 
+const healthStateSchema = { type: 'string', enum: [...FX_HEALTH_STATES] };
+const nullableDateTime = { type: ['string', 'null'], format: 'date-time' };
+
 const FX_V3_VIEW_SCHEMAS = {
+  HealthStatus: {
+    type: 'object',
+    required: ['schemaVersion', 'state', 'servedAt', 'heartbeatAvailable', 'release', 'providers'],
+    properties: {
+      schemaVersion: { const: '1' },
+      state: healthStateSchema,
+      servedAt: { type: 'string', format: 'date-time' },
+      heartbeatAvailable: { type: 'boolean' },
+      release: {
+        oneOf: [{ type: 'null' }, { type: 'object', properties: releaseLinkProperties }],
+      },
+      providers: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['providerId', 'state'],
+          properties: {
+            providerId: { type: 'string' },
+            state: healthStateSchema,
+            expectedCheckIntervalMinutes: { type: 'integer' },
+            delayedAfterMinutes: { type: 'integer' },
+            checkStatus: {
+              type: ['string', 'null'],
+              enum: ['ok', 'failed', 'carried_forward', null],
+            },
+            lastChangedAt: { ...nullableDateTime, description: '報價內容最後變動並發布的時間' },
+            lastAttemptAt: { ...nullableDateTime, description: '最近一次排程檢查時間' },
+            lastSuccessfulCheckAt: {
+              ...nullableDateTime,
+              description: '最近一次確認上游正常的時間',
+            },
+          },
+        },
+      },
+    },
+  },
   Problem: problemSchema,
   QuoteSeriesSummary: quoteSeriesSummarySchema,
   LatestView: {
@@ -799,7 +856,7 @@ const FX_V3_PATHS = {
     get: {
       summary: '取得 v3 已驗證發布指標',
       description:
-        '回傳不可變 v3 manifest 的內容位址。用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。',
+        '回傳不可變 v3 manifest 的內容位址。用戶端必須先驗證 manifest 與 provider snapshot 的 SHA-256，再使用 canonical rate 試算。上游暫時無法取得時回最後一次驗證通過的 pointer，並帶 `X-FX-Last-Known-Good: true` 與 `Cache-Control: no-store`（查詢層與 status.json 同樣標示）。',
       operationId: 'getFxV3CurrentRelease',
       tags: ['FX API v3'],
       servers: [

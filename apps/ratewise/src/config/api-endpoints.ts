@@ -71,6 +71,8 @@ export const RATES_API = {
   v3CurrentFallback: `${FX_V3_RAW_BASE_URL}current.json`,
   /** 一次取得最新 release 全部報價（同一 releaseId 投影）。 */
   v3Latest: `${FX_V3_CANONICAL_BASE_URL}latest.json`,
+  /** 資料來源健康度（心跳 + release）。 */
+  v3Status: `${FX_V3_CANONICAL_BASE_URL}status.json`,
   /** 依條件查詢報價範例：新台幣買日圓現鈔。 */
   v3RatesExample: `${FX_V3_CANONICAL_BASE_URL}rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash`,
   /** 單次試算範例：10,000 新台幣買日圓現鈔（臺銀臨櫃）。 */

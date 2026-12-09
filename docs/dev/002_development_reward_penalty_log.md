@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+460
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+461
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-fx-provider-health-heartbeat
+- 原因：release 未變時 publisher 不更新任何時間，外部無法分辨「上游沒變」「系統停擺」「CDN 舊版本」，47 分鐘無變動即被誤判為停更
+- 解法：每次檢查寫入 fx-status 孤兒分支心跳；Worker status.json 合併心跳與 manifest 判定健康度並與報價 freshness 分離；新增每 30 分鐘端到端合成監測，canonical 驗證器擴充查詢層一致性檢查
 
 - 日期：2026-12-09
 - ID：reward-public-repo-hygiene-guard

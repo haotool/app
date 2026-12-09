@@ -388,6 +388,7 @@ function buildOpenDataMd() {
 | v3 convert（一次試算） | \`${RATES_API.v3ConvertExample}\` |
 | v3 rates（依條件查詢） | \`${RATES_API.v3RatesExample}\` |
 | v3 latest.json（同一 release 全部報價） | \`${RATES_API.v3Latest}\` |
+| v3 status.json（資料來源健康度） | \`${RATES_API.v3Status}\` |
 | v3 current pointer（canonical，SHA-256 可驗證入口） | \`${RATES_API.v3Current}\` |
 | v3 current pointer（備援，GitHub Raw） | \`${RATES_API.v3CurrentFallback}\` |
 | legacy 最新匯率（已棄用，jsDelivr CDN） | \`${RATES_API.latestCdn}\` |

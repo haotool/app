@@ -276,7 +276,20 @@ describe('security-headers worker', () => {
 
       globalThis.fetch = vi.fn().mockResolvedValue(new Response('{"tampered":true}'));
       await worker.fetch(new Request(v3Url(`objects/${'d'.repeat(64)}.json`)));
-      expect([...store.keys()]).toEqual([v3Url('current.json')]);
+      expect([...store.keys()]).toEqual([v3Url('current.json'), v3Url('__lkg/current.json')]);
+
+      // Last Known Good：pointer 快取過期且上游失敗時，回最後驗證通過的 pointer 並標示、不快取。
+      store.delete(v3Url('current.json'));
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response('', { status: 503 }));
+      const lkg = await worker.fetch(new Request(v3Url('current.json')));
+      expect(lkg.status).toBe(200);
+      expect(await lkg.text()).toBe(body);
+      expect(lkg.headers.get('x-fx-last-known-good')).toBe('true');
+      expect(lkg.headers.get('cache-control')).toBe('no-store');
+
+      // 上游明確 404（尚無 release）不使用 LKG。
+      globalThis.fetch = vi.fn().mockResolvedValue(new Response('', { status: 404 }));
+      expect((await worker.fetch(new Request(v3Url('current.json')))).status).toBe(404);
     });
   });
 

@@ -1,0 +1,46 @@
+name: FX API Monitor
+
+# 正式站匯率 API 端到端合成監測：current → manifest → objects 驗證、查詢層一致性與資料來源健康度。
+# status.json 非 healthy（排程停擺、上游失敗、release 缺失）即 job 標紅，由 GitHub 失敗通知曝光。
+# GitHub schedule 可能延遲；主要新鮮度保證仍是 Cloudflare Cron（fx-scheduler），本監測為第二道防線。
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fx-api-monitor
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.10.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify production FX API end to end
+        timeout-minutes: 5
+        run: node scripts/verify-fx-v3-canonical.mjs --require-healthy

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error Worker 由 Cloudflare runtime 執行，這裡以整合測試方式直接匯入 JS 檔。
 import worker from '../../../../security-headers/src/worker.js';
+// @ts-expect-error 驗證腳本為 Node ESM，無型別宣告；以整合測試直接匯入。
+import { verifyCanonicalDelivery } from '../../../../scripts/verify-fx-v3-canonical.mjs';
 import {
   buildProviderSnapshot,
   buildReleaseManifest,
@@ -11,6 +13,7 @@ import {
 const RAW_BASE = 'https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/';
 const API = 'https://app.haotool.org/ratewise/api/v3/';
 const NOW = '2026-12-09T04:00:00Z';
+const HEARTBEAT_URL = 'https://raw.githubusercontent.com/haotool/app/fx-status/status.json';
 
 const row = {
   providerId: 'bot',
@@ -34,7 +37,7 @@ async function sha256(text: string) {
 }
 
 /** 以真實 FX Core 建出 current → manifest → snapshot，並回傳 Raw 路徑對照表。 */
-async function buildRelease() {
+async function buildRelease(heartbeat: unknown = null) {
   const quotes = [
     ...normalizeQuote(row),
     ...normalizeQuote({
@@ -75,6 +78,11 @@ async function buildRelease() {
     [`objects/${snapshotSha}.json`, snapshotBody],
   ]);
   globalThis.fetch = vi.fn((url: string) => {
+    if (String(url) === HEARTBEAT_URL) {
+      return Promise.resolve(
+        heartbeat ? new Response(JSON.stringify(heartbeat)) : new Response('', { status: 404 }),
+      );
+    }
     const body = files.get(String(url).replace(RAW_BASE, ''));
     return Promise.resolve(new Response(body ?? 'Not Found', { status: body ? 200 : 404 }));
   }) as unknown as typeof fetch;
@@ -243,5 +251,96 @@ describe('匯率 API v3 查詢層（latest／rates／convert）', () => {
     const response = await get('rates?from=TWD&to=JPY');
     expect(response.status).toBe(502);
     expect((await response.json()).code).toBe('upstream-invalid');
+  });
+
+  it('status.json 合併心跳與 release：release 未變但持續檢查為 healthy，心跳停擺為 delayed', async () => {
+    const beat = (at: string) => ({
+      schemaVersion: '1',
+      providers: [
+        { providerId: 'bot', lastAttemptAt: at, lastCheckStatus: 'ok', lastSuccessfulCheckAt: at },
+      ],
+    });
+    const { releaseId } = await buildRelease(beat('2026-12-09T03:58:00Z'));
+    const healthy = await (await get('status.json')).json();
+    expect(healthy).toMatchObject({ state: 'healthy', heartbeatAvailable: true });
+    expect(healthy.release.releaseId).toBe(releaseId);
+    expect(healthy.providers[0]).toMatchObject({
+      providerId: 'bot',
+      state: 'healthy',
+      lastChangedAt: '2026-12-09T03:51:00Z',
+      lastSuccessfulCheckAt: '2026-12-09T03:58:00Z',
+    });
+
+    await buildRelease(beat('2026-12-09T03:00:00Z'));
+    expect((await (await get('status.json')).json()).state).toBe('delayed');
+
+    await buildRelease(null);
+    const unknown = await (await get('status.json')).json();
+    expect(unknown).toMatchObject({ state: 'unknown', heartbeatAvailable: false });
+
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('down')) as unknown as typeof fetch;
+    const down = await get('status.json');
+    expect(down.status).toBe(200);
+    expect(await down.json()).toMatchObject({ state: 'unavailable', release: null });
+  });
+
+  it('status.json 改用 Last Known Good 時標示降級且不快取', async () => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: (req: Request) => Promise.resolve(store.get(req.url)?.clone()),
+        put: (req: Request, res: Response) => {
+          store.set(req.url, res);
+          return Promise.resolve();
+        },
+      },
+    });
+    try {
+      await buildRelease();
+      const normal = await get('status.json');
+      expect(normal.headers.get('x-fx-last-known-good')).toBeNull();
+      expect(normal.headers.get('cache-control')).toBe('public, max-age=30');
+
+      for (const key of store.keys()) if (key.endsWith('/v3/current.json')) store.delete(key);
+      const upstream = globalThis.fetch;
+      globalThis.fetch = vi.fn((url: string) =>
+        String(url).endsWith('/current.json')
+          ? Promise.resolve(new Response('', { status: 503 }))
+          : upstream(url),
+      ) as unknown as typeof fetch;
+
+      const degraded = await get('status.json');
+      expect(degraded.headers.get('x-fx-last-known-good')).toBe('true');
+      expect(degraded.headers.get('cache-control')).toBe('no-store');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('正式網址驗證：發布恰好落在 latest 與 current 之間時重讀，不誤判紅燈', async () => {
+    const { releaseId } = await buildRelease();
+    const fetcher = (url: string | URL, init?: RequestInit) =>
+      worker.fetch(new Request(String(url), init));
+    let raced = false;
+    const racing = async (url: string | URL, init?: RequestInit) => {
+      const response = await fetcher(url, init);
+      if (!raced && String(url).endsWith('/latest.json')) {
+        raced = true;
+        return new Response(
+          JSON.stringify({ ...(await response.json()), releaseId: 'a'.repeat(64) }),
+        );
+      }
+      return response;
+    };
+    const result = await verifyCanonicalDelivery(API, racing as typeof fetch, { retryDelayMs: 0 });
+    expect(result.releaseId).toBe(releaseId);
+
+    const stale = (url: string | URL, init?: RequestInit) =>
+      String(url).endsWith('/latest.json')
+        ? Promise.resolve(new Response(JSON.stringify({ releaseId: 'a'.repeat(64), quotes: [{}] })))
+        : fetcher(url, init);
+    await expect(
+      verifyCanonicalDelivery(API, stale as typeof fetch, { retryDelayMs: 0 }),
+    ).rejects.toThrow('!= current');
   });
 });
