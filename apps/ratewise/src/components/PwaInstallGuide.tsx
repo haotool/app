@@ -77,7 +77,7 @@ function InAppBrowserCornerPointer() {
       className="pointer-events-none fixed right-3 top-[calc(env(safe-area-inset-top,0px)+0.5rem)] z-[60] flex animate-point-up-right items-center gap-1.5"
       aria-hidden="true"
     >
-      <span className="rounded-full bg-[rgb(var(--color-text))]/85 px-2.5 py-1 text-[11px] font-bold text-white shadow-card backdrop-blur">
+      <span className="rounded-full bg-[rgb(var(--color-text))]/85 px-2.5 py-1 text-caption font-bold text-white shadow-card backdrop-blur">
         右上角 ⋯ 開啟選單
       </span>
       <span className="relative inline-flex h-8 w-8 items-center justify-center">

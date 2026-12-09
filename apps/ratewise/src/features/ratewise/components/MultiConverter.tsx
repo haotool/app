@@ -274,7 +274,7 @@ export const MultiConverter = ({
                   </span>
                   <div className="min-w-0">
                     <div className="font-semibold text-sm leading-tight">{code}</div>
-                    <div className="text-[11px] font-medium text-text leading-tight truncate">
+                    <div className="text-caption font-medium text-text leading-tight truncate">
                       {t(`currencies.${code}`)}
                     </div>
                   </div>
@@ -310,7 +310,7 @@ export const MultiConverter = ({
                   </div>
                   {/* 基準列底色為 primary/10，muted 灰對比不足 4.5:1，改用主文字色。 */}
                   <div
-                    className={`text-[11px] text-right leading-tight tabular-nums mt-0.5 ${isBase ? 'text-text' : 'text-text-muted'}`}
+                    className={`text-caption text-right leading-tight tabular-nums mt-0.5 ${isBase ? 'text-text' : 'text-text-muted'}`}
                   >
                     {(() => {
                       const availability = getUnifiedRateAvailability(code);
@@ -319,7 +319,7 @@ export const MultiConverter = ({
 
                       return canToggle ? (
                         // 負 margin 讓 44px 觸控目標不撐高列高（WCAG 2.5.8）。
-                        // -my-[15px] = (min-h-11 44px − 行高 14px) / 2；行高 = text-[11px] × leading-tight 1.25。
+                        // -my-[15px] = (min-h-11 44px − 行高 14px) / 2；行高 = text-caption × leading-tight 1.25。
                         // 改 min-h、字級或 leading 時需同步重算，否則列高會被撐開。
                         <button
                           type="button"

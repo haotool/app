@@ -245,9 +245,9 @@ export const multiConverterLayoutTokens = {
   info: {
     wrapper: 'mt-4 flex-shrink-0',
     titleRow: 'flex items-center gap-2 px-1 mb-2 text-text-muted',
-    titleText: 'text-[13px] font-semibold',
+    titleText: 'text-label font-semibold',
     card: 'card p-4',
-    text: 'text-[10px] text-center opacity-60 font-medium',
+    text: 'text-2xs text-center opacity-60 font-medium',
   },
 } as const;
 
@@ -314,7 +314,7 @@ export const singleConverterLayoutTokens = {
 
     /** 匯率類型按鈕尺寸 */
     rateTypeButton:
-      'px-2 py-0.5 text-[11px] compact:px-1.5 compact:py-0.5 compact:text-[10px] short:px-1.5 short:py-0.5 short:text-[10px] tiny:px-1 tiny:py-0.5 tiny:text-[9px] micro:px-1 micro:py-0.5 micro:text-[9px] nano:px-1 nano:py-0.5 nano:text-[9px]',
+      'px-2 py-0.5 text-caption compact:px-1.5 compact:py-0.5 compact:text-2xs short:px-1.5 short:py-0.5 short:text-2xs tiny:px-1 tiny:py-0.5 tiny:text-3xs micro:px-1 micro:py-0.5 micro:text-3xs nano:px-1 nano:py-0.5 nano:text-3xs',
 
     /** 匯率類型圖示 - nano 隱藏 */
     rateTypeIcon:
@@ -324,7 +324,7 @@ export const singleConverterLayoutTokens = {
     rateText: 'text-2xl compact:text-xl short:text-lg tiny:text-base micro:text-sm nano:text-sm',
 
     /** 次要匯率文字 */
-    rateSubText: 'text-sm short:text-xs tiny:text-xs micro:text-[10px] nano:text-[10px]',
+    rateSubText: 'text-sm short:text-xs tiny:text-xs micro:text-2xs nano:text-2xs',
 
     /** 匯率文字區塊最小高度（含計價基準 pill 槽位，避免 async 載入位移） */
     rateTextBlock:
@@ -346,7 +346,7 @@ export const singleConverterLayoutTokens = {
 
     /** 換錢所來源 badge 容器（換錢所選中時顯示） */
     exchangeShopBadge:
-      'mx-auto inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] font-medium leading-tight text-text-muted/60',
+      'mx-auto inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-2xs font-medium leading-tight text-text-muted/60',
 
     /** 換錢所 badge 圖示 */
     exchangeShopBadgeIcon: 'h-3 w-3 shrink-0 text-primary/70',

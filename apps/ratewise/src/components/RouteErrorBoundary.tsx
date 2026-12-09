@@ -141,7 +141,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
         actionLabel={i18n.t('errors.reload')}
         description={i18n.t('errors.routeLoadFailedDescription')}
         icon={AlertCircle}
-        iconClassName="text-destructive"
+        iconClassName="text-danger"
         onAction={this.handleReload}
         title={i18n.t('errors.routeLoadFailedTitle')}
       />

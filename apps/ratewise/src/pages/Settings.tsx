@@ -142,7 +142,7 @@ export default function Settings() {
         {/* 介面風格區塊 */}
         <section className="mb-8">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.interfaceStyle')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.interfaceStyle')}</h2>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -196,7 +196,7 @@ export default function Settings() {
                   <span className="font-bold text-sm leading-tight">
                     {t(`styles.${option.value}` as Parameters<typeof t>[0])}
                   </span>
-                  <span className="text-[10px] opacity-60 leading-tight">
+                  <span className="text-2xs opacity-60 leading-tight">
                     {t(`styles.${option.value}Desc` as Parameters<typeof t>[0])}
                   </span>
                 </div>
@@ -228,7 +228,7 @@ export default function Settings() {
               </div>
               <span className="absolute inset-x-3 bottom-3 flex flex-col">
                 <span className="text-sm font-bold leading-tight">{t('styles.custom')}</span>
-                <span className="text-[10px] leading-tight text-text-muted">
+                <span className="text-2xs leading-tight text-text-muted">
                   {t('styles.customDesc')}
                 </span>
               </span>
@@ -254,7 +254,7 @@ export default function Settings() {
         {/* 語言區塊 - SSOT 風格 */}
         <section className="mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.language')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.language')}</h2>
           </div>
 
           <div className={segmentedSwitch.containerClass}>
@@ -288,7 +288,7 @@ export default function Settings() {
                   >
                     {option.flag}
                   </motion.span>
-                  <span className="text-[10px] font-bold">{option.label}</span>
+                  <span className="text-2xs font-bold">{option.label}</span>
                 </motion.button>
               );
             })}
@@ -298,7 +298,7 @@ export default function Settings() {
         {/* 匯率模式區塊 */}
         <section className="mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.rateMode')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.rateMode')}</h2>
           </div>
 
           <div className={segmentedSwitch.containerClass}>
@@ -332,7 +332,7 @@ export default function Settings() {
                       strokeWidth={isActive ? 2.5 : 1.8}
                     />
                   </motion.span>
-                  <span className="text-[10px] font-bold relative z-10">
+                  <span className="text-2xs font-bold relative z-10">
                     {t(option.labelKey as Parameters<typeof t>[0])}
                   </span>
                 </motion.button>
@@ -341,7 +341,7 @@ export default function Settings() {
           </div>
 
           {/* 說明文字 */}
-          <p className="text-[10px] opacity-50 mt-2 px-1 leading-relaxed">
+          <p className="text-2xs opacity-50 mt-2 px-1 leading-relaxed">
             {t(
               RATE_MODE_OPTIONS.find((o) => o.value === rateMode)?.descKey as Parameters<
                 typeof t
@@ -353,14 +353,14 @@ export default function Settings() {
         {/* 啟動畫面區塊 */}
         <section className="mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.splashScreen')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.splashScreen')}</h2>
           </div>
 
           <div className="card overflow-hidden divide-y divide-border">
             <div className="px-5 py-4 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm font-medium">{t('settings.splashScreen')}</p>
-                <p className="text-[10px] opacity-50 mt-0.5 leading-relaxed">
+                <p className="text-2xs opacity-50 mt-0.5 leading-relaxed">
                   {t('settings.splashScreenDesc')}
                 </p>
               </div>
@@ -401,13 +401,13 @@ export default function Settings() {
         {seasonActive && (
           <section className="mb-6">
             <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-              <h2 className="text-[13px] font-semibold">{t('settings.seasonal')}</h2>
+              <h2 className="text-label font-semibold">{t('settings.seasonal')}</h2>
             </div>
             <div className="card overflow-hidden">
               <div className="px-5 py-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{t('settings.seasonal')}</p>
-                  <p className="text-[10px] opacity-50 mt-0.5 leading-relaxed">
+                  <p className="text-2xs opacity-50 mt-0.5 leading-relaxed">
                     {t('settings.seasonalDesc')}
                   </p>
                 </div>
@@ -438,7 +438,7 @@ export default function Settings() {
         {/* 儲存與快取區塊 */}
         <section className="mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.storageCache')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.storageCache')}</h2>
           </div>
 
           <div className="card p-5">
@@ -454,7 +454,7 @@ export default function Settings() {
               </span>
               <span className="text-lg font-black">{t('settings.fiveMinutes')}</span>
             </div>
-            <p className="text-[10px] mt-2 opacity-40 font-medium text-center">
+            <p className="text-2xs mt-2 opacity-40 font-medium text-center">
               {t('settings.updateNote')}
             </p>
           </div>
@@ -463,7 +463,7 @@ export default function Settings() {
         {/* 資料管理區塊 */}
         <section className="mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.dataManagement')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.dataManagement')}</h2>
           </div>
 
           <div className="card overflow-hidden">
@@ -478,7 +478,7 @@ export default function Settings() {
         {/* 支援與資訊區塊 */}
         <section className="mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-[13px] font-semibold">{t('settings.supportInfo')}</h2>
+            <h2 className="text-label font-semibold">{t('settings.supportInfo')}</h2>
           </div>
 
           <div className="card overflow-hidden divide-y divide-border">
@@ -538,7 +538,7 @@ export default function Settings() {
 
         {/* 版本資訊 */}
         <footer className="text-center mt-8 pb-4">
-          <p className="text-[10px] opacity-40">{t('settings.copyright')}</p>
+          <p className="text-2xs opacity-40">{t('settings.copyright')}</p>
           <p className="text-xs font-mono opacity-60 mt-1">{getDisplayVersion()}</p>
         </footer>
       </div>

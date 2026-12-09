@@ -179,7 +179,7 @@ describe('ToastProvider', () => {
     expect(toast).toBeInTheDocument();
   });
 
-  it('applies destructive background for error type', () => {
+  it('applies danger background for error type', () => {
     const { container } = render(
       <ToastProvider>
         <TestComponent />
@@ -188,8 +188,8 @@ describe('ToastProvider', () => {
 
     fireEvent.click(screen.getByTestId('error-btn'));
 
-    // Error toast should have bg-destructive background (v5.0: 淡化主色設計)
-    const toast = container.querySelector('[class*="bg-destructive"]');
+    // Error toast should have bg-danger background (v5.0: 淡化主色設計)
+    const toast = container.querySelector('[class*="bg-danger"]');
     expect(toast).toBeInTheDocument();
   });
 

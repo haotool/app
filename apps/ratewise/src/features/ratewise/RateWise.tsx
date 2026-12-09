@@ -347,7 +347,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
                 )}
               </AnimatePresence>
             ) : (
-              <span className="invisible block text-[10px]" aria-hidden="true">
+              <span className="invisible block text-2xs" aria-hidden="true">
                 &#8203;
               </span>
             )}

@@ -68,8 +68,22 @@ export const typographyTokens = {
 
   /** 字型大小比例表 */
   fontSize: {
-    /** 10px - 極小標籤 */
-    '2xs': { size: '0.625rem', lineHeight: '0.875rem', class: 'text-[10px]' },
+    /*
+     * 以下為 Tailwind 預設比例之外的自訂階層：僅設定 font-size、不帶行高，
+     * 行高沿用父層或搭配 leading-* 指定（等同原本的 text-[Npx] 行為）。
+     */
+    /** 9px - 極窄螢幕微型標籤 */
+    '3xs': { size: '0.5625rem', class: 'text-3xs' },
+    /** 10px - 極小標籤、輔助說明 */
+    '2xs': { size: '0.625rem', class: 'text-2xs' },
+    /** 11px - 圖說、徽章、導覽列標籤 */
+    caption: { size: '0.6875rem', class: 'text-caption' },
+    /** 13px - 區塊小標、程式碼片段 */
+    label: { size: '0.8125rem', class: 'text-label' },
+    /** 15px - 長文閱讀內文（SEO / 指南頁） */
+    prose: { size: '0.9375rem', class: 'text-prose' },
+    /** 28px - 內容頁主標題 */
+    display: { size: '1.75rem', class: 'text-display' },
     /** 12px - 小標籤、說明文字 */
     xs: { size: '0.75rem', lineHeight: '1rem', class: 'text-xs' },
     /** 14px - 次要內容 */

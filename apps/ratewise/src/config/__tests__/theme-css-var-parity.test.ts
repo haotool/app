@@ -19,8 +19,9 @@ import { describe, expect, it } from 'vitest';
 /**
  * 全鍵聯集下限（刪鍵需同步下修並附計畫依據）。
  * 2026-12-09：移除舊聖誕彩蛋的 19 個 --color-seasonal-* 變數（新版季節氛圍不使用主題變數），120 → 100。
+ * 2026-12-10：destructive 併入 danger，移除 --color-destructive / -hover / -foreground 3 鍵，100 → 99。
  */
-const MIN_UNION_KEY_COUNT = 100;
+const MIN_UNION_KEY_COUNT = 99;
 
 /** legacy primary 系列 SSOT 鍵集合（9 鍵，Plan 013 守門對象） */
 const REQUIRED_PRIMARY_KEYS = [

@@ -46,7 +46,7 @@ export function AuthorityGuidePage({ page }: AuthorityGuidePageProps) {
 
           <section className="mb-6 card p-5">
             <h2 className="mb-3 text-lg font-bold text-text">重點整理</h2>
-            <ol className="space-y-2.5 text-[15px] text-text">
+            <ol className="space-y-2.5 text-prose text-text">
               {page.highlights.map((highlight, index) => (
                 <li key={highlight} className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
@@ -66,7 +66,7 @@ export function AuthorityGuidePage({ page }: AuthorityGuidePageProps) {
                   <h2 className="text-base font-semibold text-text">{section.title}</h2>
                   <ChevronDown size={18} aria-hidden="true" className={chevronClass} />
                 </summary>
-                <div className="space-y-3 pb-5 text-[15px] text-text-muted">
+                <div className="space-y-3 pb-5 text-prose text-text-muted">
                   {section.paragraphs.map((paragraph) => (
                     <p key={paragraph} className="leading-7">
                       {paragraph}
@@ -84,10 +84,10 @@ export function AuthorityGuidePage({ page }: AuthorityGuidePageProps) {
                 {page.faqContent.map((item) => (
                   <details key={item.question} className="group px-5">
                     <summary className={summaryClass}>
-                      <h3 className="text-[15px] font-semibold text-text">{item.question}</h3>
+                      <h3 className="text-prose font-semibold text-text">{item.question}</h3>
                       <ChevronDown size={18} aria-hidden="true" className={chevronClass} />
                     </summary>
-                    <p className="pb-5 text-[15px] leading-7 text-text-muted">{item.answer}</p>
+                    <p className="pb-5 text-prose leading-7 text-text-muted">{item.answer}</p>
                   </details>
                 ))}
               </div>

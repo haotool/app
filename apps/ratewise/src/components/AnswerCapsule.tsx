@@ -14,7 +14,7 @@ export function AnswerCapsule({ title = '快速答案', items }: AnswerCapsulePr
       <div className="divide-y divide-primary/10">
         {items.map((item) => (
           <article key={item.question} className="py-3 first:pt-0 last:pb-0">
-            <h3 className="mb-1 text-[15px] font-semibold text-text">{item.question}</h3>
+            <h3 className="mb-1 text-prose font-semibold text-text">{item.question}</h3>
             <p className="text-sm leading-6 text-text-muted">{item.answer}</p>
           </article>
         ))}

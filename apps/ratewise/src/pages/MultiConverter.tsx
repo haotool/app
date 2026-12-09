@@ -155,7 +155,7 @@ export default function MultiConverter() {
         {seoHelmet}
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="card p-8 max-w-md w-full text-center">
-            <AlertCircle className="text-destructive mx-auto" size={48} />
+            <AlertCircle className="text-danger mx-auto" size={48} />
             <h1 className="text-2xl font-bold text-text mt-4">{t('errors.rateLoadFailed')}</h1>
             <p className="text-text-muted mt-2 mb-6">{t('errors.networkCheckRetry')}</p>
             <button

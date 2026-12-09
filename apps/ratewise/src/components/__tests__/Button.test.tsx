@@ -58,7 +58,7 @@ describe('Button Component', () => {
     it('danger 變體應該有正確的樣式', () => {
       render(<Button variant="danger">Danger</Button>);
       const button = screen.getByRole('button');
-      expect(button.className).toContain('bg-destructive');
+      expect(button.className).toContain('bg-danger');
       expect(button.className).toContain('text-white');
     });
   });

@@ -291,7 +291,7 @@ describe('Design Token System - BDD', () => {
       expect(multiConverterLayoutTokens).toBeDefined();
       expect(multiConverterLayoutTokens.content.className).toContain('py-4');
       expect(multiConverterLayoutTokens.card.className).toContain('card');
-      expect(multiConverterLayoutTokens.info.text).toContain('text-[10px]');
+      expect(multiConverterLayoutTokens.info.text).toContain('text-2xs');
     });
   });
 
@@ -326,7 +326,7 @@ describe('Design Token System - BDD', () => {
       expect(variants.primary.default).toContain('bg-primary');
       expect(variants.secondary.default).toContain('bg-surface-elevated');
       expect(variants.ghost.default).toContain('bg-transparent');
-      expect(variants.danger.default).toContain('bg-destructive');
+      expect(variants.danger.default).toContain('bg-danger');
     });
 
     it('應該有預組合的 pattern', async () => {
@@ -337,7 +337,7 @@ describe('Design Token System - BDD', () => {
       expect(patterns.primaryMd).toContain('h-10');
       expect(patterns.secondaryMd).toContain('bg-surface-elevated');
       expect(patterns.ghostMd).toContain('bg-transparent');
-      expect(patterns.dangerMd).toContain('bg-destructive');
+      expect(patterns.dangerMd).toContain('bg-danger');
     });
   });
 });

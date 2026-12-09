@@ -11,7 +11,14 @@
  */
 
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+// 直接引用 scale 模組：引入 design-tokens barrel 會把整包 token 拉進 cn() 的共用 chunk，precache 多出 8 筆。
+import { typographyTokens } from '../config/design-tokens/scale';
+
+// 自訂字級（text-caption 等）需註冊為 font-size，否則 twMerge 會誤判為文字色並互相覆蓋
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { 'font-size': [{ text: Object.keys(typographyTokens.fontSize) }] } },
+});
 
 /**
  * 合併 Tailwind 類別名稱

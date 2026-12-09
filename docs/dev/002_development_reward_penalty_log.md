@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+462
+> 本次分數變化：-2（reward 0、penalty 2、neutral 0）｜累計總分：+460
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,16 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-cn-barrel-import-precache-split
+- 原因：cn() 為註冊自訂字級改為引入 design-tokens barrel，所有元件共用的 classnames 把整包 token 拉進共用圖，Rolldown 多切 8 個 chunk，precache 105→115 筆超過 110 上限，SEO 稽核失敗
+- 解法：classnames 改為直接引用 design-tokens/scale（無相依），重建後 precache 回到 105 筆且 chunk 名單與 main 一致
+
+- 日期：2026-12-10
+- ID：penalty-type-scale-and-red-token-drift
+- 原因：89 處 text-[Npx] 任意字級繞過字級 SSOT，錯誤紅色同時有 danger 與 destructive 兩套 token，Kawaii 兩者值不同
+- 解法：字級 SSOT 新增 3xs／caption／label／prose／display 並收斂至剩 14 處；destructive 併入 danger 並移除 7 個主題的重複變數，cn() 註冊新字級避免被誤判為色彩
 
 - 日期：2026-12-10
 - ID：penalty-bot-pr-approval-first-batch-only
