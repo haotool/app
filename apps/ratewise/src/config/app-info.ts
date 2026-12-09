@@ -6,11 +6,10 @@
  */
 
 /**
- * 品牌原子（Brand Atoms）— 未來改名時只需改這兩個常數，
+ * 品牌原子（Brand Atoms）由 shared/fx/publisher-metadata 提供，與 API 發布者共用同一來源；
  * 其餘所有衍生值（name、page titles、描述等）會自動跟隨。
  */
-const BRAND_SHORT_NAME = 'HaoRate';
-const BRAND_SUBTITLE = '匯率好工具';
+import { BRAND_SHORT_NAME, BRAND_SUBTITLE } from '../../../shared/fx/publisher-metadata.mjs';
 
 // 品牌標準字拆分（showcase-twincoins SSOT）：前段墨色、後段主色強調。
 // 兩段串接必須等於 BRAND_SHORT_NAME。

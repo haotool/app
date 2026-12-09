@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+456
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+457
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-publisher-brand-ssot-v3-quote-example
+- 原因：API 發布者 FX_PUBLISHER 與 UI 的 APP_INFO 各自維護品牌，對外 manifest／OpenAPI／llms 仍要求標示舊名 RateWise；v3 範例取第一筆 quote，未區分現金／帳戶與通路
+- 解法：品牌原子移入 shared publisher-metadata 由兩端共用並加名稱一致契約測試；v3 新台幣買日圓現鈔範例抽成共同範本供 OpenData 與 llms-full 引用，主題數改由 STYLE_OPTIONS 推導
 
 - 日期：2026-12-09
 - ID：penalty-ratewise-multi-base-rate-line-contrast

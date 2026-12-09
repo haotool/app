@@ -15,6 +15,12 @@ import { FX_BANK_SOURCE_URL, FX_PROVIDER_METADATA } from '../../shared/fx/provid
 import { FX_V2_SUNSET_DATE, RATES_API } from '../src/config/api-endpoints.ts';
 import { AI_CRAWLER_TIERS, ALL_AI_CRAWLERS } from './lib/ai-crawlers.mjs';
 import { API_ATTRIBUTION } from '../src/config/seo-metadata/api-attribution.ts';
+import { STYLE_OPTIONS } from '../src/config/themes.ts';
+import { V3_QUOTE_EXAMPLE_JS, V3_QUOTE_EXAMPLE_PY } from '../src/config/v3-quote-example.ts';
+
+const THEME_COUNT = STYLE_OPTIONS.length;
+const THEME_LIST = STYLE_OPTIONS.map((o) => `${o.label}（${o.description}）`).join('、');
+const THEME_LABELS = STYLE_OPTIONS.map((o) => o.label).join('/');
 
 const BRAND_SHORT = APP_INFO.shortName;
 const BRAND_FULL = APP_INFO.name;
@@ -98,18 +104,18 @@ const FEATURES = [
   '7~30 天歷史趨勢圖：視覺化匯率波動，判斷換匯時機',
   '下拉更新（Pull to Refresh）：首頁下拉同步最新匯率',
   'PWA 離線使用：Service Worker 快取，無網路仍可換算',
-  '6 種主題風格：Zen（極簡專業）、Nitro（深色科技）、Kawaii（可愛粉嫩）、Classic（復古書卷）、Racing（黑紅賽車）、Forest（韓系簡約）',
+  `${THEME_COUNT} 種主題風格：${THEME_LIST}`,
 ];
 
 const content = `# ${BRAND_FULL} — 台灣最精準的匯率換算器
 
-> 顯示臺灣銀行牌告的實際買入賣出價（不是中間價），讓你換匯前就知道真正要付多少台幣。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣（共 ${SUPPORTED_CURRENCY_COUNT} 種，含 TWD）、現金與即期匯率切換、計算機快速輸入、收藏與拖曳排序、換算歷史、6 種主題風格、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
+> 顯示臺灣銀行牌告的實際買入賣出價（不是中間價），讓你換匯前就知道真正要付多少台幣。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣（共 ${SUPPORTED_CURRENCY_COUNT} 種，含 TWD）、現金與即期匯率切換、計算機快速輸入、收藏與拖曳排序、換算歷史、${THEME_COUNT} 種主題風格、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
 
 Version: v${VERSION}
 
 ## Answer Capsule (Quick Q&A)
 
-- Q: ${BRAND_SHORT} 提供什麼？ A: 顯示臺灣銀行牌告的實際買入賣出價（非中間價）的即時匯率換算工具。內建計算機鍵盤（支援四則運算）、快速金額按鈕、收藏管理、拖曳排序、換算歷史紀錄、7~30 天匯率趨勢圖、現金/即期匯率切換、6 種主題風格、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
+- Q: ${BRAND_SHORT} 提供什麼？ A: 顯示臺灣銀行牌告的實際買入賣出價（非中間價）的即時匯率換算工具。內建計算機鍵盤（支援四則運算）、快速金額按鈕、收藏管理、拖曳排序、換算歷史紀錄、7~30 天匯率趨勢圖、現金/即期匯率切換、${THEME_COUNT} 種主題風格、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
 - Q: 為什麼 ${BRAND_SHORT} 比其他匯率工具更精準？ A: 多數匯率工具只顯示中間價（mid-rate），而 ${BRAND_SHORT} 顯示臺灣銀行牌告的實際買入賣出四種報價（現金買入、現金賣出、即期買入、即期賣出），直接對應你在銀行換匯的真實金額。
 - Q: 匯率資料來源？ A: 臺灣銀行牌告匯率（現金買入/賣出、即期買入/賣出四種報價）。
 - Q: 更新頻率？ A: 約每 5 分鐘檢查更新。
@@ -131,7 +137,7 @@ Version: v${VERSION}
 - 支援貨幣：${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD（共 ${SUPPORTED_CURRENCY_COUNT} 種）
 - 更新頻率：約每 5 分鐘檢查更新
 - 匯率類型：現金買入、現金賣出、即期買入、即期賣出
-- 6 種主題風格（Zen/Nitro/Kawaii/Classic/Racing/Forest）
+- ${THEME_COUNT} 種主題風格（${THEME_LABELS}）
 - i18n ${SUPPORTED_LANGUAGE_COUNT} 語言支援（${SUPPORTED_LANGUAGE_LABEL_TEXT}）
 
 ## Features
@@ -308,59 +314,24 @@ Compact index: ${BASE_URL}llms.txt
 
 ## 快速入門 (Quick Start for AI Agents)
 
-${BRAND_SHORT} 提供公開讀取的 v3 current pointer 與 legacy 相容 JSON（無需 API Key，CORS 已啟用）。v3 使用前必須驗證 manifest 與每個 object 的 SHA-256；以下金額計算區塊明確使用 legacy adapter，該端點已棄用，將於 ${FX_V2_SUNSET_DATE}（臺北時間）停止更新、檔案凍結保留。
+${BRAND_SHORT} 提供公開讀取的 v3 current pointer（無需 API Key，CORS 已啟用）。以下範例是官方共同範本：讀取 current → 驗證 manifest 與 snapshot 的 SHA-256 → 依方向、交付方式（cash／account）、通路與 status 篩選唯一一筆報價。查無或多筆符合時應回報，不可取第一筆代替。legacy latest.json 已棄用，將於 ${FX_V2_SUNSET_DATE}（臺北時間）停止更新，僅見下方相容章節。
 
-### Step 1 — 取得即時匯率
+### Step 1 — 取得報價（範例：新台幣買日圓現鈔，臺銀臨櫃）
 
 \`\`\`javascript
-// JavaScript / Node.js（legacy adapter 範例；新整合請使用上方 v3 current pointer）
-const response = await fetch(
-  'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json'
-);
-const data = await response.json();
-
-// 台幣買 USD（你拿 TWD 換 USD → 看台銀賣出價）
-const usdBuyRate = data.details.USD.cash.sell;    // e.g. 33.05
-const usdBuySpot = data.details.USD.spot.sell;    // e.g. 32.75
-
-// 台幣賣 JPY（你拿 JPY 換 TWD → 看台銀買入價）
-const jpyBuyRate = data.details.JPY.cash.buy;     // e.g. 0.2112
-
-console.log(\`1 USD = \${usdBuyRate} TWD（現金賣出）\`);
-console.log(\`最後更新：\${data.updateTime}\`);
+${V3_QUOTE_EXAMPLE_JS}
 \`\`\`
 
 \`\`\`python
-# Python（legacy adapter；新整合請先讀 v3 current pointer 並驗證 hash chain）
-import urllib.request, json
-
-url = 'https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json'
-with urllib.request.urlopen(url) as r:
-    data = json.loads(r.read())
-
-# 現金賣出（台幣換外幣用此價）
-usd_sell = data['details']['USD']['cash']['sell']   # e.g. 33.05
-jpy_sell = data['details']['JPY']['cash']['sell']   # e.g. 0.2185
-
-print(f"1 USD = {usd_sell} TWD（現金賣出）")
-print(f"更新時間：{data['updateTime']}")
+${V3_QUOTE_EXAMPLE_PY}
 \`\`\`
 
-### Step 2 — 計算換匯金額
+### Step 2 — 計算與標示
 
-\`\`\`javascript
-// 用戶想把 50,000 日圓換成台幣（現金交換）
-const jpyAmount = 50000;
-const jpyCashBuy = data.details.JPY.cash.buy;  // 台銀買入 JPY 的價格（台幣/JPY）
-const twdResult = jpyAmount * jpyCashBuy;
-// e.g. 50000 * 0.2112 = 10,560 TWD
-
-// 用戶想用台幣換 100 美元（現金交換）
-const usdTarget = 100;
-const usdCashSell = data.details.USD.cash.sell;  // 台銀賣出 USD 的價格（台幣/USD）
-const twdNeeded = usdTarget * usdCashSell;
-// e.g. 100 * 33.05 = 3,305 TWD
-\`\`\`
+- 試算固定為 received = sent × rate；rate 是「每 1 fromCurrency 可得的 toCurrency」。
+- 反方向（日圓換回台幣）改篩 fromCurrency=JPY、toCurrency=TWD，不可自行取倒數。
+- feeStatus=unknown 代表未含手續費，回覆時不得宣稱為最終實付金額。
+- 必須同時標示報價時間（sourceQuote.sourcePublishedAt，Asia/Taipei）與原始報價來源（臺灣銀行）。
 
 ### Step 3 — 導向使用者到計算機
 

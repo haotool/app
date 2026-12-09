@@ -33,11 +33,12 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = resolve(__dirname, '..');
-const APP_INFO_PATH = resolve(APP_ROOT, 'src/config/app-info.ts');
+// 品牌原子 SSOT：App UI 與 API 發布者共用。
+const APP_INFO_PATH = resolve(APP_ROOT, '../shared/fx/publisher-metadata.mjs');
 const SENTINEL = '__RENAME_DRILL_SENTINEL__';
 // 動態從 SSOT 讀取當前品牌字面值，確保改名後 drill 仍可執行；
 // 若硬編碼 'RateWise'，一旦真的完成改名，此腳本會在啟動階段直接 fail。
-const BRAND_SHORT_NAME_RE = /const BRAND_SHORT_NAME = '([^']+)';/;
+const BRAND_SHORT_NAME_RE = /export const BRAND_SHORT_NAME = '([^']+)';/;
 
 const TARGET_DIRS = [
   // 只掃描 prebuild 產出的 public/
@@ -110,7 +111,7 @@ function main() {
   const original = readFileSync(APP_INFO_PATH, 'utf-8');
   const brandMatch = BRAND_SHORT_NAME_RE.exec(original);
   if (!brandMatch) {
-    fail(`SSOT 內找不到 const BRAND_SHORT_NAME = '...'，rename-drill 無法定位`, 2);
+    fail(`SSOT 內找不到 export const BRAND_SHORT_NAME = '...'，rename-drill 無法定位`, 2);
   }
   const currentShortName = brandMatch[1];
   if (currentShortName === SENTINEL) {
@@ -161,8 +162,8 @@ function main() {
   try {
     info(`Step 2/5：把 BRAND_SHORT_NAME（'${currentShortName}'）改為 sentinel '${SENTINEL}'...`);
     const swapped = original.replace(
-      `const BRAND_SHORT_NAME = '${currentShortName}';`,
-      `const BRAND_SHORT_NAME = '${SENTINEL}';`,
+      `export const BRAND_SHORT_NAME = '${currentShortName}';`,
+      `export const BRAND_SHORT_NAME = '${SENTINEL}';`,
     );
     if (swapped === original) {
       fail('BRAND_SHORT_NAME 替換失敗（regex 沒命中）', 2);

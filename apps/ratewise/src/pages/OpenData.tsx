@@ -25,6 +25,7 @@ import {
 import { buildPublicRateProviderMetadata } from '../config/rateProviderPublicMetadata';
 import { SITE_CONFIG } from '../config/seo-paths';
 import rateModeStrategies from '../config/rate-mode-strategies.json';
+import { V3_QUOTE_EXAMPLE_JS, V3_QUOTE_EXAMPLE_PY } from '../config/v3-quote-example';
 import {
   CURRENCY_DEFINITIONS,
   SUPPORTED_FOREIGN_CURRENCY_COUNT,
@@ -143,50 +144,13 @@ curl -s "${RATES_API.historyCdnExample}"`,
     id: 'js',
     label: 'JavaScript',
     language: 'javascript',
-    code: `const currentUrl = "${RATES_API.v3Current}";
-const current = await fetch(currentUrl).then((res) => res.json());
-// 範例的發版指標與不可變物件都從 GitHub Raw 讀取。
-const base = new URL("./", currentUrl).toString();
-
-async function verifiedJson(ref) {
-  const text = await fetch(new URL(ref.path, base)).then((res) => res.text());
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (hash !== ref.sha256) throw new Error("SHA-256 mismatch");
-  return JSON.parse(text);
-}
-
-const manifest = await verifiedJson(current.manifest);
-const provider = manifest.providers.find(({ providerId }) => providerId === "bot");
-if (!provider) throw new Error("Taiwan Bank snapshot unavailable");
-const snapshot = await verifiedJson(provider.snapshot);
-const quote = snapshot.quotes.find((q) => q.fromCurrency === "USD" && q.toCurrency === "TWD");
-console.log(quote?.rate, quote?.sourceQuote.sourcePublishedAt);`,
+    code: V3_QUOTE_EXAMPLE_JS,
   },
   {
     id: 'python',
     label: 'Python',
     language: 'python',
-    code: `import hashlib
-import json
-import requests
-
-current_url = "${RATES_API.v3Current}"
-current = requests.get(current_url).json()
-# 範例的發版指標與不可變物件都從 GitHub Raw 讀取。
-base = current_url.rsplit("/", 1)[0] + "/"
-
-def verified_json(ref):
-    text = requests.get(base + ref["path"]).text
-    if hashlib.sha256(text.encode()).hexdigest() != ref["sha256"]:
-        raise ValueError("SHA-256 mismatch")
-    return json.loads(text)
-
-manifest = verified_json(current["manifest"])
-provider = next(p for p in manifest["providers"] if p["providerId"] == "bot")
-snapshot = verified_json(provider["snapshot"])
-quote = next(q for q in snapshot["quotes"] if q["fromCurrency"] == "USD" and q["toCurrency"] == "TWD")
-print(quote["rate"], quote["sourceQuote"]["sourcePublishedAt"])`,
+    code: V3_QUOTE_EXAMPLE_PY,
   },
   {
     id: 'html',
@@ -284,8 +248,7 @@ const SCHEMA_FIELDS = [
   {
     field: 'rates',
     type: 'object',
-    description:
-      '相容舊版的簡化參考匯率；App 與 API 新整合應優先使用 details 搭配 rateModeStrategies',
+    description: '相容舊版的簡化參考匯率；新整合請改用 v3 quotes（方向、交付方式與通路明確）',
   },
   { field: 'details', type: 'object', description: '各幣別完整四種報價（cash/spot × buy/sell）' },
   {
