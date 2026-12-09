@@ -57,6 +57,37 @@ describe('fx-status 心跳分支', () => {
     ]);
   });
 
+  it('讀取失敗或心跳損毀時中止，不以空白覆寫遠端既有心跳', () => {
+    publishFxStatus({ providerId: 'moneybox', ok: true, now: '2026-12-09T00:00:00Z', remote });
+    const before = git(remote, 'rev-parse', 'fx-status');
+
+    expect(() =>
+      publishFxStatus({ providerId: 'bot', ok: true, remote: join(dir, 'unreachable.git') }),
+    ).toThrow('fx-status read failed');
+
+    const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { input: '{broken' })
+      .toString()
+      .trim();
+    const tree = execFileSync('git', ['mktree'], { input: `100644 blob ${blob}\tstatus.json\n` })
+      .toString()
+      .trim();
+    const corrupt = git(
+      work,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.com',
+      'commit-tree',
+      tree,
+      '-m',
+      'corrupt',
+    );
+    git(work, 'push', '--quiet', '--force', remote, `${corrupt}:refs/heads/fx-status`);
+    expect(() => publishFxStatus({ providerId: 'bot', ok: true, remote })).toThrow();
+    expect(git(remote, 'rev-parse', 'fx-status')).toBe(corrupt);
+    expect(before).not.toBe(corrupt);
+  });
+
   it('拒絕不合法的 provider id', () => {
     expect(() => publishFxStatus({ providerId: '../x', ok: true, remote })).toThrow();
   });

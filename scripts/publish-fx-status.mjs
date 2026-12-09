@@ -28,14 +28,33 @@ function gitArgs(args) {
 const git = (args, options = {}) =>
   execFileSync('git', gitArgs(args), { encoding: 'utf8', ...options }).trim();
 
+/** 只有確認分支不存在才從空白開始；其他讀取或解析錯誤一律中止，避免覆寫其他 provider 的心跳。 */
 function readPrevious(remote) {
   try {
-    git(['fetch', '--quiet', '--depth=1', remote, FX_STATUS_BRANCH], { stdio: 'pipe' });
-    return JSON.parse(git(['show', `FETCH_HEAD:${FILE}`], { stdio: 'pipe' }));
-  } catch {
-    // 首次執行或分支遭刪除：從空白心跳開始。
-    return null;
+    git(['ls-remote', '--exit-code', remote, `refs/heads/${FX_STATUS_BRANCH}`], { stdio: 'pipe' });
+  } catch (error) {
+    if (error.status === 2) return { oid: '', previous: null };
+    throw new Error('fx-status read failed', { cause: error });
   }
+  git(['fetch', '--quiet', '--depth=1', remote, FX_STATUS_BRANCH], { stdio: 'pipe' });
+  const oid = git(['rev-parse', 'FETCH_HEAD']);
+  return { oid, previous: JSON.parse(git(['show', `${oid}:${FILE}`], { stdio: 'pipe' })) };
+}
+
+function buildCommit(status, providerId, now) {
+  const blob = git(['hash-object', '-w', '--stdin'], {
+    input: `${JSON.stringify(status, null, 2)}\n`,
+  });
+  const tree = git(['mktree'], { input: `100644 blob ${blob}\t${FILE}\n` });
+  return git(['commit-tree', tree, '-m', `chore(rates): ${providerId} heartbeat ${now}`], {
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: 'github-actions[bot]',
+      GIT_AUTHOR_EMAIL: 'github-actions[bot]@users.noreply.github.com',
+      GIT_COMMITTER_NAME: 'github-actions[bot]',
+      GIT_COMMITTER_EMAIL: 'github-actions[bot]@users.noreply.github.com',
+    },
+  });
 }
 
 export function publishFxStatus({
@@ -45,25 +64,16 @@ export function publishFxStatus({
   remote = 'origin',
 }) {
   if (!/^[a-z0-9-]{1,64}$/.test(providerId ?? '')) throw new Error('FX_PROVIDER is required');
-  const status = nextHeartbeat(readPrevious(remote), { providerId, now, ok });
-  if (!isValidHeartbeat(status)) throw new Error('Invalid heartbeat');
-  const blob = git(['hash-object', '-w', '--stdin'], {
-    input: `${JSON.stringify(status, null, 2)}\n`,
-  });
-  const tree = git(['mktree'], { input: `100644 blob ${blob}\t${FILE}\n` });
-  const commit = git(['commit-tree', tree, '-m', `chore(rates): ${providerId} heartbeat ${now}`], {
-    env: {
-      ...process.env,
-      GIT_AUTHOR_NAME: 'github-actions[bot]',
-      GIT_AUTHOR_EMAIL: 'github-actions[bot]@users.noreply.github.com',
-      GIT_COMMITTER_NAME: 'github-actions[bot]',
-      GIT_COMMITTER_EMAIL: 'github-actions[bot]@users.noreply.github.com',
-    },
-  });
   let lastError;
+  // 每次重試都重讀遠端並以 lease 推送：並行的其他 provider 先寫入時重新合併，不互相覆寫。
   for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const { oid, previous } = readPrevious(remote);
+    const status = nextHeartbeat(previous, { providerId, now, ok });
+    if (!isValidHeartbeat(status)) throw new Error('Invalid heartbeat');
+    const commit = buildCommit(status, providerId, now);
+    const ref = `refs/heads/${FX_STATUS_BRANCH}`;
     try {
-      git(['push', '--quiet', '--force', remote, `${commit}:refs/heads/${FX_STATUS_BRANCH}`], {
+      git(['push', '--quiet', `--force-with-lease=${ref}:${oid}`, remote, `${commit}:${ref}`], {
         stdio: 'pipe',
       });
       return status;
