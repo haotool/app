@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.32.2
+
+### Patch Changes
+
+- 586d38d: 安裝成 App 後恢復頂端 HaoRate LOGO 列，並修正 iOS 狀態列一帶的模糊霧化；聖誕氛圍移除金色星芒，改以燈串與冰晶呈現。設定頁的介面風格卡還原為原本的圓形色塊與陰影設計。
+
 ## 2.32.1
 
 ### Patch Changes
