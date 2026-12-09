@@ -7,15 +7,15 @@ import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts
 import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/health.mjs';
 
 /**
- * 安全標頭 Worker v7.1
+ * 安全標頭 Worker v7.2
  *
  * 處理 Cloudflare 無法以固定規則精準表達的安全邏輯。
  * 固定站點級政策由 Cloudflare Edge 管理，Worker 專注於路由分層 CSP、
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
- * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）、status.json 健康度、
- *   pointer Last Known Good（X-FX-Last-Known-Good）與 RFC 9457 problem+json 錯誤
+ * - v7.2: status.json 資料來源健康度（合併 fx-status 心跳與 release）與 pointer Last Known Good（X-FX-Last-Known-Good、no-store）
+ * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）與 RFC 9457 problem+json 錯誤
  * - v7.0: 匯率 API v3 canonical 交付（/ratewise/api/v3/ 代理 data 分支、edge 快取、sha256 驗證與 ETag）
  * - v6.9: RateWise API 與 OpenAPI 回應附加 terms-of-service Link
  * - v6.8: 移除已淘汰的 VERCEL_ORIGIN 回退，靜態 origin 僅由 STATIC_ORIGIN（Cloudflare Pages）決定
@@ -54,7 +54,7 @@ import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/
  * - v3.6: 改用 HTMLRewriter 解析 inline script
  */
 
-const SECURITY_POLICY_VERSION = '7.1';
+const SECURITY_POLICY_VERSION = '7.2';
 const CSP_REPORT_MAX_BYTES = 16 * 1024;
 const HASHED_ASSET_PATH = /^\/(?:[^/]+\/)?assets\/[^/]+-[A-Za-z0-9_-]{6,12}\.(?:js|css|mjs)$/;
 
