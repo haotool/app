@@ -156,8 +156,8 @@ export default function Settings() {
                 transition={transitions.instant}
                 className={`
                   relative p-3 h-20 flex flex-col justify-end overflow-hidden rounded-xl
-                  border border-black/[0.06] disabled:opacity-50
-                  ${style === option.value ? 'ring-2 ring-offset-2' : ''}
+                  shadow-sm disabled:opacity-50
+                  ${style === option.value ? 'ring-2 ring-offset-2 shadow-md' : ''}
                 `}
                 style={
                   {
@@ -170,11 +170,12 @@ export default function Settings() {
                 aria-pressed={style === option.value}
                 aria-label={`${t(`styles.${option.value}` as Parameters<typeof t>[0])} ${t(`styles.${option.value}Desc` as Parameters<typeof t>[0])}`}
               >
-                {/* 主題主色色票 */}
-                <span
-                  aria-hidden="true"
-                  className="absolute left-3 top-3 h-3 w-3 rounded-full"
+                {/* 裝飾圓形 */}
+                <motion.div
+                  className="absolute top-0 right-0 w-16 h-16 opacity-15 -mr-4 -mt-4 rounded-full"
                   style={{ backgroundColor: option.previewAccent }}
+                  animate={{ scale: style === option.value ? segmentedSwitch.activeIconScale : 1 }}
+                  transition={transitions.spring}
                 />
 
                 {/* 選中指示器 */}
@@ -210,7 +211,7 @@ export default function Settings() {
               aria-expanded={isThemeEditorOpen}
               aria-controls={isThemeEditorOpen ? 'custom-theme-editor' : undefined}
               onClick={() => setThemeEditorOpen(true)}
-              className={`relative h-20 overflow-hidden rounded-xl border border-black/[0.06] bg-surface p-3 text-left text-text disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
+              className={`relative h-20 overflow-hidden rounded-xl border border-border bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
             >
               <div className="absolute right-2 top-2 flex items-center gap-1.5" aria-hidden="true">
                 <span
