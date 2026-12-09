@@ -305,8 +305,11 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
 } as const;
 
-/** 臺灣銀行牌告發布時間（台北時間，YYYY/MM/DD HH:mm:ss） */
+/** 牌告時間（台北時間，YYYY/MM/DD HH:mm:ss）：臺銀發布時間；來源未提供時為本站檢查時間 */
 export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/09 22:21:00';
+
+/** 與 SEO_RATE_EXAMPLES_UPDATE_TIME 同一時間點的 ISO 8601，供 <time dateTime> */
+export const SEO_RATE_EXAMPLES_UPDATE_TIME_ISO = '2026-12-09T14:21:00.000Z';
 
 /** 臺灣銀行牌告發布時間（ISO 8601，供 <time dateTime>；來源未提供時為 null） */
 export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = '2026-12-09T14:21:00.000Z';

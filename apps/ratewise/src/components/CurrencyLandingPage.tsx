@@ -10,9 +10,9 @@ import { ExchangeRateApiAttribution } from './ExchangeRateApiAttribution';
 import { usePairAmountSEO } from '../hooks/usePairAmountSEO';
 import {
   SEO_RATE_EXAMPLES,
-  SEO_RATE_EXAMPLES_DATE,
   SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT,
   SEO_RATE_EXAMPLES_UPDATE_TIME,
+  SEO_RATE_EXAMPLES_UPDATE_TIME_ISO,
 } from '../config/generated/seo-rate-examples';
 import { buildAmountInsight } from '../config/amountPageInsight';
 import { AmountInsightCard } from './AmountInsightCard';
@@ -237,8 +237,9 @@ export function CurrencyLandingPage({
                 {/* 更新時間戳：Perplexity 新鮮度信號，AI 引擎優先引用有明確更新時間的頁面。 */}
                 <p className="text-text-muted text-xs mt-2 flex items-center gap-1.5">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-success" />
-                  臺灣銀行牌告：
-                  <time dateTime={SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT ?? SEO_RATE_EXAMPLES_DATE}>
+                  {/* 來源缺發布時間時顯示的是本站檢查時間，標籤須如實區分。 */}
+                  {SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT ? '臺灣銀行牌告：' : '本站檢查：'}
+                  <time dateTime={SEO_RATE_EXAMPLES_UPDATE_TIME_ISO}>
                     {SEO_RATE_EXAMPLES_UPDATE_TIME.slice(0, 16)}
                   </time>
                   （台北時間）
