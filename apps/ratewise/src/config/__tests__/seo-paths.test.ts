@@ -6,6 +6,9 @@ import {
   INDEXABLE_CANONICAL_PATHS,
   INDEXABLE_FORWARD_AMOUNTS,
   INDEXABLE_REVERSE_TWD_AMOUNTS,
+  PRERENDERED_FORWARD_AMOUNTS,
+  PRERENDERED_REVERSE_TWD_AMOUNTS,
+  RETIRED_AMOUNT_PRERENDER_PATHS,
   INDEXABLE_AMOUNT_SEO_PATHS,
   INDEXABLE_REVERSE_AMOUNT_SEO_PATHS,
   LIGHTHOUSE_CI_SMOKE_PATHS,
@@ -87,11 +90,14 @@ describe('SEO Paths Configuration', () => {
       expect(APP_CONFIG.seoPaths).toEqual(INDEXABLE_CANONICAL_PATHS);
     });
 
-    it('SEO_PATHS 應包含全部公開可索引路徑（含 206 個預渲染金額路由）', () => {
-      // SEO_PATHS = CONTENT_SEO_PATHS(9) + CURRENCY_SEO_PATHS(17) + REVERSE_CURRENCY_SEO_PATHS(17)
-      //          + CURRENCY_AMOUNT_SEO_PATHS(104) + REVERSE_CURRENCY_AMOUNT_SEO_PATHS(102) = 249
-      // 2026-04-08：金額路由現已完整預渲染為靜態 HTML，並包含在 sitemap 中
-      expect(SEO_PATHS).toHaveLength(249);
+    it('SEO_PATHS 只含可索引金額頁；其餘歷來金額頁僅預渲染不入 sitemap', () => {
+      // SEO_PATHS = CONTENT(9) + CURRENCY(17) + REVERSE_CURRENCY(17)
+      //          + INDEXABLE_AMOUNT(51) + INDEXABLE_REVERSE_AMOUNT(51) = 145
+      expect(SEO_PATHS).toHaveLength(145);
+      expect(SEO_PATHS).not.toContain('/usd-twd/1/');
+      expect(RETIRED_AMOUNT_PRERENDER_PATHS).toContain('/usd-twd/1/');
+      expect(PRERENDER_PATHS).toContain('/usd-twd/1/');
+      expect(RETIRED_AMOUNT_PRERENDER_PATHS.filter((p) => SEO_PATHS.includes(p))).toEqual([]);
       expect(SEO_PATHS).toContain('/');
       expect(SEO_PATHS).toContain('/faq/');
       expect(SEO_PATHS).toContain('/about/');
@@ -348,10 +354,17 @@ describe('SEO Paths Configuration', () => {
     });
 
     it('索引金額清單應由規則生成而非逐頁硬編碼', () => {
-      expect(INDEXABLE_FORWARD_AMOUNTS['usd']).toEqual([1, 10, 50, 100, 500, 1000]);
-      expect(INDEXABLE_REVERSE_TWD_AMOUNTS['usd']).toEqual([
-        10000, 30000, 50000, 100000, 200000, 300000,
-      ]);
+      expect(INDEXABLE_FORWARD_AMOUNTS['usd']).toEqual([100, 500, 1000]);
+      expect(INDEXABLE_REVERSE_TWD_AMOUNTS['usd']).toEqual([10000, 30000, 50000]);
+      // 可索引金額必為預渲染金額子集合，否則 sitemap 會指向未產生的頁面。
+      for (const [map, all] of [
+        [INDEXABLE_FORWARD_AMOUNTS, PRERENDERED_FORWARD_AMOUNTS],
+        [INDEXABLE_REVERSE_TWD_AMOUNTS, PRERENDERED_REVERSE_TWD_AMOUNTS],
+      ] as const) {
+        for (const [code, amounts] of Object.entries(map)) {
+          expect(all[code]).toEqual(expect.arrayContaining(amounts));
+        }
+      }
       expect(INDEXABLE_AMOUNT_SEO_PATHS).toContain('/usd-twd/500/');
       expect(INDEXABLE_REVERSE_AMOUNT_SEO_PATHS).toContain('/twd-usd/10000/');
       expect(INDEXABLE_AMOUNT_SEO_PATHS).not.toContain('/usd-twd/999/');

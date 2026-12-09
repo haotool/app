@@ -207,7 +207,11 @@ export function readBuildSnapshotRates(snapshot) {
   )?.sourceQuote;
   return {
     details: botBoardFromQuotes(quotes),
-    updateTime: formatTaipeiDateTime(latest('lastSuccessfulCheckAt')),
+    // 優先使用臺銀發布時間；來源未提供時退回本站檢查時間，頁面須改標為「本站檢查」。
+    updateTime: formatTaipeiDateTime(
+      latest('sourcePublishedAt') ?? latest('lastSuccessfulCheckAt'),
+    ),
+    updateTimeIso: latest('sourcePublishedAt') ?? latest('lastSuccessfulCheckAt'),
     sourcePublishedAt: latest('sourcePublishedAt'),
     moneyBoxRow,
   };
@@ -455,8 +459,18 @@ async function main() {
 
   lines.push(`} as const;`);
   lines.push(``);
-  lines.push(`/** 資料更新時間（台灣銀行） */`);
+  lines.push(
+    `/** 牌告時間（台北時間，YYYY/MM/DD HH:mm:ss）：臺銀發布時間；來源未提供時為本站檢查時間 */`,
+  );
   lines.push(`export const SEO_RATE_EXAMPLES_UPDATE_TIME = '${updateTime}';`);
+  lines.push(``);
+  lines.push(`/** 與 SEO_RATE_EXAMPLES_UPDATE_TIME 同一時間點的 ISO 8601，供 <time dateTime> */`);
+  lines.push(`export const SEO_RATE_EXAMPLES_UPDATE_TIME_ISO = '${twData.updateTimeIso}';`);
+  lines.push(``);
+  lines.push(`/** 臺灣銀行牌告發布時間（ISO 8601，供 <time dateTime>；來源未提供時為 null） */`);
+  lines.push(
+    `export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = ${twData.sourcePublishedAt ? `'${twData.sourcePublishedAt}'` : 'null'};`,
+  );
   lines.push(``);
   lines.push(
     `export const SEO_RATE_EXAMPLES_BOARD_DATE: string | null = ${formatBoardDateLiteral(getBoardDate(twData.sourcePublishedAt))};`,

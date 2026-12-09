@@ -56,6 +56,20 @@ describe('readBuildSnapshotRates', () => {
     expect(updateTime).toMatch(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/);
   });
 
+  it('來源缺發布時間時退回檢查時間，顯示字串與 ISO 為同一時間點', () => {
+    const snapshot = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../src/config/generated/fx-build-snapshot.json'),
+        'utf-8',
+      ),
+    );
+    for (const row of snapshot.sourceQuotes) row.sourcePublishedAt = null;
+    const { sourcePublishedAt, updateTime, updateTimeIso } = readBuildSnapshotRates(snapshot);
+    expect(sourcePublishedAt).toBeNull();
+    expect(updateTimeIso).toBeTruthy();
+    expect(formatTaipeiDateTime(updateTimeIso)).toBe(updateTime);
+  });
+
   it('臺北時間跨日', () => {
     expect(formatTaipeiDateTime('2026-12-07T16:30:00.000Z')).toBe('2026/12/08 00:30:00');
   });

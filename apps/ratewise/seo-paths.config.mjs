@@ -97,8 +97,11 @@ export const REVERSE_CURRENCY_SEO_PATHS = [
   '/twd-vnd/',
 ];
 
-/** 外幣→TWD 代表性 canonical 金額集合。 */
-export const INDEXABLE_FORWARD_AMOUNTS = {
+/**
+ * 外幣→TWD 預渲染金額（歷來曾公開的金額 URL）。全數維持 200，避免既有連結與索引失效；
+ * 不在 INDEXABLE 清單者 canonical 回幣對頁且不列入 sitemap（Google 建議以 canonical 合併近似頁）。
+ */
+export const PRERENDERED_FORWARD_AMOUNTS = {
   aud: [1, 20, 50, 100, 500, 1000],
   cad: [1, 20, 50, 100, 500, 1000],
   chf: [1, 10, 50, 100, 500, 1000],
@@ -118,8 +121,8 @@ export const INDEXABLE_FORWARD_AMOUNTS = {
   vnd: [10000, 50000, 100000, 500000, 1000000, 5000000],
 };
 
-/** TWD→外幣 代表性 canonical 金額集合。 */
-export const INDEXABLE_REVERSE_TWD_AMOUNTS = {
+/** TWD→外幣 預渲染金額（同上，為 INDEXABLE_REVERSE_TWD_AMOUNTS 的超集合）。 */
+export const PRERENDERED_REVERSE_TWD_AMOUNTS = {
   aud: [10000, 30000, 50000, 100000, 200000, 300000],
   cad: [10000, 30000, 50000, 100000, 200000, 300000],
   chf: [10000, 30000, 50000, 100000, 200000, 300000],
@@ -137,6 +140,52 @@ export const INDEXABLE_REVERSE_TWD_AMOUNTS = {
   thb: [5000, 10000, 30000, 50000, 100000, 200000],
   usd: [10000, 30000, 50000, 100000, 200000, 300000],
   vnd: [3000, 5000, 10000, 30000, 50000, 100000],
+};
+
+/**
+ * 外幣→TWD 可索引金額（sitemap／自我 canonical）。
+ * 只保留有搜尋需求的整數金額（Google 自動完成實測：1000 日圓、1 萬韓元、100 美金、100 歐元等）；
+ * 金額 1 與幣對頁「1 外幣等於多少台幣」重複，不另設索引頁。須為 PRERENDERED_FORWARD_AMOUNTS 子集合。
+ */
+export const INDEXABLE_FORWARD_AMOUNTS = {
+  aud: [100, 500, 1000],
+  cad: [100, 500, 1000],
+  chf: [100, 500, 1000],
+  cny: [100, 1000, 10000],
+  eur: [100, 500, 1000],
+  gbp: [100, 500, 1000],
+  hkd: [100, 1000, 10000],
+  idr: [100000, 1000000],
+  jpy: [1000, 5000, 10000, 50000, 100000],
+  krw: [10000, 50000, 100000],
+  myr: [100, 500, 1000],
+  nzd: [100, 500, 1000],
+  php: [1000, 5000, 10000],
+  sgd: [100, 500, 1000],
+  thb: [100, 1000, 10000],
+  usd: [100, 500, 1000],
+  vnd: [100000, 1000000],
+};
+
+/** TWD→外幣 可索引金額：出國常見預算 1／3／5 萬台幣。須為 PRERENDERED_REVERSE_TWD_AMOUNTS 子集合。 */
+export const INDEXABLE_REVERSE_TWD_AMOUNTS = {
+  aud: [10000, 30000, 50000],
+  cad: [10000, 30000, 50000],
+  chf: [10000, 30000, 50000],
+  cny: [10000, 30000, 50000],
+  eur: [10000, 30000, 50000],
+  gbp: [10000, 30000, 50000],
+  hkd: [10000, 30000, 50000],
+  idr: [10000, 30000, 50000],
+  jpy: [10000, 30000, 50000],
+  krw: [10000, 30000, 50000],
+  myr: [10000, 30000, 50000],
+  nzd: [10000, 30000, 50000],
+  php: [10000, 30000, 50000],
+  sgd: [10000, 30000, 50000],
+  thb: [10000, 30000, 50000],
+  usd: [10000, 30000, 50000],
+  vnd: [10000, 30000, 50000],
 };
 
 /**
@@ -158,6 +207,28 @@ export const INDEXABLE_REVERSE_AMOUNT_SEO_PATHS = REVERSE_CURRENCY_SEO_PATHS.fla
   const code = path.replace(/\//g, '').replace('twd-', '');
   return (INDEXABLE_REVERSE_TWD_AMOUNTS[code] ?? []).map((a) => `${path}${a}/`);
 });
+
+/** 只差在 INDEXABLE 之外的預渲染金額。 */
+const retiredAmounts = (prerendered, indexable, code) =>
+  (prerendered[code] ?? []).filter((a) => !(indexable[code] ?? []).includes(a));
+
+/**
+ * 預渲染但不索引的歷來金額頁：維持 200（不讓既有連結 404），canonical 回幣對頁、不列入 sitemap。
+ */
+export const RETIRED_AMOUNT_PRERENDER_PATHS = [
+  ...CURRENCY_SEO_PATHS.flatMap((path) => {
+    const code = path.replace(/\//g, '').replace('-twd', '');
+    return retiredAmounts(PRERENDERED_FORWARD_AMOUNTS, INDEXABLE_FORWARD_AMOUNTS, code).map(
+      (a) => `${path}${a}/`,
+    );
+  }),
+  ...REVERSE_CURRENCY_SEO_PATHS.flatMap((path) => {
+    const code = path.replace(/\//g, '').replace('twd-', '');
+    return retiredAmounts(PRERENDERED_REVERSE_TWD_AMOUNTS, INDEXABLE_REVERSE_TWD_AMOUNTS, code).map(
+      (a) => `${path}${a}/`,
+    );
+  }),
+];
 
 /** canonical 索引頁。 */
 export const INDEXABLE_CANONICAL_PATHS = [
@@ -196,7 +267,12 @@ export const APP_ONLY_PATHS = [...APP_ONLY_NOINDEX_PATHS];
 export const APP_ONLY_PRERENDER_PATHS = [...APP_ONLY_PATHS];
 
 /** 建置期輸出頁面。實際數量以 STATS 為準。 */
-export const PRERENDER_PATHS = [...SEO_PATHS, ...LEGAL_SSG_PATHS, ...APP_ONLY_PRERENDER_PATHS];
+export const PRERENDER_PATHS = [
+  ...SEO_PATHS,
+  ...RETIRED_AMOUNT_PRERENDER_PATHS,
+  ...LEGAL_SSG_PATHS,
+  ...APP_ONLY_PRERENDER_PATHS,
+];
 
 /** 支援的動態金額路由規則。 */
 export const SUPPORTED_DYNAMIC_AMOUNT_ROUTE_PATTERNS = [
@@ -208,7 +284,11 @@ export const SUPPORTED_DYNAMIC_AMOUNT_ROUTE_PATTERNS = [
  * 在構建時，vite-react-ssg 會調用此函數確定要預渲染哪些動態路由
  */
 export function getStaticAmountPaths() {
-  return [...INDEXABLE_AMOUNT_SEO_PATHS, ...INDEXABLE_REVERSE_AMOUNT_SEO_PATHS];
+  return [
+    ...INDEXABLE_AMOUNT_SEO_PATHS,
+    ...INDEXABLE_REVERSE_AMOUNT_SEO_PATHS,
+    ...RETIRED_AMOUNT_PRERENDER_PATHS,
+  ];
 }
 
 /** 統計資訊。 */
@@ -218,6 +298,7 @@ export const STATS = {
   reverseCurrency: REVERSE_CURRENCY_SEO_PATHS.length,
   currencyAmount: INDEXABLE_AMOUNT_SEO_PATHS.length,
   reverseCurrencyAmount: INDEXABLE_REVERSE_AMOUNT_SEO_PATHS.length,
+  retiredAmount: RETIRED_AMOUNT_PRERENDER_PATHS.length,
   legal: LEGAL_SSG_PATHS.length,
   appOnly: APP_ONLY_PRERENDER_PATHS.length,
   total: PRERENDER_PATHS.length,

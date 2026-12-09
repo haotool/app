@@ -178,7 +178,7 @@ describe('SEO SSOT', () => {
       expect(copy.title).toContain('買 100 美金要多少新台幣');
       expect(copy.title).not.toContain('100 美金換新台幣');
       expect(copy.description).toContain('買 100 美金');
-      expect(copy.description).toContain('所需台幣金額');
+      expect(copy.description).toMatch(/約需 NT\$[\d,]+/);
     });
 
     it('幣別頁 FAQ 與 schema 名稱應使用買外幣語意對齊 cashSell', () => {
@@ -188,7 +188,7 @@ describe('SEO SSOT', () => {
       const schema = JSON.stringify(content.jsonLd);
 
       expect(questions).toContain('買美金今日台銀賣出價是多少？');
-      expect(commonAmountQuestions).toContain('買 1 美金要多少台幣？');
+      expect(commonAmountQuestions).toContain('買 100 美金要多少台幣？');
       expect(questions).not.toContain('美金換台幣今日匯率是多少？');
       expect(schema).toContain('買美金所需台幣匯率');
       expect(schema).not.toContain('美金換台幣匯率');

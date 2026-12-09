@@ -5,7 +5,8 @@ import {
   SEO_RATE_EXAMPLES_BOARD_DATE,
   type RateExample,
 } from '../generated/seo-rate-examples';
-import { INDEXABLE_FORWARD_AMOUNTS } from '../seo-paths';
+import { INDEXABLE_FORWARD_AMOUNTS, INDEXABLE_REVERSE_TWD_AMOUNTS } from '../seo-paths';
+import { buildAmountInsight } from '../amountPageInsight';
 import {
   type FAQEntry,
   type RelatedGuideLink,
@@ -709,17 +710,27 @@ export function buildPairAmountSeo(
   direction: 'to-twd' | 'twd-to-foreign' = 'to-twd',
 ): PairAmountSeoCopy {
   const formatted = formatAmount(amount);
+  const ex = SEO_RATE_EXAMPLES[currencyCode];
+  const insight = ex ? buildAmountInsight(currencyCode, amount, direction, ex) : null;
+  const boardNote = SEO_RATE_EXAMPLES_BOARD_DATE ? ` ${SEO_RATE_EXAMPLES_BOARD_DATE} ` : '';
 
   if (direction === 'twd-to-foreign') {
+    // 描述帶入該金額實算結果，讓每個金額頁的摘要各自不同且可直接回答查詢。
+    const answer = insight
+      ? `依臺灣銀行${boardNote}現金賣出價，${formatted} 台幣約可換 ${formatAmount(insight.result)} ${currencyCode}，比 Google 中間價少換 ${formatAmount(insight.resultAtMid - insight.result)} ${currencyCode}（約多付 NT$${formatAmount(Math.max(insight.extraTwdVsMid, 0))}）。`
+      : `${formatted} 台幣今日可換多少${currencyName}？`;
     return {
       title: `${formatted} 台幣換${currencyName}（TWD/${currencyCode}）— 台銀實際賣出價 | ${APP_INFO.shortName}`,
-      description: `${formatted} 台幣今日可換多少${currencyName}？${APP_INFO.shortName} 直接顯示台銀牌告現金賣出價（非中間價），資料約每 5 分鐘檢查更新，幫你出國換匯前精確估算可兌換的外幣金額，避免被中間價誤導。`,
+      description: `${answer}附常見台幣預算對照表與換回損失試算。`,
     };
   }
 
+  const answer = insight
+    ? `依臺灣銀行${boardNote}現金賣出價，買 ${formatted} ${currencyName}約需 NT$${formatAmount(insight.result)}，比 Google 中間價多付 NT$${formatAmount(Math.max(insight.extraTwdVsMid, 0))}${insight.sellBackTwd !== null ? `；用不完換回約剩 NT$${formatAmount(insight.sellBackTwd)}` : ''}。`
+    : `買 ${formatted} ${currencyName}今日要多少新台幣？`;
   return {
     title: `買 ${formatted} ${currencyName}要多少新台幣（${currencyCode}/TWD）— 台銀實際賣出價 | ${APP_INFO.shortName}`,
-    description: `買 ${formatted} ${currencyName}今日要多少新台幣？${APP_INFO.shortName} 直接顯示台銀牌告現金賣出價（非中間價），資料約每 5 分鐘檢查更新，幫你出國換匯前精確估算所需台幣金額，避免被中間價誤導。`,
+    description: `${answer}附常見金額對照表。`,
   };
 }
 
@@ -1074,7 +1085,9 @@ export function getReverseCurrencyLandingPageContent(
   const pathname = `/twd-${code.toLowerCase()}`;
   const displayName = forwardOverride.displayName;
 
-  const commonAmounts: CommonAmountEntry[] = override.popularTwdAmounts.map((amount) => ({
+  const commonAmounts: CommonAmountEntry[] = (
+    INDEXABLE_REVERSE_TWD_AMOUNTS[code.toLowerCase()] ?? override.popularTwdAmounts
+  ).map((amount) => ({
     amount,
     label: `${formatAmount(amount)} TWD`,
     question: `${formatAmount(amount)} 台幣可以換多少${displayName}？`,

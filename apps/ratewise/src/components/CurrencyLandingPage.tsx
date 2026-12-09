@@ -1,14 +1,22 @@
 /** 幣別 SEO 頁面共用元件：17 組幣對頁 SSOT 渲染，含 JSON-LD、常見金額操作與旅遊提示 */
 
 import { Link } from 'react-router-dom';
-import { ArrowLeft, HelpCircle, BookOpen, Calculator, Lightbulb } from 'lucide-react';
+import { ArrowLeft, HelpCircle, BookOpen, Lightbulb } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from './SEOHelmet';
 import { PageNavHeader } from './PageNavHeader';
 import { AnswerCapsule } from './AnswerCapsule';
 import { ExchangeRateApiAttribution } from './ExchangeRateApiAttribution';
 import { usePairAmountSEO } from '../hooks/usePairAmountSEO';
-import { SEO_RATE_EXAMPLES, SEO_RATE_EXAMPLES_DATE } from '../config/generated/seo-rate-examples';
+import {
+  SEO_RATE_EXAMPLES,
+  SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT,
+  SEO_RATE_EXAMPLES_UPDATE_TIME,
+  SEO_RATE_EXAMPLES_UPDATE_TIME_ISO,
+} from '../config/generated/seo-rate-examples';
+import { buildAmountInsight } from '../config/amountPageInsight';
+import { AmountInsightCard } from './AmountInsightCard';
+import { AmountConversionTable } from './AmountConversionTable';
 import type { AlternativeProvider } from '../config/generated/seo-rate-examples';
 import { APP_INFO, getCopyrightNotice } from '../config/app-info';
 import {
@@ -96,13 +104,16 @@ export function CurrencyLandingPage({
         return cashBuy > 0 ? 1 / cashBuy : null;
       })();
 
-  // 計算換算結果：to-twd = amount * cashSell；twd-to-foreign = amount / cashSell。
-  const amountResult =
-    amount !== null && cashSell !== null
-      ? isTwdToForeign
-        ? Math.round((amount / cashSell) * 100) / 100
-        : Math.round(amount * cashSell)
+  // 金額頁專屬試算（台幣支出進位、收入捨去，消除浮點尾差）；SSG 與 hydration 同源。
+  const amountRates =
+    rateExample && cashSell !== null
+      ? { cashSell, cashBuy: rateExample.cashBuy, marketMid: rateExample.marketMid }
       : null;
+  const amountInsight =
+    amount !== null && amountRates
+      ? buildAmountInsight(currencyCode, amount, direction, amountRates)
+      : null;
+  const amountResult = amountInsight?.result ?? null;
   const rateDifferenceSentence = buildRateDifferenceSentence({
     currencyCode,
     currencyName,
@@ -111,8 +122,6 @@ export function CurrencyLandingPage({
     bankMid: rateExample?.bankMid ?? null,
     cashSell,
   });
-
-  const formatNum = (n: number) => n.toLocaleString('zh-TW');
 
   // 換算器 CTA 深連結格式：/?amount=X&from=CODE&to=TWD（或反向）。
   const converterHref =
@@ -154,10 +163,9 @@ export function CurrencyLandingPage({
     return jsonLd;
   })();
 
+  // 非索引金額頁只以 canonical 合併回幣對頁；Google 不建議以 noindex 搭配 canonical 選擇。
   const robotsDirective =
-    amount !== null && !isIndexableAmount
-      ? 'noindex, follow'
-      : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
   const seoProps = {
     title: seoTitle,
@@ -228,9 +236,13 @@ export function CurrencyLandingPage({
                 </p>
                 {/* 更新時間戳：Perplexity 新鮮度信號，AI 引擎優先引用有明確更新時間的頁面。 */}
                 <p className="text-text-muted text-xs mt-2 flex items-center gap-1.5">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
-                  最後更新：
-                  <time dateTime={SEO_RATE_EXAMPLES_DATE}>{SEO_RATE_EXAMPLES_DATE}</time>
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-success" />
+                  {/* 來源缺發布時間時顯示的是本站檢查時間，標籤須如實區分。 */}
+                  {SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT ? '臺灣銀行牌告：' : '本站檢查：'}
+                  <time dateTime={SEO_RATE_EXAMPLES_UPDATE_TIME_ISO}>
+                    {SEO_RATE_EXAMPLES_UPDATE_TIME.slice(0, 16)}
+                  </time>
+                  （台北時間）
                 </p>
               </div>
             </div>
@@ -239,41 +251,16 @@ export function CurrencyLandingPage({
           {/* AEO/GEO 快速答案：AI 引擎直接引用的問答對，顯示在頁面頂部提升引用率。 */}
           <AnswerCapsule items={answerCapsule} />
 
-          {/* 金額換算結果卡（Wise-pattern）：?amount=X 存在時顯示靜態換算結果，爬蟲可索引。 */}
-          {amount !== null && amountResult !== null && cashSell !== null && (
-            <section className="mb-6 sm:mb-8">
-              <div className="card p-4 sm:p-5 bg-primary/5 border border-primary/30">
-                <div className="flex items-center gap-2 mb-3 text-xs font-black uppercase tracking-wider text-primary/60">
-                  <Calculator className="w-3.5 h-3.5" />
-                  <span>換算結果（台銀現金賣出參考）</span>
-                </div>
-                <div className="flex items-baseline gap-2 flex-wrap mb-1">
-                  <span className="text-[10px] text-text-muted">
-                    {isTwdToForeign
-                      ? `${formatNum(amount)} TWD`
-                      : `${formatNum(amount)} ${currencyCode}`}
-                  </span>
-                  <span className="text-text-muted text-sm">≈</span>
-                  <span className="text-2xl sm:text-3xl font-black text-primary">
-                    {isTwdToForeign
-                      ? `${formatNum(amountResult)} ${currencyCode}`
-                      : `${formatNum(amountResult)} TWD`}
-                  </span>
-                </div>
-                <p className="text-[10px] text-text-muted mb-4">
-                  {isTwdToForeign
-                    ? `參考台銀現金賣出 1 ${currencyCode} = ${cashSell} TWD（每日更新）。實際匯率以台銀牌告為準。`
-                    : `參考台銀現金賣出 1 ${currencyCode} = ${cashSell} TWD（每日更新）。實際匯率以台銀牌告為準。`}
-                </p>
-                <Link
-                  to={converterHref}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
-                >
-                  在換算器查看最新匯率
-                  <ArrowLeft className="w-4 h-4 rotate-180" />
-                </Link>
-              </div>
-            </section>
+          {/* 金額頁專屬試算：實付、與中間價差額、換回金額與來回損失。 */}
+          {amountInsight && cashSell !== null && (
+            <AmountInsightCard
+              insight={amountInsight}
+              currencyCode={currencyCode}
+              currencyName={currencyName}
+              cashSell={cashSell}
+              cashBuy={rateExample?.cashBuy}
+              converterHref={converterHref}
+            />
           )}
 
           {/* 精準換匯：為什麼看賣出價 */}
@@ -373,34 +360,17 @@ export function CurrencyLandingPage({
             </div>
           </section>
 
-          {/* Common Amounts Section */}
-          {commonAmounts.length > 0 && (
-            <section className="mb-6 sm:mb-8">
-              <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-                <h2 className="text-[13px] font-semibold">常見金額換算</h2>
-              </div>
-
-              <div className="card p-4 sm:p-5">
-                <p className="text-text-muted text-xs sm:text-sm mb-4">
-                  點擊常見金額，即可在本頁查看台銀現金賣出參考換算結果，或前往換算器取得最新即時匯率：
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {commonAmounts.map((entry) => (
-                    // Wise-pattern：路徑型 URL（/usd-twd/500/），可被 SSG 預渲染，Googlebot 直接索引靜態 HTML。
-                    <Link
-                      key={entry.amount}
-                      to={`${pathname.replace(/\/$/, '')}/${entry.amount}/`}
-                      className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface hover:bg-primary/10 transition-colors group text-left"
-                    >
-                      <h3 className="text-sm font-medium text-text group-hover:text-primary transition-colors">
-                        {entry.question}
-                      </h3>
-                      <ArrowLeft className="w-3.5 h-3.5 rotate-180 text-text-muted group-hover:text-primary transition-colors flex-shrink-0" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </section>
+          {/* 常見金額對照表：每列輸出實際試算數字並連到各金額頁。 */}
+          {commonAmounts.length > 0 && amountRates && (
+            <AmountConversionTable
+              entries={commonAmounts}
+              rates={amountRates}
+              direction={direction}
+              currencyCode={currencyCode}
+              currencyName={currencyName}
+              pathname={pathname.replace(/\/$/, '')}
+              currentAmount={amount}
+            />
           )}
 
           {/* Travel Tip Section */}

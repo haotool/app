@@ -6,6 +6,7 @@ import { APP_INFO, AUTHOR_PERSON, SEO_SOCIAL_LINKS } from '../app-info';
 import { DEFAULT_TITLE, GUIDE_PAGE_TITLE } from '../seo-static';
 import {
   SEO_RATE_EXAMPLES_BOARD_DATE,
+  SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT,
   SEO_RATE_EXAMPLES_DATE,
   type RateExample,
   type AlternativeProvider,
@@ -454,7 +455,7 @@ export function buildExchangeRateSpecificationJsonLd(
       price: String(rate),
       priceCurrency: toCurrency,
       description: rateDescription,
-      validFrom: SEO_RATE_EXAMPLES_DATE,
+      validFrom: SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT ?? SEO_RATE_EXAMPLES_DATE,
     },
   };
 }
@@ -492,7 +493,7 @@ export function buildAmountExchangeRateSpecificationJsonLd(
       price: String(rate),
       priceCurrency: toCurrency,
       description: rateDescription,
-      validFrom: SEO_RATE_EXAMPLES_DATE,
+      validFrom: SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT ?? SEO_RATE_EXAMPLES_DATE,
     },
   };
 }
