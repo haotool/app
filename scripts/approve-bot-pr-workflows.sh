@@ -25,7 +25,11 @@ fetch_any_run_count() {
 APPROVED=" "
 approve_pending() {
   local ids
-  ids=$(fetch_pending_ids)
+  # watch_and_approve 於 if 條件中呼叫時 errexit 失效，查詢失敗須明確中止，避免誤判為無待核准 run。
+  if ! ids=$(fetch_pending_ids); then
+    echo "::error::Failed to list pending pull_request runs for ${HEAD_SHA}."
+    exit 1
+  fi
   for RUN in $ids; do
     case "$APPROVED" in *" $RUN "*) continue ;; esac
     if gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN}/approve" >/dev/null; then
@@ -45,7 +49,12 @@ watch_and_approve() {
     sleep 5
     local before="$APPROVED"
     approve_pending
-    if [ "$(fetch_any_run_count)" -gt 0 ]; then seen=1; fi
+    local count
+    if ! count=$(fetch_any_run_count); then
+      echo "::error::Failed to count pull_request runs for ${HEAD_SHA}."
+      exit 1
+    fi
+    if [ "$count" -gt 0 ]; then seen=1; fi
     if [ "$seen" -eq 1 ] && [ "$before" = "$APPROVED" ]; then
       quiet=$((quiet + 1))
       # 連續 30 秒沒有新的待核准 run 才視為收斂。

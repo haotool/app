@@ -10,7 +10,7 @@ const SCRIPT = resolve(__dirname, '../approve-bot-pr-workflows.sh');
  * 以假 gh／sleep 模擬 pull_request run 陸續出現：run 101 於第 1 次輪詢出現、
  * 102 於第 3 次、103 於第 5 次。回歸 2026-12-09：舊腳本只核准第一批，CI 卡在 action_required。
  */
-function setupStubs() {
+function setupStubs(failPendingQuery = false) {
   const dir = mkdtempSync(join(tmpdir(), 'approve-stub-'));
   writeFileSync(join(dir, 'polls'), '0');
   writeFileSync(join(dir, 'approved'), '');
@@ -24,6 +24,7 @@ if [[ "$args" == *"/approve"* ]]; then
   id=$(echo "$args" | sed -E 's#.*/runs/([0-9]+)/approve.*#\\1#')
   echo "$id" >> "$D/approved"; exit 0
 fi
+${failPendingQuery ? 'if [[ "$args" != *"length"* ]]; then echo "HTTP 502" >&2; exit 1; fi' : ''}
 polls=$(cat "$D/polls")
 appeared=()
 [ "$polls" -ge 1 ] && appeared+=(101)
@@ -51,5 +52,25 @@ describe('approve-bot-pr-workflows.sh', () => {
     const approved = readFileSync(join(dir, 'approved'), 'utf8').trim().split('\n');
     expect(approved).toEqual(['101', '102', '103']);
     expect(out).toContain('are active');
+  });
+
+  it('待核准 run 查詢失敗時以非零結束，不可回報 are active', () => {
+    const dir = setupStubs(true);
+    let status = 0;
+    let stdout = '';
+    try {
+      execFileSync('bash', [SCRIPT, 'chore/x', 'abc123', '7'], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+        env: { PATH: `${dir}:${process.env['PATH']}`, GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't' },
+      });
+    } catch (error) {
+      const e = error as { status: number; stdout: string };
+      status = e.status;
+      stdout = e.stdout;
+    }
+    expect(status).toBe(1);
+    expect(stdout).toContain('Failed to list pending');
+    expect(stdout).not.toContain('are active');
   });
 });

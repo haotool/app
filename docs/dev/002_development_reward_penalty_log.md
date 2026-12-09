@@ -16,7 +16,7 @@
 - 日期：2026-12-10
 - ID：penalty-bot-pr-approval-first-batch-only
 - 原因：GitHub 改為 GITHUB_TOKEN 建立的 PR 需核准才跑 workflow，approve 腳本只核准第一批出現的 run，CI 晚幾秒建立即永遠停在 action_required，release 與每日匯差 PR 皆卡住
-- 解法：腳本改為觀察窗內逐批核准、連續 30 秒無新 run 才收斂，並以假 gh 模擬 run 陸續出現的回歸測試鎖定
+- 解法：腳本改為觀察窗內逐批核准、連續 30 秒無新 run 才收斂，查詢失敗明確非零結束；以假 gh 模擬 run 陸續出現與 API 失敗的回歸測試鎖定
 
 - 日期：2026-12-10
 - ID：reward-seo-snapshot-precise-schedule
