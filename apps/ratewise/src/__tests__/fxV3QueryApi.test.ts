@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @ts-expect-error Worker 由 Cloudflare runtime 執行，這裡以整合測試方式直接匯入 JS 檔。
+import worker from '../../../../security-headers/src/worker.js';
+import {
+  buildProviderSnapshot,
+  buildReleaseManifest,
+  estimate,
+  normalizeQuote,
+} from '../../../shared/fx/index';
+
+const RAW_BASE = 'https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/';
+const API = 'https://app.haotool.org/ratewise/api/v3/';
+const NOW = '2026-12-09T04:00:00Z';
+
+const row = {
+  providerId: 'bot',
+  subjectCurrency: 'JPY',
+  priceCurrency: 'TWD',
+  unitAmount: '1',
+  providerBuyPrice: '0.2012',
+  providerSellPrice: '0.2088',
+  dataKind: 'published_board' as const,
+  sourcePublishedAt: '2026-12-09T03:50:00Z',
+  fetchedAt: '2026-12-09T03:51:00Z',
+  lastSuccessfulCheckAt: '2026-12-09T03:51:00Z',
+  serviceCountry: 'TW',
+  deliveryMethod: 'cash' as const,
+  channel: 'branch' as const,
+};
+
+async function sha256(text: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** 以真實 FX Core 建出 current → manifest → snapshot，並回傳 Raw 路徑對照表。 */
+async function buildRelease() {
+  const quotes = [
+    ...normalizeQuote(row),
+    ...normalizeQuote({
+      ...row,
+      deliveryMethod: 'account',
+      providerBuyPrice: '0.2050',
+      providerSellPrice: '0.2070',
+    }),
+  ];
+  const snapshotBody = JSON.stringify(buildProviderSnapshot('bot', quotes));
+  const snapshotSha = await sha256(snapshotBody);
+  const manifestBody = JSON.stringify(
+    buildReleaseManifest({
+      generatedAt: '2026-12-09T03:51:00Z',
+      providers: [
+        {
+          providerId: 'bot',
+          snapshot: { path: `objects/${snapshotSha}.json`, sha256: snapshotSha },
+          checkStatus: 'ok',
+          lastSuccessfulCheckAt: '2026-12-09T03:51:00Z',
+        },
+      ],
+      history: [],
+      deprecation: { activatedAt: null, sunsetAt: null, replacement: 'https://example.test/' },
+    }),
+  );
+  const releaseId = await sha256(manifestBody);
+  const files = new Map([
+    [
+      'current.json',
+      JSON.stringify({
+        schemaVersion: '3.0',
+        releaseId,
+        manifest: { path: `releases/${releaseId}.json`, sha256: releaseId },
+      }),
+    ],
+    [`releases/${releaseId}.json`, manifestBody],
+    [`objects/${snapshotSha}.json`, snapshotBody],
+  ]);
+  globalThis.fetch = vi.fn((url: string) => {
+    const body = files.get(String(url).replace(RAW_BASE, ''));
+    return Promise.resolve(new Response(body ?? 'Not Found', { status: body ? 200 : 404 }));
+  }) as unknown as typeof fetch;
+  return { releaseId, quotes };
+}
+
+const get = (path: string, init?: RequestInit): Promise<Response> =>
+  worker.fetch(new Request(`${API}${path}`, init));
+
+describe('匯率 API v3 查詢層（latest／rates／convert）', () => {
+  const originalFetch = globalThis.fetch;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(NOW));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    globalThis.fetch = originalFetch;
+  });
+
+  it('latest.json 一次回傳同一 release 的全部報價，附 manifest 連結與 release ETag', async () => {
+    const { releaseId, quotes } = await buildRelease();
+    const response = await get('latest.json');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('etag')).toBe(`"latest-${releaseId}"`);
+    expect(response.headers.get('link')).toContain('rel="describedby"');
+    const body = await response.json();
+    expect(body.releaseId).toBe(releaseId);
+    expect(body.manifest.url).toBe(`${API}releases/${releaseId}.json`);
+    expect(body.quotes).toEqual(JSON.parse(JSON.stringify(quotes)));
+    expect(body.providers[0]).toMatchObject({ providerId: 'bot', checkStatus: 'ok' });
+
+    const notModified = await get('latest.json', {
+      headers: { 'If-None-Match': `"latest-${releaseId}"` },
+    });
+    expect(notModified.status).toBe(304);
+  });
+
+  it('rates 依幣別與交付方式篩選', async () => {
+    await buildRelease();
+    const body = await (await get('rates?from=twd&to=JPY&deliveryMethod=cash')).json();
+    expect(body.quotes).toHaveLength(1);
+    expect(body.quotes[0]).toMatchObject({ fromCurrency: 'TWD', toCurrency: 'JPY' });
+    expect(body.quotes[0].sourceQuote.deliveryMethod).toBe('cash');
+  });
+
+  it('convert 唯一報價時以 FX Core 試算，結果與 estimate() 相同', async () => {
+    const { quotes } = await buildRelease();
+    const response = await get('convert?from=TWD&to=JPY&amount=10000&deliveryMethod=cash');
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const cash = quotes.find(
+      (q) => q.fromCurrency === 'TWD' && q.sourceQuote.deliveryMethod === 'cash',
+    )!;
+    const expected = estimate(cash, {
+      fromCurrency: 'TWD',
+      toCurrency: 'JPY',
+      amount: '10000',
+      mode: 'EXACT_IN',
+    });
+    expect(body).toMatchObject({
+      fromAmount: expected.fromAmount,
+      toAmount: expected.toAmount,
+      rate: expected.rate,
+      mode: 'EXACT_IN',
+      feeStatus: 'unknown',
+      quoteAvailability: 'indicative_not_transaction_guarantee',
+      freshness: 'fresh',
+      providerCheckStatus: 'ok',
+      quoteId: cash.quoteId,
+      deliveryMethod: 'cash',
+      channel: 'branch',
+    });
+
+    const exactOut = await (
+      await get('convert?from=TWD&to=JPY&amount=50000&mode=EXACT_OUT&deliveryMethod=cash')
+    ).json();
+    expect(exactOut.toAmount).toBe('50000');
+    expect(exactOut.fromAmount).toBe(
+      estimate(cash, { fromCurrency: 'TWD', toCurrency: 'JPY', amount: '50000', mode: 'EXACT_OUT' })
+        .fromAmount,
+    );
+  });
+
+  it('多筆符合時回 422 ambiguous-quote 並列出可選組合，不代為挑價', async () => {
+    await buildRelease();
+    const response = await get('convert?from=TWD&to=JPY&amount=10000');
+    expect(response.status).toBe(422);
+    expect(response.headers.get('content-type')).toBe('application/problem+json; charset=utf-8');
+    const problem = await response.json();
+    expect(problem).toMatchObject({ status: 422, code: 'ambiguous-quote' });
+    expect(problem.candidates.map((c: { deliveryMethod: string }) => c.deliveryMethod)).toEqual([
+      'cash',
+      'account',
+    ]);
+  });
+
+  it('參數錯誤回 400 problem+json 並逐項列出；查無報價回 404', async () => {
+    await buildRelease();
+    const bad = await get('convert?from=TW&to=JPY&amount=-1&mode=fast&foo=1');
+    expect(bad.status).toBe(400);
+    const problem = await bad.json();
+    expect(problem.code).toBe('invalid-parameter');
+    expect(problem.invalidParams.map((p: { name: string }) => p.name).sort()).toEqual([
+      'amount',
+      'foo',
+      'from',
+      'mode',
+    ]);
+    expect((await get('rates')).status).toBe(400);
+
+    const none = await get('convert?from=TWD&to=KRW&amount=1');
+    expect(none.status).toBe(404);
+    expect((await none.json()).code).toBe('no-matching-quote');
+  });
+
+  it('上游不可用時回 503 problem+json 與 Retry-After；未知路徑 404 也為 problem+json', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError'));
+    const down = await get('latest.json');
+    expect(down.status).toBe(503);
+    expect(down.headers.get('retry-after')).toBe('60');
+    expect((await down.json()).code).toBe('upstream-unavailable');
+
+    const missing = await get('history.json');
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('content-type')).toContain('application/problem+json');
+  });
+});

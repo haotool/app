@@ -8,6 +8,7 @@ import { API_SEMANTICS_DOC, API_SEMANTICS_SCHEMA_VERSION } from '../src/config/a
 import { PROVIDER_RATES_PATH } from '../src/config/api-endpoints.ts';
 import { buildPublicRateProviderMetadata } from '../src/config/rateProviderPublicMetadata.ts';
 import { FX_PUBLISHER, FX_V2_SUNSET_DATE } from '../../shared/fx/publisher-metadata.mjs';
+import { FX_API_PROBLEMS } from '../../shared/fx/api-problems.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -127,7 +128,7 @@ const response404 = {
 const response429 = {
   description:
     '請求超過速率限制（僅 GitHub Raw 端點；未認證 IP 限 60 req/hr）。' +
-    '建議改用 CDN 端點（jsDelivr）以避免觸發此限制。',
+    '新整合請改用 v3 canonical 端點（app.haotool.org）。',
   headers: {
     'Retry-After': {
       description: '建議等待秒數後重試',
@@ -540,6 +541,258 @@ const deprecateLegacy = (schemas) =>
     Object.entries(schemas).map(([name, schema]) => [name, { ...schema, deprecated: true }]),
   );
 
+const FX_V3_CANONICAL_SERVER = {
+  url: 'https://app.haotool.org',
+  description: 'Canonical（Cloudflare edge；current 60 秒、內容定址物件 immutable）',
+};
+
+/** RFC 9457 Problem Details：v3 所有錯誤回應共用；type 指向開放資料頁錯誤碼說明。 */
+const problemSchema = {
+  type: 'object',
+  required: ['type', 'title', 'status', 'code'],
+  properties: {
+    type: { type: 'string', format: 'uri' },
+    title: { type: 'string' },
+    status: { type: 'integer' },
+    detail: { type: 'string' },
+    code: { type: 'string', enum: FX_API_PROBLEMS.map((problem) => problem.code) },
+    invalidParams: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['name', 'reason'],
+        properties: { name: { type: 'string' }, reason: { type: 'string' } },
+      },
+    },
+    candidates: { type: 'array', items: { $ref: '#/components/schemas/QuoteSeriesSummary' } },
+  },
+};
+
+const quoteSeriesSummarySchema = {
+  type: 'object',
+  required: ['quoteSeriesId', 'providerId', 'deliveryMethod', 'channel', 'country', 'branchId'],
+  properties: {
+    quoteSeriesId: { type: 'string' },
+    providerId: { type: 'string' },
+    deliveryMethod: { type: 'string', enum: ['cash', 'account'] },
+    channel: { type: 'string', enum: ['branch', 'online', 'atm', 'unknown'] },
+    country: { type: 'string' },
+    branchId: { type: ['string', 'null'] },
+  },
+};
+
+const releaseLinkProperties = {
+  releaseId: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+  generatedAt: { type: 'string', format: 'date-time' },
+  manifest: {
+    type: 'object',
+    required: ['url', 'sha256'],
+    properties: { url: { type: 'string', format: 'uri' }, sha256: { type: 'string' } },
+  },
+};
+
+function fxProblemResponse(description) {
+  return {
+    description,
+    content: {
+      'application/problem+json': { schema: { $ref: '#/components/schemas/Problem' } },
+    },
+  };
+}
+
+const currencyParam = (name, description) => ({
+  name,
+  in: 'query',
+  required: true,
+  description,
+  schema: { type: 'string', pattern: '^[A-Za-z]{3}$', example: name === 'from' ? 'TWD' : 'JPY' },
+});
+const filterParams = [
+  { name: 'provider', description: '來源，例如 bot（臺灣銀行）、moneybox', example: 'bot' },
+  { name: 'deliveryMethod', description: 'cash（現鈔）或 account（帳戶／即期）', example: 'cash' },
+  { name: 'channel', description: 'branch、online、atm、unknown', example: 'branch' },
+  { name: 'country', description: '服務國家 ISO 3166-1 alpha-2', example: 'TW' },
+  { name: 'branchId', description: '分店 ID（換錢所）', example: 'myeongdong-main' },
+].map(({ name, description, example }) => ({
+  name,
+  in: 'query',
+  required: false,
+  description,
+  schema: { type: 'string', example },
+}));
+
+const FX_V3_QUERY_PATHS = {
+  '/ratewise/api/v3/latest.json': {
+    get: {
+      summary: '一次取得最新 release 的全部報價',
+      description:
+        '由 current → manifest → provider snapshots 即時投影，所有報價來自同一個 releaseId。quotes 與 provider snapshot 內的 QuoteSnapshot 相同；需獨立驗證時，依 manifest.url 與 sha256 取回原始物件。',
+      operationId: 'getFxV3Latest',
+      tags: ['FX API v3'],
+      responses: {
+        200: {
+          description: '最新 release 的攤平報價',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/LatestView' } } },
+        },
+        304: { description: 'ETag（"latest-{releaseId}"）未變' },
+        502: fxProblemResponse('上游資料未通過驗證'),
+        503: fxProblemResponse('上游暫時無法取得；依 Retry-After 重試'),
+      },
+    },
+  },
+  '/ratewise/api/v3/rates': {
+    get: {
+      summary: '依幣別與條件查詢報價',
+      description: '回傳符合篩選條件的 QuoteSnapshot（含不可用報價，status 會標示）。',
+      operationId: 'getFxV3Rates',
+      tags: ['FX API v3'],
+      parameters: [
+        currencyParam('from', '支付幣別（ISO 4217）'),
+        currencyParam('to', '取得幣別（ISO 4217）'),
+        ...filterParams,
+      ],
+      responses: {
+        200: {
+          description: '符合條件的報價',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/RatesView' } } },
+        },
+        400: fxProblemResponse('參數錯誤（invalidParams 逐項列出）'),
+        503: fxProblemResponse('上游暫時無法取得'),
+      },
+    },
+  },
+  '/ratewise/api/v3/convert': {
+    get: {
+      summary: '以唯一報價試算金額',
+      description:
+        '篩選後必須剛好一筆可用報價；多筆回 422 ambiguous-quote 並列出 candidates，本服務不代為挑價。試算由 FX Core estimate() 執行，與 App 結果一致。結果為牌告試算，feeStatus=unknown 表示是否含手續費未確認，不是換匯實付金額。',
+      operationId: 'convertFxV3',
+      tags: ['FX API v3'],
+      parameters: [
+        currencyParam('from', '支付幣別（ISO 4217）'),
+        currencyParam('to', '取得幣別（ISO 4217）'),
+        {
+          name: 'amount',
+          in: 'query',
+          required: true,
+          description: '十進位字串；EXACT_IN 為支付金額、EXACT_OUT 為欲取得金額',
+          schema: { type: 'string', example: '10000' },
+        },
+        {
+          name: 'mode',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['EXACT_IN', 'EXACT_OUT'], default: 'EXACT_IN' },
+        },
+        ...filterParams,
+      ],
+      responses: {
+        200: {
+          description: '試算結果',
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/ConvertResult' } },
+          },
+        },
+        400: fxProblemResponse('參數錯誤'),
+        404: fxProblemResponse('查無符合條件的可用報價'),
+        422: fxProblemResponse(
+          '報價不唯一（ambiguous-quote）或不適用此金額（quote-not-applicable）',
+        ),
+        503: fxProblemResponse('上游暫時無法取得'),
+      },
+    },
+  },
+};
+
+const FX_V3_VIEW_SCHEMAS = {
+  Problem: problemSchema,
+  QuoteSeriesSummary: quoteSeriesSummarySchema,
+  LatestView: {
+    type: 'object',
+    required: ['schemaVersion', 'releaseId', 'generatedAt', 'manifest', 'providers', 'quotes'],
+    properties: {
+      schemaVersion: { const: '3.0' },
+      ...releaseLinkProperties,
+      providers: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            providerId: { type: 'string' },
+            checkStatus: { type: 'string', enum: ['ok', 'failed', 'carried_forward'] },
+            lastSuccessfulCheckAt: { type: 'string', format: 'date-time' },
+            snapshot: releaseLinkProperties.manifest,
+          },
+        },
+      },
+      quotes: { type: 'array', items: { $ref: '#/components/schemas/QuoteSnapshot' } },
+    },
+  },
+  RatesView: {
+    type: 'object',
+    required: ['schemaVersion', 'releaseId', 'manifest', 'quotes'],
+    properties: {
+      schemaVersion: { const: '3.0' },
+      ...releaseLinkProperties,
+      query: { type: 'object' },
+      quotes: { type: 'array', items: { $ref: '#/components/schemas/QuoteSnapshot' } },
+    },
+  },
+  ConvertResult: {
+    type: 'object',
+    required: [
+      'fromCurrency',
+      'toCurrency',
+      'fromAmount',
+      'toAmount',
+      'rate',
+      'mode',
+      'feeStatus',
+      'quoteId',
+      'releaseId',
+    ],
+    properties: {
+      schemaVersion: { const: '3.0' },
+      fromCurrency: { type: 'string' },
+      toCurrency: { type: 'string' },
+      fromAmount: { type: 'string' },
+      toAmount: { type: 'string' },
+      rate: { type: 'string' },
+      mode: { type: 'string', enum: ['EXACT_IN', 'EXACT_OUT'] },
+      feeStatus: { type: 'string', enum: ['unknown', 'no_additional_fee', 'unsupported'] },
+      quoteAvailability: { const: 'indicative_not_transaction_guarantee' },
+      freshness: { type: 'string', enum: ['fresh', 'stale', 'unknown'] },
+      providerCheckStatus: { type: 'string', enum: ['ok', 'failed', 'carried_forward', 'unknown'] },
+      quoteId: { type: 'string' },
+      ...quoteSeriesSummarySchema.properties,
+      sourcePublishedAt: { type: ['string', 'null'], format: 'date-time' },
+      fetchedAt: { type: 'string', format: 'date-time' },
+      calculationRule: { type: 'string' },
+      ...releaseLinkProperties,
+      publisher: { $ref: '#/components/schemas/Publisher' },
+    },
+  },
+};
+
+const LEGACY_SERVERS = [
+  {
+    url: CDN_DATA_BASE,
+    description: 'v2 相容（jsDelivr，已棄用）：新整合請改用 v3 canonical 端點。',
+  },
+  { url: RAW_DATA_BASE, description: 'v2 相容（GitHub Raw data 分支，已棄用）。' },
+];
+
+/** v2 legacy 路徑在各 operation 綁定舊 CDN；全域 servers 只留 canonical。 */
+const withLegacyServers = (paths) =>
+  Object.fromEntries(
+    Object.entries(paths).map(([path, item]) => [
+      path,
+      Object.fromEntries(
+        Object.entries(item).map(([method, op]) => [method, { ...op, servers: LEGACY_SERVERS }]),
+      ),
+    ]),
+  );
+
 const FX_V3_PATHS = {
   '/ratewise/api/v3/current.json': {
     get: {
@@ -562,10 +815,8 @@ const FX_V3_PATHS = {
             'application/json': { schema: { $ref: '#/components/schemas/CurrentRelease' } },
           },
         },
-        404: {
-          description:
-            'v3 data branch gate is not enabled or no current release has been published',
-        },
+        404: fxProblemResponse('尚未發布任何 v3 release'),
+        503: fxProblemResponse('上游暫時無法取得；依 Retry-After 重試'),
       },
     },
   },
@@ -596,7 +847,7 @@ const FX_V3_PATHS = {
             'application/json': { schema: { $ref: '#/components/schemas/ReleaseManifest' } },
           },
         },
-        404: { description: 'Release 不存在' },
+        404: fxProblemResponse('Release 不存在'),
       },
     },
   },
@@ -628,10 +879,11 @@ const FX_V3_PATHS = {
             'application/json': { schema: { $ref: '#/components/schemas/ProviderSnapshot' } },
           },
         },
-        404: { description: 'Object 不存在' },
+        404: fxProblemResponse('Object 不存在'),
       },
     },
   },
+  ...FX_V3_QUERY_PATHS,
 };
 
 const FX_V3_CONTRACT_SUMMARY = {
@@ -732,245 +984,236 @@ const openApiSpec = {
       'app-version': APP_VERSION,
     },
   },
-  servers: [
-    {
-      url: CDN_DATA_BASE,
-      description:
-        'CDN（jsDelivr）— 建議端點，全球 PoP 節點加速。' +
-        '排程約每 5 分鐘檢查臺灣銀行；資料新鮮度取決於上游發布、排程執行與 CDN 快取。請檢查來源時間及 provider 狀態。',
-    },
-    {
-      url: RAW_DATA_BASE,
-      description:
-        'GitHub Raw — data 分支的替代來源，仍可能命中快取。需核對資料版本時，請核對 v3 pointer、manifest 與 object 的雜湊。',
-    },
-  ],
+  servers: [FX_V3_CANONICAL_SERVER],
   paths: {
     ...FX_V3_PATHS,
-    [EXCHANGE_SHOP_LATEST_PATH]: {
-      get: {
-        summary: '取得指定 provider 最新換錢所匯率',
-        description: [
-          '取得指定 provider 的最新換錢所匯率資料。',
-          '目前 App 只在 KRW 相關換算啟用 MoneyBox，且換錢所來源固定視為現金匯率。',
-          'CDN 端點支援 ETag 條件式請求（If-None-Match）。',
-        ].join(' '),
-        operationId: 'getExchangeShopProviderRates',
-        tags: ['匯率資料', '匯率來源'],
-        parameters: [
-          providerIdPathParameter,
-          {
-            name: 'If-None-Match',
-            in: 'header',
-            required: false,
-            description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
-            schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
-          },
-        ],
-        responses: {
-          200: {
-            description: '成功取得指定 provider 最新換錢所匯率',
-            headers: cdnResponseHeaders,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/ExchangeShopRatesResponse' },
+    ...withLegacyServers({
+      [EXCHANGE_SHOP_LATEST_PATH]: {
+        get: {
+          summary: '取得指定 provider 最新換錢所匯率',
+          description: [
+            '取得指定 provider 的最新換錢所匯率資料。',
+            '目前 App 只在 KRW 相關換算啟用 MoneyBox，且換錢所來源固定視為現金匯率。',
+            'CDN 端點支援 ETag 條件式請求（If-None-Match）。',
+          ].join(' '),
+          operationId: 'getExchangeShopProviderRates',
+          tags: ['匯率資料', '匯率來源'],
+          parameters: [
+            providerIdPathParameter,
+            {
+              name: 'If-None-Match',
+              in: 'header',
+              required: false,
+              description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
+              schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
+            },
+          ],
+          responses: {
+            200: {
+              description: '成功取得指定 provider 最新換錢所匯率',
+              headers: cdnResponseHeaders,
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/ExchangeShopRatesResponse' },
+                },
               },
             },
-          },
-          304: response304,
-          429: response429,
-        },
-      },
-    },
-    [EXCHANGE_SHOP_HISTORY_PATH]: {
-      get: {
-        summary: '取得指定 provider 指定日期換錢所歷史匯率',
-        description: [
-          '取得指定 provider 與指定日期的換錢所歷史匯率快照。',
-          '資料路徑與台銀 history 分離，避免銀行與換錢所歷史資料語意混用。',
-        ].join(' '),
-        operationId: 'getExchangeShopProviderHistoryRates',
-        tags: ['匯率資料', '匯率來源'],
-        parameters: [
-          providerIdPathParameter,
-          {
-            name: 'date',
-            in: 'path',
-            required: true,
-            description: '查詢日期，格式 YYYY-MM-DD。',
-            schema: {
-              type: 'string',
-              pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-              example: '2026-05-09',
-            },
-          },
-          {
-            name: 'If-None-Match',
-            in: 'header',
-            required: false,
-            description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
-            schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
-          },
-        ],
-        responses: {
-          200: {
-            description: '成功取得指定 provider 歷史換錢所匯率',
-            headers: cdnResponseHeaders,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/ExchangeShopRatesResponse' },
-              },
-            },
-          },
-          304: response304,
-          404: response404,
-          429: response429,
-        },
-      },
-    },
-    '/ratewise/api/pairs/{pair}.json': {
-      get: {
-        summary: '取得指定幣對資訊',
-        description: [
-          '取得指定幣對（如 usd-twd）的靜態資訊，包含幣對代碼、即時匯率 CDN 端點、',
-          '匯率欄位路徑與對應落地頁 URL。適合搜尋系統與 AI agent 查詢特定幣對。',
-        ].join(''),
-        operationId: 'getPairInfo',
-        tags: ['幣對資訊'],
-        parameters: [
-          {
-            name: 'pair',
-            in: 'path',
-            required: true,
-            description: '幣對代碼，格式 {from}-twd（例如 usd-twd、jpy-twd）',
-            schema: {
-              type: 'string',
-              enum: [
-                'usd-twd',
-                'jpy-twd',
-                'eur-twd',
-                'gbp-twd',
-                'cny-twd',
-                'krw-twd',
-                'hkd-twd',
-                'aud-twd',
-                'cad-twd',
-                'sgd-twd',
-                'thb-twd',
-                'nzd-twd',
-                'chf-twd',
-                'vnd-twd',
-                'php-twd',
-                'idr-twd',
-                'myr-twd',
-              ],
-              example: 'usd-twd',
-            },
-          },
-        ],
-        servers: [
-          { url: 'https://app.haotool.org', description: `${APP_INFO.shortName} 應用程式伺服器` },
-        ],
-        responses: {
-          200: {
-            description: '成功取得幣對資訊',
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/PairInfo' },
-              },
-            },
+            304: response304,
+            429: response429,
           },
         },
       },
-    },
-    '/public/rates/latest.json': {
-      get: {
-        summary: '取得最新匯率',
-        description: [
-          '取得臺灣銀行最新牌告匯率資料。',
-          '資料每 5 分鐘由 GitHub Actions 自動同步。',
-          '包含各幣別的現金買入、現金賣出、即期買入、即期賣出四種報價。',
-          'CDN 端點支援 ETag 條件式請求（If-None-Match），資料未變時回傳 304（零 body）。',
-        ].join(' '),
-        operationId: 'getLatestRates',
-        tags: ['匯率資料'],
-        parameters: [
-          {
-            name: 'If-None-Match',
-            in: 'header',
-            required: false,
-            description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
-            schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
+      [EXCHANGE_SHOP_HISTORY_PATH]: {
+        get: {
+          summary: '取得指定 provider 指定日期換錢所歷史匯率',
+          description: [
+            '取得指定 provider 與指定日期的換錢所歷史匯率快照。',
+            '資料路徑與台銀 history 分離，避免銀行與換錢所歷史資料語意混用。',
+          ].join(' '),
+          operationId: 'getExchangeShopProviderHistoryRates',
+          tags: ['匯率資料', '匯率來源'],
+          parameters: [
+            providerIdPathParameter,
+            {
+              name: 'date',
+              in: 'path',
+              required: true,
+              description: '查詢日期，格式 YYYY-MM-DD。',
+              schema: {
+                type: 'string',
+                pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+                example: '2026-05-09',
+              },
+            },
+            {
+              name: 'If-None-Match',
+              in: 'header',
+              required: false,
+              description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
+              schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
+            },
+          ],
+          responses: {
+            200: {
+              description: '成功取得指定 provider 歷史換錢所匯率',
+              headers: cdnResponseHeaders,
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/ExchangeShopRatesResponse' },
+                },
+              },
+            },
+            304: response304,
+            404: response404,
+            429: response429,
           },
-        ],
-        responses: {
-          200: {
-            description: '成功取得最新匯率資料',
-            headers: cdnResponseHeaders,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/RatesResponse' },
+        },
+      },
+      '/ratewise/api/pairs/{pair}.json': {
+        get: {
+          summary: '取得指定幣對資訊',
+          description: [
+            '取得指定幣對（如 usd-twd）的靜態資訊，包含幣對代碼、即時匯率 CDN 端點、',
+            '匯率欄位路徑與對應落地頁 URL。適合搜尋系統與 AI agent 查詢特定幣對。',
+          ].join(''),
+          operationId: 'getPairInfo',
+          tags: ['幣對資訊'],
+          parameters: [
+            {
+              name: 'pair',
+              in: 'path',
+              required: true,
+              description: '幣對代碼，格式 {from}-twd（例如 usd-twd、jpy-twd）',
+              schema: {
+                type: 'string',
+                enum: [
+                  'usd-twd',
+                  'jpy-twd',
+                  'eur-twd',
+                  'gbp-twd',
+                  'cny-twd',
+                  'krw-twd',
+                  'hkd-twd',
+                  'aud-twd',
+                  'cad-twd',
+                  'sgd-twd',
+                  'thb-twd',
+                  'nzd-twd',
+                  'chf-twd',
+                  'vnd-twd',
+                  'php-twd',
+                  'idr-twd',
+                  'myr-twd',
+                ],
+                example: 'usd-twd',
+              },
+            },
+          ],
+          servers: [
+            { url: 'https://app.haotool.org', description: `${APP_INFO.shortName} 應用程式伺服器` },
+          ],
+          responses: {
+            200: {
+              description: '成功取得幣對資訊',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/PairInfo' },
+                },
               },
             },
           },
-          304: response304,
-          429: response429,
         },
       },
-    },
-    '/public/rates/history/{date}.json': {
-      get: {
-        summary: '取得指定日期歷史匯率',
-        description: [
-          '取得指定日期的臺灣銀行牌告匯率歷史資料。',
-          '可查詢日期自資料收集起始日起（約 2025-02 至今）；',
-          '國定假日（台銀未開市）或收集前日期均無資料，回傳 404。',
-          'CDN 端點支援 ETag 條件式請求（If-None-Match），資料未變時回傳 304（零 body）。',
-        ].join(''),
-        operationId: 'getHistoryRates',
-        tags: ['匯率資料'],
-        parameters: [
-          {
-            name: 'date',
-            in: 'path',
-            required: true,
-            description:
-              '查詢日期，格式 YYYY-MM-DD。' + '可查詢範圍自 2025-02 起；假日或格式不符回傳 404。',
-            schema: {
-              type: 'string',
-              pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-              example: '2025-02-20',
+      '/public/rates/latest.json': {
+        get: {
+          summary: '取得最新匯率',
+          description: [
+            '取得臺灣銀行最新牌告匯率資料。',
+            '資料每 5 分鐘由 GitHub Actions 自動同步。',
+            '包含各幣別的現金買入、現金賣出、即期買入、即期賣出四種報價。',
+            'CDN 端點支援 ETag 條件式請求（If-None-Match），資料未變時回傳 304（零 body）。',
+          ].join(' '),
+          operationId: 'getLatestRates',
+          tags: ['匯率資料'],
+          parameters: [
+            {
+              name: 'If-None-Match',
+              in: 'header',
+              required: false,
+              description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
+              schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
             },
-          },
-          {
-            name: 'If-None-Match',
-            in: 'header',
-            required: false,
-            description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
-            schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
-          },
-        ],
-        responses: {
-          200: {
-            description: '成功取得歷史匯率資料',
-            headers: cdnResponseHeaders,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/RatesResponse' },
+          ],
+          responses: {
+            200: {
+              description: '成功取得最新匯率資料',
+              headers: cdnResponseHeaders,
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/RatesResponse' },
+                },
               },
             },
+            304: response304,
+            429: response429,
           },
-          304: response304,
-          404: response404,
-          429: response429,
         },
       },
-    },
+      '/public/rates/history/{date}.json': {
+        get: {
+          summary: '取得指定日期歷史匯率',
+          description: [
+            '取得指定日期的臺灣銀行牌告匯率歷史資料。',
+            '可查詢日期自資料收集起始日起（約 2025-02 至今）；',
+            '國定假日（台銀未開市）或收集前日期均無資料，回傳 404。',
+            'CDN 端點支援 ETag 條件式請求（If-None-Match），資料未變時回傳 304（零 body）。',
+          ].join(''),
+          operationId: 'getHistoryRates',
+          tags: ['匯率資料'],
+          parameters: [
+            {
+              name: 'date',
+              in: 'path',
+              required: true,
+              description:
+                '查詢日期，格式 YYYY-MM-DD。' + '可查詢範圍自 2025-02 起；假日或格式不符回傳 404。',
+              schema: {
+                type: 'string',
+                pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+                example: '2025-02-20',
+              },
+            },
+            {
+              name: 'If-None-Match',
+              in: 'header',
+              required: false,
+              description: 'ETag 條件式請求標頭；帶入前次回應的 ETag 值，資料未變時可節省傳輸。',
+              schema: { type: 'string', example: '"a1b2c3d4e5f6"' },
+            },
+          ],
+          responses: {
+            200: {
+              description: '成功取得歷史匯率資料',
+              headers: cdnResponseHeaders,
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/RatesResponse' },
+                },
+              },
+            },
+            304: response304,
+            404: response404,
+            429: response429,
+          },
+        },
+      },
+    }),
   },
   components: {
     schemas: {
       Publisher: publisherSchema,
       ...FX_V3_SCHEMAS,
+      ...FX_V3_VIEW_SCHEMAS,
       // B3 #10：v3 公開後 v2 legacy schema 一律標 deprecated（expand–contract；公開前維持 main 語意）。
       ...deprecateLegacy({
         CurrencyRateDetail: currencyRateDetailSchema,

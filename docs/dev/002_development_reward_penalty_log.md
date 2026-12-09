@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+458
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+459
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-fx-v3-query-layer-single-request
+- 原因：v3 須依序讀 current、manifest、snapshot 再自行篩選試算，第三方與 AI agent 串接門檻高；錯誤回應為空 body，無法機器判讀
+- 解法：Worker 新增 latest.json／rates／convert，皆由同一已驗證 release 投影並呼叫 FX Core；多筆符合回 422 不代為挑價；錯誤改 RFC 9457 problem+json（錯誤碼 SSOT 共用）；OpenAPI 全域 server 改 canonical、legacy CDN 降為各 operation 備援
 
 - 日期：2026-12-09
 - ID：reward-ratewise-status-bar-follows-theme

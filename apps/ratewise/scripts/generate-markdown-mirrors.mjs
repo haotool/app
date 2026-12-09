@@ -15,6 +15,7 @@
  * 頁面章節文案因 JSX 硬編碼而於本檔維護，變更時需與對應 .tsx 同步。
  */
 
+import { FX_API_PROBLEMS } from '../../shared/fx/api-problems.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -384,11 +385,13 @@ function buildOpenDataMd() {
 
 | 類型 | URL |
 |------|-----|
-| v3 current pointer（canonical） | \`${RATES_API.v3Current}\` |
+| v3 convert（一次試算） | \`${RATES_API.v3ConvertExample}\` |
+| v3 rates（依條件查詢） | \`${RATES_API.v3RatesExample}\` |
+| v3 latest.json（同一 release 全部報價） | \`${RATES_API.v3Latest}\` |
+| v3 current pointer（canonical，SHA-256 可驗證入口） | \`${RATES_API.v3Current}\` |
 | v3 current pointer（備援，GitHub Raw） | \`${RATES_API.v3CurrentFallback}\` |
-| 最新匯率（主要，jsDelivr CDN） | \`${RATES_API.latestCdn}\` |
-| 最新匯率（備援，GitHub Raw） | \`${RATES_API.latestRaw}\` |
-| 歷史匯率 | \`${CDN_DATA_BASE}/public/rates/history/{YYYY-MM-DD}.json\` |
+| legacy 最新匯率（已棄用，jsDelivr CDN） | \`${RATES_API.latestCdn}\` |
+| legacy 歷史匯率（已棄用） | \`${CDN_DATA_BASE}/public/rates/history/{YYYY-MM-DD}.json\` |
 | OpenAPI 規格 | ${BASE_URL}openapi.json |
 
 <a id="api-terms"></a>
@@ -421,7 +424,20 @@ ${API_ATTRIBUTION.markdownSnippet}
 
 ## 呼叫範例
 
-### curl（v3 pointer）
+### curl（一次試算）
+
+\`\`\`bash
+curl -s '${RATES_API.v3ConvertExample}' | jq .
+\`\`\`
+
+多筆報價符合時回 HTTP 422（\`application/problem+json\`，\`code=ambiguous-quote\`）並列出 candidates；本服務不代為挑價。\`feeStatus=unknown\` 表示是否含手續費未確認，不是換匯實付金額。
+
+<a id="api-errors"></a>
+## 錯誤碼（RFC 9457 Problem Details）
+
+${FX_API_PROBLEMS.map((problem) => `- \`${problem.code}\`（HTTP ${problem.status}）：${problem.title}。${problem.hint}`).join('\n')}
+
+### curl（v3 pointer，可驗證）
 
 \`\`\`bash
 curl -s ${RATES_API.v3Current} | jq .
@@ -474,7 +490,8 @@ print(data['releaseId'])
 
 ## 速率限制
 
-- jsDelivr CDN：依其公開限制；正常使用不會受限。
+- v3 canonical（Cloudflare edge）：免 API Key；current 與 latest.json 快取 60 秒，請以 ETag／If-None-Match 輪詢。
+- legacy jsDelivr CDN（已棄用）：依其公開限制。
 - GitHub Raw：建議避免高頻輪詢。
 - 建議同一客戶端同一資料集 5 分鐘 ≤ 1 次輪詢。
 
