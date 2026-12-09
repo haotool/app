@@ -13,7 +13,7 @@ import { loadRelease } from '../apps/shared/fx/release.ts';
 export async function verifyCanonicalDelivery(
   base = FX_V3_CANONICAL_BASE_URL,
   fetcher = fetch,
-  { requireHealthy = false } = {},
+  { requireHealthy = false, retryDelayMs = 2000 } = {},
 ) {
   const release = await loadRelease([base], fetcher, { currentPointerBases: [base] });
   if (release.pointerBase !== base) throw new Error(`Pointer not served by ${base}`);
@@ -37,10 +37,17 @@ export async function verifyCanonicalDelivery(
   if (unlisted.status !== 404) throw new Error(`Unlisted API path returned ${unlisted.status}`);
 
   // 查詢層：同一 release 投影、可試算、錯誤為 problem+json、健康度可讀。
-  const latest = await fetcher(new URL('latest.json', base)).then((res) => res.json());
-  const pointer = await fetcher(new URL('current.json', base)).then((res) => res.json());
-  if (latest.releaseId !== pointer.releaseId)
-    throw new Error(`latest.json ${latest.releaseId} != current ${pointer.releaseId}`);
+  // current 是 mutable pointer：兩次請求間若剛好發布新 release 屬正常競態，有界重讀後仍不一致才失敗。
+  let latest;
+  let pointer;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    latest = await fetcher(new URL('latest.json', base)).then((res) => res.json());
+    pointer = await fetcher(new URL('current.json', base)).then((res) => res.json());
+    if (latest.releaseId === pointer.releaseId) break;
+    if (attempt === 3)
+      throw new Error(`latest.json ${latest.releaseId} != current ${pointer.releaseId}`);
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+  }
   if (!latest.quotes?.length) throw new Error('latest.json has no quotes');
 
   const convert = await fetcher(

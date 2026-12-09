@@ -1034,7 +1034,11 @@ async function fetchFxHeartbeatUpstream() {
 async function handleFxV3Status(request, workerStart, origin, ctx) {
 	const [loaded, heartbeat] = await Promise.all([loadFxV3Release(origin, ctx), fetchFxHeartbeat(origin, ctx)]);
 	const view = renderFxV3Status(loaded.release ?? null, heartbeat, undefined, loaded.lastKnownGood);
-	const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' };
+	const headers = {
+		'Content-Type': 'application/json; charset=utf-8',
+		'Cache-Control': loaded.lastKnownGood ? 'no-store' : 'public, max-age=30',
+		...(loaded.lastKnownGood ? { [FX_V3_LKG_HEADER]: 'true' } : {}),
+	};
 	return fxV3Response(request.method === 'HEAD' ? null : JSON.stringify(view.body), 200, headers, workerStart);
 }
 
