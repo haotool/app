@@ -44,6 +44,23 @@ describe('v3 public surface is enabled', () => {
     expect(spec.components.schemas['PairInfo']).toHaveProperty('properties.legacyRateUrl');
   });
 
+  it('全域 server 為 canonical；legacy CDN 只補在未指定 server 的 operation', () => {
+    interface Op {
+      servers?: { url: string }[];
+    }
+    const spec = JSON.parse(read('openapi.json')) as {
+      servers: { url: string }[];
+      paths: Record<string, Record<string, Op>>;
+    };
+    expect(spec.servers.map((server) => server.url)).toEqual(['https://app.haotool.org']);
+    for (const [path, item] of Object.entries(spec.paths)) {
+      const urls = Object.values(item).flatMap((op) => op.servers?.map((s) => s.url) ?? []);
+      if (path.startsWith('/ratewise/api/')) {
+        expect(urls, path).not.toContainEqual(expect.stringContaining('jsdelivr'));
+      }
+    }
+  });
+
   it('publishes pair endpoints with v3 current pointers', () => {
     for (const file of readdirSync(resolve(PUBLIC, 'api/pairs'))) {
       const pair = JSON.parse(read(`api/pairs/${file}`)) as Record<string, unknown>;

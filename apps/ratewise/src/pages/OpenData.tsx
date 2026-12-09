@@ -26,6 +26,7 @@ import { buildPublicRateProviderMetadata } from '../config/rateProviderPublicMet
 import { SITE_CONFIG } from '../config/seo-paths';
 import rateModeStrategies from '../config/rate-mode-strategies.json';
 import { V3_QUOTE_EXAMPLE_JS, V3_QUOTE_EXAMPLE_PY } from '../config/v3-quote-example';
+import { FX_API_PROBLEMS } from '../../../shared/fx/api-problems.mjs';
 import {
   CURRENCY_DEFINITIONS,
   SUPPORTED_FOREIGN_CURRENCY_COUNT,
@@ -131,8 +132,17 @@ const CODE_EXAMPLES = [
     id: 'curl',
     label: 'cURL',
     language: 'bash',
-    code: `# v3 current pointer（使用前驗證 manifest/object SHA-256）
-curl -s "${RATES_API.v3Current}" | python3 -m json.tool
+    code: `# 一次試算：10,000 新台幣買日圓現鈔（臺銀臨櫃）
+curl -s "${RATES_API.v3ConvertExample}"
+
+# 依條件列出報價；多筆符合時 convert 會回 422 並列出 candidates
+curl -s "${RATES_API.v3RatesExample}"
+
+# 最新 release 全部報價（同一 releaseId）
+curl -s "${RATES_API.v3Latest}"
+
+# 需獨立驗證時：v3 current pointer → manifest → object（SHA-256）
+curl -s "${RATES_API.v3Current}"
 
 # legacy 相容投影
 curl -s "${RATES_API.latestCdn}" | python3 -m json.tool
@@ -624,11 +634,9 @@ const OpenData = () => {
           {/* ── 快速開始：建議端點＋可複製範例 ── */}
           <section className="mb-10">
             <SectionTitle desc={FX_V3_AVAILABILITY_NOTE}>快速開始</SectionTitle>
-            <div className="mb-3 rounded-2xl bg-surface p-4">
-              <UrlRow
-                label="建議端點：v3 current（使用前驗證 SHA-256）"
-                url={RATES_API.v3Current}
-              />
+            <div className="mb-3 space-y-3 rounded-2xl bg-surface p-4">
+              <UrlRow label="一次試算（convert）" url={RATES_API.v3ConvertExample} />
+              <UrlRow label="可驗證入口：v3 current（SHA-256）" url={RATES_API.v3Current} />
             </div>
             <TabbedCodeExamples />
           </section>
@@ -747,6 +755,32 @@ const OpenData = () => {
                 </div>
               </Disclosure>
             </div>
+          </section>
+
+          {/* ── 錯誤碼：RFC 9457 Problem Details，錨點即 Problem.type ── */}
+          <section id="api-errors" className="mb-10 scroll-mt-20">
+            <SectionTitle desc="v3 錯誤回應為 application/problem+json（RFC 9457），以 code 判斷。">
+              錯誤碼
+            </SectionTitle>
+            <dl aria-label="v3 錯誤碼" className={GROUP}>
+              {FX_API_PROBLEMS.map((problem) => (
+                <div
+                  key={problem.code}
+                  id={`api-errors-${problem.code}`}
+                  className="scroll-mt-20 px-4 py-3 text-sm"
+                >
+                  <dt className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                    <code className="font-mono text-[13px] text-primary-on-surface">
+                      {problem.code}
+                    </code>
+                    <span className="text-xs text-text-muted">HTTP {problem.status}</span>
+                  </dt>
+                  <dd className="mt-0.5 break-words text-text">
+                    {problem.title}：{problem.hint}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </section>
 
           {/* ── 使用規範：條款、標示、流量與授權 ── */}

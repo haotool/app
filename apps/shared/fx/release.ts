@@ -63,12 +63,20 @@ export interface ActiveRelease {
   manifestBytes: string;
   snapshotBytes: string[];
 }
-function validManifest(value: unknown): value is ReleaseManifest {
+export function validManifest(value: unknown): value is ReleaseManifest {
   return (
     validateReleaseManifest(value) &&
     value.providers.length > 0 &&
     new Set(value.providers.map((p) => p.providerId)).size === value.providers.length &&
     new Set(value.history.map((h) => `${h.providerId}:${h.date}`)).size === value.history.length
+  );
+}
+/** provider snapshot 須通過契約驗證，且每筆報價都屬於 manifest 指定的 provider。 */
+export function validSnapshotFor(providerId: string, value: unknown): value is ProviderSnapshot {
+  return (
+    validateProviderSnapshot(value) &&
+    value.providerId === providerId &&
+    value.quotes.every((quote) => quote.providerId === providerId && validateQuoteSnapshot(quote))
   );
 }
 function validCurrentPointer(value: unknown): value is CurrentRelease {
@@ -165,13 +173,7 @@ export async function loadRelease(
     );
     const snapshots = manifest.providers.map((provider, i) => {
       const data: unknown = JSON.parse(snapshotBytes[i] ?? 'null');
-      if (
-        !validateProviderSnapshot(data) ||
-        data.providerId !== provider.providerId ||
-        !data.quotes.every(
-          (quote) => quote.providerId === provider.providerId && validateQuoteSnapshot(quote),
-        )
-      )
+      if (!validSnapshotFor(provider.providerId, data))
         throw new Error('Invalid provider snapshot');
       return data;
     });

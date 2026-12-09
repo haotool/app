@@ -2,15 +2,18 @@
 
 // apps/shared/fx/publisher-metadata.mjs is a deploy dependency of this Worker.
 import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from '../../apps/shared/fx/publisher-metadata.mjs';
+import { FX_V3_QUERY_PATHS, fxProblem, renderFxV3View, validateFxV3Query } from './fx-query.js';
+import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts';
 
 /**
- * 安全標頭 Worker v7.0
+ * 安全標頭 Worker v7.1
  *
  * 處理 Cloudflare 無法以固定規則精準表達的安全邏輯。
  * 固定站點級政策由 Cloudflare Edge 管理，Worker 專注於路由分層 CSP、
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
+ * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）與 RFC 9457 problem+json 錯誤
  * - v7.0: 匯率 API v3 canonical 交付（/ratewise/api/v3/ 代理 data 分支、edge 快取、sha256 驗證與 ETag）
  * - v6.9: RateWise API 與 OpenAPI 回應附加 terms-of-service Link
  * - v6.8: 移除已淘汰的 VERCEL_ORIGIN 回退，靜態 origin 僅由 STATIC_ORIGIN（Cloudflare Pages）決定
@@ -49,7 +52,7 @@ import { FX_PUBLISHER, FX_V3_CANONICAL_BASE_URL, FX_V3_RAW_BASE_URL } from '../.
  * - v3.6: 改用 HTMLRewriter 解析 inline script
  */
 
-const SECURITY_POLICY_VERSION = '7.0';
+const SECURITY_POLICY_VERSION = '7.1';
 const CSP_REPORT_MAX_BYTES = 16 * 1024;
 const HASHED_ASSET_PATH = /^\/(?:[^/]+\/)?assets\/[^/]+-[A-Za-z0-9_-]{6,12}\.(?:js|css|mjs)$/;
 
@@ -108,7 +111,7 @@ const FX_V3_CORS_HEADERS = {
 	'Access-Control-Allow-Origin': '*',
 	'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
 	'Access-Control-Allow-Headers': 'If-None-Match',
-	'Access-Control-Expose-Headers': 'ETag',
+	'Access-Control-Expose-Headers': 'ETag, Link',
 	'Access-Control-Max-Age': '86400',
 };
 
@@ -814,6 +817,7 @@ function resolveFxV3Route(url) {
 	const relativePath = url.pathname.slice(FX_V3_PUBLIC_PREFIX.length);
 	if (FX_V3_PAGES_PATHS.has(relativePath)) return null;
 	if (relativePath === 'current.json') return { kind: 'pointer', relativePath };
+	if (FX_V3_QUERY_PATHS.has(relativePath)) return { kind: 'query', relativePath };
 	const objectMatch = FX_V3_OBJECT_PATH.exec(relativePath);
 	if (objectMatch) return { kind: 'object', relativePath, sha256: objectMatch[1] };
 	return { kind: 'not_found', relativePath };
@@ -898,37 +902,119 @@ async function fetchVerifiedFxV3(route) {
 	return { bytes, sha256 };
 }
 
+const FX_V3_UPSTREAM_PROBLEMS = {
+	404: ['not-found', '上游沒有這個 release 或物件。'],
+	502: ['upstream-invalid', '上游回應格式或 sha256 不符，已拒絕轉送。'],
+	503: ['upstream-unavailable', '請依 Retry-After 稍後重試。'],
+};
+
+function fxV3ProblemResponse({ status, body }, workerStart) {
+	const headers = { 'Content-Type': 'application/problem+json; charset=utf-8', 'Cache-Control': 'no-store' };
+	if (status === 503) headers['Retry-After'] = '60';
+	return fxV3Response(JSON.stringify(body), status, headers, workerStart);
+}
+
+function upstreamProblem(status) {
+	const [code, detail] = FX_V3_UPSTREAM_PROBLEMS[status];
+	return fxProblem(code, detail);
+}
+
+/** 取得已驗證回應：先查 edge 快取，未命中才自上游驗證後寫入。回傳 { response } 或 { status }。 */
+async function getVerifiedFxV3(origin, route, ctx) {
+	const cache = globalThis.caches?.default;
+	const cacheKey = new Request(`${origin}${FX_V3_PUBLIC_PREFIX}${route.relativePath}`);
+	const cached = await cache?.match(cacheKey);
+	if (cached) return { response: cached };
+	const result = await fetchVerifiedFxV3(route);
+	if (!result.bytes) return { status: result.status };
+	const response = new Response(result.bytes, {
+		headers: {
+			'Content-Type': 'application/json; charset=utf-8',
+			'Cache-Control': route.kind === 'pointer' ? FX_V3_POINTER_CACHE_CONTROL : FX_V3_OBJECT_CACHE_CONTROL,
+			ETag: `"${result.sha256}"`,
+		},
+	});
+	if (cache) {
+		const put = cache.put(cacheKey, response.clone());
+		if (ctx?.waitUntil) ctx.waitUntil(put);
+		else await put;
+	}
+	return { response };
+}
+
+async function getVerifiedFxV3Json(origin, route, ctx) {
+	const result = await getVerifiedFxV3(origin, route, ctx);
+	return result.response ? { json: await result.response.json() } : result;
+}
+
+function objectRoute(ref) {
+	const match = FX_V3_OBJECT_PATH.exec(ref?.path ?? '');
+	return match && match[1] === ref.sha256 ? { kind: 'object', relativePath: ref.path, sha256: match[1] } : null;
+}
+
+/** current → manifest → provider snapshots，全部走同一套驗證與快取；任何一段失敗回 { status }。 */
+async function loadFxV3Release(origin, ctx) {
+	const pointer = await getVerifiedFxV3Json(origin, { kind: 'pointer', relativePath: 'current.json' }, ctx);
+	if (!pointer.json) return pointer;
+	const manifest = await getVerifiedFxV3Json(origin, objectRoute(pointer.json.manifest), ctx);
+	if (!manifest.json) return manifest;
+	// sha256 正確不代表符合契約：與 App 的 loadRelease 使用同一組驗證。
+	if (!validManifest(manifest.json)) return { status: 502 };
+	const providers = manifest.json.providers ?? [];
+	const routes = providers.map((provider) => objectRoute(provider.snapshot));
+	if (routes.some((route) => !route)) return { status: 502 };
+	const snapshots = await Promise.all(routes.map((route) => getVerifiedFxV3Json(origin, route, ctx)));
+	const failed = snapshots.find((snapshot) => !snapshot.json);
+	if (failed) return failed;
+	if (!snapshots.every((snapshot, index) => validSnapshotFor(providers[index].providerId, snapshot.json))) {
+		return { status: 502 };
+	}
+	return {
+		release: {
+			releaseId: pointer.json.releaseId,
+			manifest: manifest.json,
+			snapshots: new Map(providers.map((provider, index) => [provider.providerId, snapshots[index].json])),
+		},
+	};
+}
+
+async function handleFxV3Query(request, url, route, workerStart, ctx) {
+	const { problem, query } = validateFxV3Query(route.relativePath, url.searchParams);
+	if (problem) return fxV3ProblemResponse(problem, workerStart);
+	const loaded = await loadFxV3Release(url.origin, ctx);
+	if (!loaded.release) return fxV3ProblemResponse(upstreamProblem(loaded.status === 404 ? 502 : loaded.status), workerStart);
+	const view = renderFxV3View(route.relativePath, loaded.release, query);
+	if (view.status !== 200) return fxV3ProblemResponse(view, workerStart);
+	const headers = {
+		'Content-Type': 'application/json; charset=utf-8',
+		'Cache-Control': FX_V3_POINTER_CACHE_CONTROL,
+		Link: `<${FX_PUBLISHER.termsUrl}>; rel="terms-of-service", <${view.body.manifest.url}>; rel="describedby"`,
+	};
+	if (view.etag) {
+		headers.ETag = view.etag;
+		if (matchesIfNoneMatch(request.headers.get('if-none-match'), view.etag)) {
+			return fxV3Response(null, 304, headers, workerStart);
+		}
+	}
+	return fxV3Response(request.method === 'HEAD' ? null : JSON.stringify(view.body), 200, headers, workerStart);
+}
+
 async function handleFxV3Request(request, url, route, workerStart, ctx) {
 	if (request.method === 'OPTIONS') return fxV3Response(null, 204, {}, workerStart);
 	if (request.method !== 'GET' && request.method !== 'HEAD') {
-		return fxV3Response(null, 405, { Allow: 'GET, HEAD, OPTIONS' }, workerStart);
+		const problem = fxProblem('method-not-allowed', '此 API 只接受 GET、HEAD、OPTIONS。');
+		const response = fxV3ProblemResponse(problem, workerStart);
+		response.headers.set('Allow', 'GET, HEAD, OPTIONS');
+		return response;
 	}
-	const noStore = { 'Cache-Control': 'no-store' };
-	if (route.kind === 'not_found') return fxV3Response(null, 404, noStore, workerStart);
-
-	const cache = globalThis.caches?.default;
-	const cacheKey = new Request(`${url.origin}${url.pathname}`);
-	let verified = await cache?.match(cacheKey);
-	if (!verified) {
-		const result = await fetchVerifiedFxV3(route);
-		if (!result.bytes) {
-			const retry = result.status === 503 ? { 'Retry-After': '60' } : {};
-			return fxV3Response(null, result.status, { ...noStore, ...retry }, workerStart);
-		}
-		verified = new Response(result.bytes, {
-			headers: {
-				'Content-Type': 'application/json; charset=utf-8',
-				'Cache-Control': route.kind === 'pointer' ? FX_V3_POINTER_CACHE_CONTROL : FX_V3_OBJECT_CACHE_CONTROL,
-				ETag: `"${result.sha256}"`,
-			},
-		});
-		if (cache) {
-			const put = cache.put(cacheKey, verified.clone());
-			if (ctx?.waitUntil) ctx.waitUntil(put);
-			else await put;
-		}
+	if (route.kind === 'not_found') {
+		return fxV3ProblemResponse(fxProblem('not-found', `未提供 ${route.relativePath}；可用端點見 OpenAPI。`), workerStart);
 	}
+	if (route.kind === 'query') return handleFxV3Query(request, url, route, workerStart, ctx);
 
+	const result = await getVerifiedFxV3(url.origin, route, ctx);
+	if (!result.response) return fxV3ProblemResponse(upstreamProblem(result.status), workerStart);
+	const verified = result.response;
 	const etag = verified.headers.get('etag');
 	const headers = {
 		'Content-Type': 'application/json; charset=utf-8',

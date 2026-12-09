@@ -27,7 +27,7 @@ const RATES_LATEST_PATH = '/public/rates/latest.json';
 const RATES_HISTORY_PATH = (date: string) => `/public/rates/history/${date}.json`;
 const FX_V3_CONTRACT_URL = 'https://app.haotool.org/ratewise/api/v3/contract.schema.json';
 export const FX_V3_AVAILABILITY_NOTE =
-  'v3 current 是目前啟用的 canonical API；legacy latest/history 僅供相容讀取，已棄用。';
+  'v3 是目前啟用的 canonical API：convert／rates／latest.json 一次請求即可使用，current 供 SHA-256 獨立驗證；legacy latest/history 僅供相容讀取，已棄用。';
 export const PROVIDER_RATES_PATH = {
   latest: (providerId: string) => `/public/rates/providers/${providerId}/latest.json`,
   history: (providerId: string, date: string) =>
@@ -69,6 +69,12 @@ export const RATES_API = {
   v3Current: `${FX_V3_CANONICAL_BASE_URL}current.json`,
   /** v3 current pointer 備援（GitHub Raw，同一 data 分支路徑）。 */
   v3CurrentFallback: `${FX_V3_RAW_BASE_URL}current.json`,
+  /** 一次取得最新 release 全部報價（同一 releaseId 投影）。 */
+  v3Latest: `${FX_V3_CANONICAL_BASE_URL}latest.json`,
+  /** 依條件查詢報價範例：新台幣買日圓現鈔。 */
+  v3RatesExample: `${FX_V3_CANONICAL_BASE_URL}rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash`,
+  /** 單次試算範例：10,000 新台幣買日圓現鈔（臺銀臨櫃）。 */
+  v3ConvertExample: `${FX_V3_CANONICAL_BASE_URL}convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch`,
   v3Contract: FX_V3_CONTRACT_URL,
   v3AvailabilityNote: FX_V3_AVAILABILITY_NOTE,
 

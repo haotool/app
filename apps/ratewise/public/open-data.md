@@ -9,11 +9,13 @@
 
 | 類型 | URL |
 |------|-----|
-| v3 current pointer（canonical） | `https://app.haotool.org/ratewise/api/v3/current.json` |
+| v3 convert（一次試算） | `https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch` |
+| v3 rates（依條件查詢） | `https://app.haotool.org/ratewise/api/v3/rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash` |
+| v3 latest.json（同一 release 全部報價） | `https://app.haotool.org/ratewise/api/v3/latest.json` |
+| v3 current pointer（canonical，SHA-256 可驗證入口） | `https://app.haotool.org/ratewise/api/v3/current.json` |
 | v3 current pointer（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/v3/current.json` |
-| 最新匯率（主要，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json` |
-| 最新匯率（備援，GitHub Raw） | `https://raw.githubusercontent.com/haotool/app/data/public/rates/latest.json` |
-| 歷史匯率 | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/history/{YYYY-MM-DD}.json` |
+| legacy 最新匯率（已棄用，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json` |
+| legacy 歷史匯率（已棄用） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/history/{YYYY-MM-DD}.json` |
 | OpenAPI 規格 | https://app.haotool.org/ratewise/openapi.json |
 
 <a id="api-terms"></a>
@@ -50,7 +52,27 @@ Markdown：
 
 ## 呼叫範例
 
-### curl（v3 pointer）
+### curl（一次試算）
+
+```bash
+curl -s 'https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch' | jq .
+```
+
+多筆報價符合時回 HTTP 422（`application/problem+json`，`code=ambiguous-quote`）並列出 candidates；本服務不代為挑價。`feeStatus=unknown` 表示是否含手續費未確認，不是換匯實付金額。
+
+<a id="api-errors"></a>
+## 錯誤碼（RFC 9457 Problem Details）
+
+- `invalid-parameter`（HTTP 400）：查詢參數不正確。依 invalidParams 逐項修正參數。
+- `not-found`（HTTP 404）：資源不存在。確認路徑；可用端點見 OpenAPI。
+- `method-not-allowed`（HTTP 405）：不支援的 HTTP 方法。只接受 GET、HEAD、OPTIONS。
+- `no-matching-quote`（HTTP 404）：查無符合條件的可用報價。放寬篩選，或先呼叫 rates 查看可選組合。
+- `ambiguous-quote`（HTTP 422）：符合條件的報價不只一筆。依 candidates 加上 provider、deliveryMethod、channel、country 或 branchId；本服務不代為挑價。
+- `quote-not-applicable`（HTTP 422）：此報價不適用這筆金額。金額超出業者範圍，或需指定面額／資格。
+- `upstream-invalid`（HTTP 502）：上游資料未通過驗證。sha256 或格式不符，已拒絕轉送；稍後重試。
+- `upstream-unavailable`（HTTP 503）：上游暫時無法取得。依 Retry-After 秒數後重試。
+
+### curl（v3 pointer，可驗證）
 
 ```bash
 curl -s https://app.haotool.org/ratewise/api/v3/current.json | jq .
@@ -103,7 +125,8 @@ print(data['releaseId'])
 
 ## 速率限制
 
-- jsDelivr CDN：依其公開限制；正常使用不會受限。
+- v3 canonical（Cloudflare edge）：免 API Key；current 與 latest.json 快取 60 秒，請以 ETag／If-None-Match 輪詢。
+- legacy jsDelivr CDN（已棄用）：依其公開限制。
 - GitHub Raw：建議避免高頻輪詢。
 - 建議同一客戶端同一資料集 5 分鐘 ≤ 1 次輪詢。
 
