@@ -34,7 +34,7 @@ export function PageNavHeader({
       // -mt-8 抵消內容頁容器的 py-8 頂部留白，讓導覽列貼齊頂端（含安裝後 PWA）；
       // 頁面檔不需各自改 padding，避免版面調整牽動 sitemap lastmod。
       className={`sticky top-0 z-20 -mx-4 -mt-8 px-4 pb-2.5 mb-6
-        pt-[calc(env(safe-area-inset-top,0px)+0.625rem)]
+        pt-[calc(var(--status-bar-tint-height,0px)+0.625rem)]
         bg-background
         border-b border-border/50 ${className}`}
     >

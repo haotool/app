@@ -39,7 +39,8 @@ describe('AppLayout Safe Area', () => {
 
     const header = screen.getByRole('banner');
     expect(header).toHaveStyle(`height: ${navigationTokens.header.heightWithSafeArea}`);
-    expect(header).toHaveAttribute('style', expect.stringContaining('safe-area-inset-top'));
+    // 頂端保留高度走 --status-bar-tint-height（safe-area 與已安裝色條最小高度的 SSOT）。
+    expect(header).toHaveAttribute('style', expect.stringContaining('--status-bar-tint-height'));
   });
 
   it('主要滾動區域應可鍵盤聚焦', () => {

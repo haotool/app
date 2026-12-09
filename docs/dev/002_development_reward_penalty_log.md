@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 2、penalty 1、neutral 0）｜累計總分：+461
+> 本次分數變化：-1（reward 1、penalty 2、neutral 0）｜累計總分：+460
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,21 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-custom-theme-card-double-ring
+- 原因：自訂主題卡自帶 border 再疊 ring-offset 與外圈，選中時呈現內框加外圈雙層線，勾選標記也與預設風格卡不同
+- 解法：移除內框、外圈改取自訂主色、勾選改為與預設風格卡相同的實心圓樣式
+
+- 日期：2026-12-10
+- ID：penalty-ios-status-bar-tint-conflict
+- 原因：#1334 改 status-bar-style=default 後 safe-area-inset-top 為 0，#1343 的頂端色條高度跟著歸零；季節燈串與雪花自身為 fixed 而跳出容器偏移、閒置下拉更新盒常駐頂端，iOS 26+ 取樣到透明元素改用系統色，深色與自訂主題狀態列不跟底色
+- 解法：已安裝行動版色條給最小高度並置最上層、內容頁同步掛載；頂端保留高度收斂為 --status-bar-tint-height SSOT；季節容器以 transform 收住 fixed 子層、閒置下拉指示器不掛載；啟動頁卸載後強制重新取樣
+
+- 日期：2026-12-10
+- ID：reward-status-bar-tint-contract-test
+- 原因：狀態列取樣條件（fixed、置頂、不透明、最小高度）只存在註解，回歸無法被測試發現
+- 解法：新增 CSS 契約測試與 resampleStatusBarTint 單元測試鎖定
 
 - 日期：2026-12-10
 - ID：penalty-seo-check-time-labeled-as-board-time

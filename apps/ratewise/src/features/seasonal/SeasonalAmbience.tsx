@@ -46,9 +46,10 @@ export default function SeasonalAmbience({
   const reducedMotion = usePrefersReducedMotion();
   const layers = ambience.layers.filter((layer) => !(reducedMotion && layer === 'snow'));
   return (
-    // 避開狀態列安全區域：頂端留給不透明頁首，iOS 才會以頁首底色鋪滿狀態列。
+    // 避開狀態列色條：透明疊層若蓋到頂端，iOS 會取樣失敗改疊系統模糊。
+    // 各疊層自身為 position: fixed，transform 讓容器成為其包含區塊，top-0 才會落在色條下方。
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 top-[env(safe-area-inset-top,0px)] z-30"
+      className="pointer-events-none fixed inset-x-0 bottom-0 top-[var(--status-bar-tint-height)] z-30 [transform:translateZ(0)]"
       data-seasonal-ambience={ambience.id}
     >
       <Suspense fallback={null}>

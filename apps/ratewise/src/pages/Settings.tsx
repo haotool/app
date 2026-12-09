@@ -211,7 +211,14 @@ export default function Settings() {
               aria-expanded={isThemeEditorOpen}
               aria-controls={isThemeEditorOpen ? 'custom-theme-editor' : undefined}
               onClick={() => setThemeEditorOpen(true)}
-              className={`relative h-20 overflow-hidden rounded-xl border border-border bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-primary-ring ring-offset-2 ring-offset-background' : ''}`}
+              // 選中樣式與預設風格卡同一套：無內框、外圈 ring 取自訂主色、ring-offset 取頁面底色。
+              className={`relative h-20 overflow-hidden rounded-xl bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-offset-2 shadow-md' : ''}`}
+              style={
+                {
+                  '--tw-ring-color': config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY,
+                  '--tw-ring-offset-color': 'rgb(var(--color-background))',
+                } as React.CSSProperties
+              }
             >
               <div className="absolute right-2 top-2 flex items-center gap-1.5" aria-hidden="true">
                 <span
@@ -224,7 +231,14 @@ export default function Settings() {
                   className="size-4 rounded-full border border-border"
                   style={{ backgroundColor: config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY }}
                 />
-                {style === 'custom' && <Check className="size-3.5 text-primary" />}
+                {style === 'custom' && (
+                  <span
+                    className="rounded-full p-0.5"
+                    style={{ backgroundColor: config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY }}
+                  >
+                    <Check className="w-3 h-3 text-white" />
+                  </span>
+                )}
               </div>
               <span className="absolute inset-x-3 bottom-3 flex flex-col">
                 <span className="text-sm font-bold leading-tight">{t('styles.custom')}</span>

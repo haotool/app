@@ -7,7 +7,7 @@ export const navigationTokens = {
     /** Total header height in pixels (excluding safe area) */
     height: 48,
     /** CSS value including safe area for notched devices */
-    heightWithSafeArea: 'calc(48px + env(safe-area-inset-top, 0px))',
+    heightWithSafeArea: 'calc(48px + var(--status-bar-tint-height, 0px))',
     /** Tailwind class for header height */
     heightClass: 'h-12',
     /** Logo dimensions */
@@ -73,7 +73,8 @@ export const navigationTokens = {
    * For devices with notches (iPhone X+) or navigation gestures
    */
   safeArea: {
-    top: 'env(safe-area-inset-top, 0px)',
+    // 頂端保留高度 SSOT：等同 safe-area，已安裝行動版另含狀態列色條最小高度（index.css）。
+    top: 'var(--status-bar-tint-height, 0px)',
     bottom: 'env(safe-area-inset-bottom, 0px)',
     /** Tailwind safe area classes */
     classes: {

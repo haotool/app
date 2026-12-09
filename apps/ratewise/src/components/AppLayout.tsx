@@ -212,13 +212,8 @@ export function AppLayout() {
           </div>
         ) : null}
 
-        {/* iOS 26+ 已安裝 PWA 以頂端 fixed、全寬、不透明元素的底色鋪滿狀態列；
-            底色綁主題變數，切換（含自訂）主題時隨之變色。瀏覽器內 safe-area 為 0，不佔空間。 */}
-        <div
-          aria-hidden="true"
-          data-testid="status-bar-backdrop"
-          className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top,0px)] bg-background"
-        />
+        {/* iOS 26+ 已安裝 PWA 取樣此色條底色鋪滿狀態列（規則見 index.css .status-bar-tint）。 */}
+        <div aria-hidden="true" data-testid="status-bar-backdrop" className="status-bar-tint" />
 
         {/* Desktop sidebar (≥768px) */}
         <div className="flex flex-1 min-h-0 min-w-0">
