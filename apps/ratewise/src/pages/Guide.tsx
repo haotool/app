@@ -3,18 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { SEOHelmet } from '../components/SEOHelmet';
 import { PageNavHeader } from '../components/PageNavHeader';
 import { AnswerCapsule } from '../components/AnswerCapsule';
-import { GUIDE_PAGE_SEO, SITE_SEO } from '../config/seo-metadata';
+import { GUIDE_PAGE_SEO } from '../config/seo-metadata';
+import { LastUpdated } from '../components/LastUpdated';
 import { APP_INFO } from '../config/app-info';
 
 const HOW_TO = GUIDE_PAGE_SEO.howTo;
 const HOW_TO_STEPS = HOW_TO?.steps ?? [];
-
-const LAST_UPDATED = new Date(SITE_SEO.updatedTime).toLocaleDateString('zh-TW', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'Asia/Taipei',
-});
 
 const RATE_READING_TIPS = [
   {
@@ -90,9 +84,7 @@ const Guide = () => {
             </div>
             <p className="mt-2 text-sm text-text-muted">
               作者：<span itemProp="author">{APP_INFO.author}</span> ・ 最後更新：
-              <time dateTime={new Date(SITE_SEO.updatedTime).toISOString()} itemProp="dateModified">
-                {LAST_UPDATED}
-              </time>
+              <LastUpdated path="/guide/" itemProp="dateModified" />
             </p>
           </div>
 

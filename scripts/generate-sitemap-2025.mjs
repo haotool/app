@@ -459,6 +459,13 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
+const lastmodCache = new Map();
+/** 同一次執行內 sitemap 與 lastmod map 共用結果，避免重複跑 git log。 */
+function lastmodFor(path) {
+  if (!lastmodCache.has(path)) lastmodCache.set(path, formatDateISO8601(getLastModDate(path)));
+  return lastmodCache.get(path);
+}
+
 /**
  * 生成單個 URL 的 sitemap 條目
  *
@@ -467,7 +474,7 @@ function escapeXml(str) {
  */
 function generateUrlEntry(path) {
   const url = path === '/' ? SITE_URL : `${SITE_URL}${path.slice(1)}`;
-  const lastmod = formatDateISO8601(getLastModDate(path));
+  const lastmod = lastmodFor(path);
 
   let xml = '  <url>\n';
   xml += `    <loc>${escapeXml(url)}</loc>\n`;
@@ -512,6 +519,21 @@ function generateSitemap() {
   return xml;
 }
 
+const CONTENT_LASTMOD_OUTPUT = resolve(
+  __dirname,
+  '../apps/ratewise/src/config/generated/content-lastmod.json',
+);
+
+/** noindex 但頁面仍顯示「最後更新」的路徑，不進 sitemap。 */
+const NON_SITEMAP_DATED_PATHS = ['/privacy/'];
+
+/** 每個公開路徑的 lastmod（YYYY-MM-DD），與 sitemap 同源。 */
+function buildContentLastmodMap() {
+  return Object.fromEntries(
+    [...PUBLIC_SITEMAP_PATHS, ...NON_SITEMAP_DATED_PATHS].map((path) => [path, lastmodFor(path)]),
+  );
+}
+
 /**
  * 主函數
  */
@@ -526,6 +548,13 @@ export async function main() {
   // 寫入文件
   const outputPath = resolve(__dirname, '../apps/ratewise/public/sitemap.xml');
   writeFileSync(outputPath, sitemapXml, 'utf-8');
+
+  // 同一份 lastmod 供 vite build 注入 JSON-LD dateModified 與頁面「最後更新」，避免與 sitemap 分歧。
+  writeFileSync(
+    CONTENT_LASTMOD_OUTPUT,
+    `${JSON.stringify(buildContentLastmodMap(), null, 2)}\n`,
+    'utf-8',
+  );
 
   log(colors.green, '✅', `Sitemap 已生成: ${outputPath}`);
 
@@ -571,6 +600,7 @@ if (isDirectExecution) {
 }
 
 export {
+  buildContentLastmodMap,
   formatDateISO8601,
   generateSitemap,
   getDependencyFilesForPath,

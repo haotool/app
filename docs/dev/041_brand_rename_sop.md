@@ -1,19 +1,19 @@
 # 041 — Brand Rename SOP（品牌改名標準作業流程）
 
-| 欄位      | 內容                                         |
-| --------- | -------------------------------------------- |
-| 文件性質  | 長期決策 / 工程 SOP                          |
-| 適用對象  | RateWise 應用程式品牌名稱（`shortName`）改名 |
-| 文件狀態  | Active                                       |
-| 生效日期  | 2026-04-18                                   |
-| 上位文件  | `CLAUDE.md`、`AGENTS.md`                     |
-| SSOT 參照 | `apps/ratewise/src/config/app-info.ts`       |
+| 欄位      | 內容                                                                          |
+| --------- | ----------------------------------------------------------------------------- |
+| 文件性質  | 長期決策 / 工程 SOP                                                           |
+| 適用對象  | RateWise 應用程式品牌名稱（`shortName`）改名                                  |
+| 文件狀態  | Active                                                                        |
+| 生效日期  | 2026-04-18                                                                    |
+| 上位文件  | `CLAUDE.md`、`AGENTS.md`                                                      |
+| SSOT 參照 | `apps/shared/fx/publisher-metadata.mjs`（品牌原子，App UI 與 API 發布者共用） |
 
 ## 0. 背景
 
 RateWise 與其他產品撞名，未來可能需要更換品牌。為降低改名成本與風險，已完成：
 
-1. **顯示品牌 SSOT 收斂**：所有 UI / SEO / metadata 文案皆從 `APP_INFO.shortName` 與 `APP_INFO.subtitle` 衍生
+1. **顯示品牌 SSOT 收斂**：品牌原子 `BRAND_SHORT_NAME`／`BRAND_SUBTITLE` 位於 `apps/shared/fx/publisher-metadata.mjs`；`APP_INFO` 與 API 發布者 `FX_PUBLISHER` 皆由此衍生，契約測試要求 `FX_PUBLISHER.name === APP_INFO.name`
 2. **技術識別符 stable policy**：URL path、storage keys、package name、目錄名稱定為 permanent identifier，與品牌 rename 解耦
 3. **Drill 工具**：`scripts/rename-drill.mjs` 自動驗證 SSOT 散播完整性
 4. **靜態哨兵**：`build-scripts.test.ts` 防止新增程式碼硬寫品牌字面值
@@ -131,9 +131,10 @@ git commit -m "refactor: rename ratewise → <newname> (mechanical)"
 
 1. Dual-serve 1 個月：`/ratewise/` 與 `/<newname>/` 同時 200
 2. 301 全路徑映射（不只 root，要逐 URL）
-3. GSC **Change of Address** 工具提交
-4. 雙 sitemap 並行 6 個月
-5. 預期 organic traffic 短期 -20% ~ -30%
+3. 同網域子路徑搬遷（`/ratewise/` → `/<newname>/`）**不適用** GSC Change of Address（僅限網域／子網域層級）；改以逐 URL 301、canonical 與新 sitemap 讓 Google 重新處理（[Google：網站搬遷](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)）
+4. 新舊 sitemap 並行至新 URL 大致完成索引
+5. 搬遷期間排名可能波動，幅度依網站而異，不預設固定跌幅；以 Search Console 監看新舊 URL 曝光與索引
+   - Google 搜尋結果「網站名稱」只支援網域／子網域層級，子目錄更名無法取得獨立 site name
 6. 舊 URL 至少保留 1 年 301
 7. PWA `start_url` / `scope` 變更會讓舊 PWA 安裝失效
 8. major version bump

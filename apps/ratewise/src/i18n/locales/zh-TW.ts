@@ -56,7 +56,7 @@ const zhTW = {
   // App
   app: {
     title: APP_INFO.shortName,
-    subtitle: '匯率換算工具',
+    subtitle: APP_INFO.subtitle,
     version: '版本',
   },
 

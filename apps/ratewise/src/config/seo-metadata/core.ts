@@ -12,6 +12,7 @@ import {
 } from '../generated/seo-rate-examples';
 import { RATING_SNAPSHOT } from '../generated/rating-snapshot';
 import { RATES_API } from '../api-endpoints';
+import { CONTENT_LASTMOD_POLICY } from '../seo-lastmod-policy';
 import { FX_PUBLISHER } from '../../../../shared/fx/publisher-metadata.mjs';
 import { FX_PROVIDER_METADATA } from '../../../../shared/fx/provider-metadata.mjs';
 import {
@@ -150,6 +151,23 @@ const SITE_BASE_URL = ensureTrailingSlash(
   sanitizeBaseUrl(normalizeSiteUrl(import.meta.env.VITE_SITE_URL ?? APP_INFO.siteUrl)),
 );
 const BUILD_TIME = import.meta.env.VITE_BUILD_TIME ?? new Date().toISOString();
+const CONTENT_LASTMOD: Readonly<Record<string, string>> =
+  import.meta.env.VITE_CONTENT_LASTMOD ?? {};
+
+/**
+ * 頁面內容最後更新日（YYYY-MM-DD），與 sitemap lastmod 同源（build 時注入）。
+ * 未注入（dev／test）時退回 seo-lastmod-policy 的 fallbackDate，最後才用建置日。
+ * 重新部署不會改變此值，只有頁面依賴檔有新 commit 才會。
+ */
+export function getContentLastmod(pathOrUrl: string): string {
+  // canonical 可能是完整 URL（幣別／金額頁），先轉成 app base 下的站內路徑。
+  const path = pathOrUrl.startsWith(SITE_BASE_URL)
+    ? pathOrUrl.slice(SITE_BASE_URL.length)
+    : pathOrUrl;
+  const key = `/${path.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
+  const policy = (CONTENT_LASTMOD_POLICY as Record<string, { fallbackDate?: string }>)[key];
+  return CONTENT_LASTMOD[key] ?? policy?.fallbackDate ?? BUILD_TIME.slice(0, 10);
+}
 const ASSET_VERSION = `v=${BUILD_TIME.replace(/[-T:Z.]/g, '').slice(0, 8) || 'dev'}`;
 
 export const DEFAULT_LOCALE = 'zh-TW' as const;
@@ -283,7 +301,7 @@ export function buildSiteJsonLd(): JsonLdBlock[] {
       browserRequirements: SITE_SEO.application.browserRequirements,
       installUrl: SITE_BASE_URL,
       datePublished: `${APP_INFO.copyrightStartYear}-01-01`,
-      dateModified: BUILD_TIME,
+      dateModified: getContentLastmod('/'),
       author: { '@id': orgId },
       screenshot: [
         buildAbsoluteAssetUrl('/screenshots/mobile-home-v2.png'),
@@ -355,7 +373,7 @@ export function buildSiteJsonLd(): JsonLdBlock[] {
       description: SITE_SEO.description,
       url: SITE_BASE_URL,
       inLanguage: SITE_SEO.locale,
-      dateModified: BUILD_TIME,
+      dateModified: getContentLastmod('/'),
       publisher: { '@id': orgId },
     },
   ];
@@ -533,7 +551,7 @@ export function buildWebPageJsonLd(
     name,
     description,
     url: buildCanonicalUrl(url),
-    dateModified: BUILD_TIME,
+    dateModified: getContentLastmod(url),
     inLanguage: DEFAULT_LOCALE,
     isPartOf: {
       '@id': `${SITE_BASE_URL}#website`,
@@ -570,7 +588,7 @@ export function buildOpenDataDatasetJsonLd(): JsonLdBlock {
     isBasedOn: [FX_PROVIDER_METADATA.bot.sourceUrl, FX_PROVIDER_METADATA.moneybox.sourceUrl],
     citation: FX_PUBLISHER.requiredText,
     inLanguage: DEFAULT_LOCALE,
-    dateModified: BUILD_TIME,
+    dateModified: getContentLastmod('/open-data/'),
     keywords: ['匯率 API', '開放資料', '台灣銀行匯率', 'exchange rate API', 'currency dataset'],
     creator: {
       '@type': 'Organization',
@@ -666,7 +684,7 @@ export function buildArticleJsonLd(
     description,
     url: buildCanonicalUrl(url),
     datePublished,
-    dateModified: BUILD_TIME,
+    dateModified: getContentLastmod(url),
     ...(options?.articleSection ? { articleSection: options.articleSection } : {}),
     ...(options?.keywords?.length ? { keywords: options.keywords } : {}),
     ...(options?.articleBody ? { articleBody: options.articleBody } : {}),
@@ -732,7 +750,7 @@ export function buildTechArticleJsonLd(
     description,
     url: buildCanonicalUrl(url),
     datePublished,
-    dateModified: BUILD_TIME,
+    dateModified: getContentLastmod(url),
     ...(options?.articleSection ? { articleSection: options.articleSection } : {}),
     ...(options?.keywords?.length ? { keywords: options.keywords } : {}),
     ...(options?.articleBody ? { articleBody: options.articleBody } : {}),
@@ -1270,7 +1288,7 @@ export const OPEN_DATA_PAGE_SEO = {
       {
         position: 1,
         name: '選擇端點',
-        text: `先讀取 ${RATES_API.v3Current}；GitHub Raw 失敗時改用 jsDelivr 發版指標。取得指標後須沿 manifest 驗證 SHA-256。`,
+        text: `先讀取 canonical ${RATES_API.v3Current}；失敗時以同一相對路徑改用 GitHub Raw（${RATES_API.v3CurrentFallback}）。取得指標後須沿 manifest 驗證 SHA-256。`,
       },
       {
         position: 2,
@@ -1308,7 +1326,7 @@ export const OPEN_DATA_PAGE_SEO = {
           'curl',
           'fetch',
         ],
-        articleBody: `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key。先從 GitHub Raw 取得 v3 發版指標，並依 manifest 與 SHA-256 objects 追溯 provider snapshot。jsDelivr 提供發版指標備援及不可變檔案。legacy latest/history 端點只作相容投影。資料使用與再散布依 provider 條款，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`,
+        articleBody: `${APP_INFO.shortName} 提供台灣銀行牌告匯率的開放 JSON 資料，無需 API Key。先從主站 canonical 端點取得 v3 發版指標（失敗時改用 GitHub Raw 備援），並依 manifest 與 SHA-256 objects 追溯 provider snapshot。legacy latest/history 端點只作相容投影。資料使用與再散布依 provider 條款，涵蓋 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣的現金與即期四種報價。`,
         speakableCssSelectors: ['h1', 'h3'],
         proficiencyLevel: 'Beginner',
         dependencies: ['HTTP', 'JSON', 'curl 或 fetch'],
@@ -1743,7 +1761,7 @@ export const PRIVACY_PAGE_SEO = {
         '@type': 'Organization',
         name: APP_INFO.author,
       },
-      dateModified: BUILD_TIME,
+      dateModified: getContentLastmod('/privacy/'),
       inLanguage: DEFAULT_LOCALE,
     },
   ],

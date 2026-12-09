@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+457
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+458
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-content-lastmod-single-source
+- 原因：JSON-LD dateModified、og:updated_time 與頁面「最後更新」皆取建置時間，重新部署即被視為內容更新，與 sitemap lastmod 不一致；另有截圖含錯誤彈窗、noscript 工具數與副標品牌、最高級宣稱等對外資訊漂移
+- 解法：sitemap 生成器輸出同源 lastmod map，由 vite define 注入 getContentLastmod 與 LastUpdated 元件；新增 manifest 截圖擷取腳本（就緒訊號＋無對話框守門）、haotool noscript 由 TOOLS 產生並同步品牌與 SOP
 
 - 日期：2026-12-09
 - ID：reward-ratewise-publisher-brand-ssot-v3-quote-example

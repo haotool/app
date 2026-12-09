@@ -6,7 +6,8 @@ import { PageNavHeader } from '../components/PageNavHeader';
 import { APP_INFO } from '../config/app-info';
 import { MailtoLink } from '../components/MailtoLink';
 import { AnswerCapsule } from '../components/AnswerCapsule';
-import { FAQ_PAGE_SEO, SITE_SEO } from '../config/seo-metadata';
+import { FAQ_PAGE_SEO } from '../config/seo-metadata';
+import { LastUpdated } from '../components/LastUpdated';
 
 // 將 FAQ 答案中的 email 位址替換為 MailtoLink，防止 CF Email Obfuscation 將其改寫為爬蟲不可讀的 /cdn-cgi/... 連結。
 const EMAIL_RE = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
@@ -21,13 +22,6 @@ function renderFaqAnswer(answer: string): React.ReactNode {
 }
 
 const FAQ_ENTRIES = FAQ_PAGE_SEO.faqContent ?? [];
-const LAST_UPDATED = new Date(SITE_SEO.updatedTime).toLocaleDateString('zh-TW', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'Asia/Taipei',
-});
-
 export default function FAQ() {
   const { t } = useTranslation();
   return (
@@ -57,9 +51,7 @@ export default function FAQ() {
             </p>
             <p className="mt-2 text-sm text-text-muted">
               作者：<span itemProp="author">{APP_INFO.author}</span> ・ 最後更新：
-              <time dateTime={new Date(SITE_SEO.updatedTime).toISOString()} itemProp="dateModified">
-                {LAST_UPDATED}
-              </time>
+              <LastUpdated path="/faq/" itemProp="dateModified" />
             </p>
           </div>
 

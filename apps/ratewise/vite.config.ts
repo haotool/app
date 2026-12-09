@@ -6,7 +6,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { imagetools } from 'vite-imagetools';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import dns from 'node:dns';
@@ -195,6 +195,11 @@ export default defineConfig(({ mode }) => {
   // 自動生成版本號（語義化版本 + git metadata）
   const appVersion = generateVersion();
   const buildTime = (process.env['RATEWISE_BUILD_TIME'] ??= new Date().toISOString());
+  // 與 sitemap 同源的各頁 lastmod（prebuild 產生）；缺檔時頁面退回 seo-lastmod-policy 的 fallbackDate。
+  const contentLastmodPath = resolve(__dirname, 'src/config/generated/content-lastmod.json');
+  const contentLastmod = existsSync(contentLastmodPath)
+    ? (JSON.parse(readFileSync(contentLastmodPath, 'utf-8')) as Record<string, string>)
+    : {};
   const pwaRecoveryBootstrap = readFileSync(
     resolve(__dirname, 'src/bootstrap/pwa-recovery-bootstrap.js'),
     'utf-8',
@@ -225,6 +230,7 @@ export default defineConfig(({ mode }) => {
       __BUILD_TIME__: JSON.stringify(buildTime),
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
       'import.meta.env.VITE_BUILD_TIME': JSON.stringify(buildTime),
+      'import.meta.env.VITE_CONTENT_LASTMOD': JSON.stringify(contentLastmod),
     },
     resolve: {
       // 確保 react 與 jsx-runtime 使用單一實例，避免 CJS factory 被 rolldown

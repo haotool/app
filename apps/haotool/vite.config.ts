@@ -9,6 +9,8 @@ import { execSync } from 'node:child_process';
 import dns from 'node:dns';
 // root-scope SW allow/denylist SSOT：與行為測試共用（046 §5 防護）。
 import { HAOTOOL_NAVIGATE_FALLBACK_ALLOWLIST, SIBLING_APP_DENYLIST } from './src/config/sw-routes';
+import { TOOLS } from './src/config/tools';
+import { APP_INFO } from './src/config/app-info';
 
 // 確保 localhost 解析一致性（Node.js v17+ DNS 變更）。
 dns.setDefaultResultOrder('verbatim');
@@ -41,6 +43,21 @@ function generateVersion(): string {
   }
 
   return baseVersion;
+}
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** noscript 工具清單由 TOOLS SSOT 產生，避免與實際上線工具數量漂移。 */
+function renderNoscriptTools(): string {
+  const live = TOOLS.filter((tool) => tool.status === 'live');
+  const items = live
+    .map((tool) => {
+      const href = new URL(tool.path.replace(/^\//, ''), APP_INFO.appsHostUrl).toString();
+      return `<li><a href="${escapeHtml(href)}">${escapeHtml(tool.name)}</a> — ${escapeHtml(tool.description)}</li>`;
+    })
+    .join('');
+  return `<h2>${live.length} 個上線工具</h2><ul>${items}</ul>`;
 }
 
 export default defineConfig(({ mode }) => {
@@ -83,7 +100,10 @@ export default defineConfig(({ mode }) => {
       {
         name: 'inject-version-meta',
         transformIndexHtml(html) {
-          return html.replace(/__APP_VERSION__/g, appVersion).replace(/__BUILD_TIME__/g, buildTime);
+          return html
+            .replace(/__APP_VERSION__/g, appVersion)
+            .replace(/__BUILD_TIME__/g, buildTime)
+            .replace(/<!-- NOSCRIPT_TOOLS[^>]*-->/, renderNoscriptTools());
         },
       },
       VitePWA({
