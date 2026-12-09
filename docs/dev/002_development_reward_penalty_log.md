@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+461
+> 本次分數變化：-2（reward 0、penalty 2、neutral 0）｜累計總分：+460
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-cn-barrel-import-precache-split
+- 原因：cn() 為註冊自訂字級改為引入 design-tokens barrel，所有元件共用的 classnames 把整包 token 拉進共用圖，Rolldown 多切 8 個 chunk，precache 105→115 筆超過 110 上限，SEO 稽核失敗
+- 解法：classnames 改為直接引用 design-tokens/scale（無相依），重建後 precache 回到 105 筆且 chunk 名單與 main 一致
 
 - 日期：2026-12-10
 - ID：penalty-type-scale-and-red-token-drift
