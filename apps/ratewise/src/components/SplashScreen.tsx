@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BrandWordmark } from './BrandWordmark';
 import { BrandMark } from './BrandMark';
 import { APP_INFO } from '../config/app-info';
+import { resampleStatusBarTint } from '../config/themes';
 import {
   consumeSplashAutoShow,
   prefersReducedMotion,
@@ -56,6 +57,8 @@ export function SplashScreen() {
         : SPLASH_EXIT_MS;
     const timer = window.setTimeout(() => {
       setPhase((current) => (current === 'enter' ? 'exit' : 'hidden'));
+      // 啟動頁（fixed 全螢幕）卸載後 iOS 不會自行重取樣，狀態列會停在啟動頁色。
+      if (phase === 'exit') resampleStatusBarTint();
     }, delay);
     return () => window.clearTimeout(timer);
   }, [phase]);

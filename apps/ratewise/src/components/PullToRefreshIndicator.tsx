@@ -36,6 +36,9 @@ export function PullToRefreshIndicator({
 }: PullToRefreshIndicatorProps) {
   const { t } = useTranslation();
 
+  // 閒置時不掛載：全寬透明的 fixed 置頂盒會干擾 iOS 26+ 狀態列取樣。
+  if (pullDistance <= 0 && !isRefreshing) return null;
+
   // Calculate opacity based on pull distance (0-50px: 0-1)
   const opacity = Math.min(pullDistance / 50, 1);
 

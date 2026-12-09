@@ -59,6 +59,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             data-scroll-container="layout"
             className="h-dvh min-h-0 overflow-y-auto overflow-x-hidden bg-background text-text"
           >
+            {/* 狀態列色條（規則見 index.css .status-bar-tint），內容頁與 App 頁共用。 */}
+            <div aria-hidden="true" className="status-bar-tint" />
+
             {/* 主要內容 */}
             <main className="min-h-full [overscroll-behavior-y:contain]">{children}</main>
 

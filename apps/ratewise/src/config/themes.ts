@@ -526,6 +526,20 @@ export function syncThemeColorMeta(root: HTMLElement = document.documentElement)
 }
 
 /**
+ * 強制 iOS 重新取樣狀態列色：WebKit 偵測不到頂端 fixed 元素被移除（如啟動頁結束），
+ * 改動 theme-color 會觸發重新取樣，下一幀再還原為目前底色。
+ */
+export function resampleStatusBarTint(): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta?.content) return;
+  const color = meta.content;
+  meta.content = `${color}fe`;
+  requestAnimationFrame(() => {
+    meta.content = color;
+  });
+}
+
+/**
  * 預設主題配置
  */
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {

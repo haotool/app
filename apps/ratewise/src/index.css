@@ -1695,3 +1695,28 @@ body {
       0 1px 3px 0 rgb(0 0 0 / 0.05);
   }
 }
+
+/*
+ * 狀態列色條（iOS 26+ 已安裝 PWA）。
+ * WebKit 不再可靠讀取 theme-color，改取樣「頂端第一個 fixed／sticky、近全寬、不透明」元素的底色；
+ * 取樣不到時改疊系統模糊。status-bar-style=default 時 safe-area-inset-top 為 0，
+ * 故已安裝行動版給最小高度並置於最上層，確保取樣到主題底色而非透明的下拉更新／季節疊層。
+ * 色條與頁首同為 --color-background，視覺上與頁首連成一片。
+ */
+:root {
+  --status-bar-tint-height: env(safe-area-inset-top, 0px);
+}
+@media (max-width: 767px) {
+  html[data-display-mode='standalone'] {
+    --status-bar-tint-height: max(env(safe-area-inset-top, 0px), 12px);
+  }
+}
+.status-bar-tint {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 70;
+  height: var(--status-bar-tint-height);
+  background-color: rgb(var(--color-background));
+  pointer-events: none;
+}
