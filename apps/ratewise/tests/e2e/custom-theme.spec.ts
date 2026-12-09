@@ -273,3 +273,21 @@ test('keeps the active desktop navigation readable on a custom accent tint', asy
   await expect(activeLink).toHaveCSS('background-color', colors.expectedBackground);
   await expect(activeLink).toHaveCSS('color', colors.expectedText);
 });
+
+test('restores the status bar color for a saved preset theme on cold start', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ratewise-language', 'zh-TW');
+    localStorage.setItem('ratewise-theme', JSON.stringify({ style: 'nitro' }));
+  });
+  await visitSettings(page);
+  const expected = await page.evaluate(() => {
+    const triplet = getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-background')
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    return `#${triplet.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+  });
+  expect(expected).not.toBe('#f8fafc');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', expected);
+});
