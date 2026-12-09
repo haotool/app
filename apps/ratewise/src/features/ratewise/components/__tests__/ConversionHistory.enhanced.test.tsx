@@ -127,7 +127,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       // 新 UI 不再顯示標題，直接顯示列表
       expect(container.firstChild).not.toBeNull();
       // 檢查是否有歷史記錄項目
-      expect(screen.getByText('1000')).toBeInTheDocument();
+      expect(screen.getByText('1,000.00')).toBeInTheDocument();
     });
 
     it('新格式歷史應顯示時間與匯率分類', () => {
@@ -162,8 +162,8 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
 
       render(<ConversionHistory history={history} />);
 
-      expect(screen.getByText(/今天 14:30 · 換錢所/)).toBeInTheDocument();
-      expect(screen.getByText(/今天 13:10 · 即期/)).toBeInTheDocument();
+      expect(screen.getByText(/今天 \d{2}:\d{2} · 換錢所/)).toBeInTheDocument();
+      expect(screen.getByText(/今天 \d{2}:\d{2} · 即期/)).toBeInTheDocument();
     });
 
     it('應該在無歷史記錄時返回 null（不渲染）', () => {
@@ -221,7 +221,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} onReconvert={onReconvert} />);
 
       // 新 UI v4.0：卡片具有 hover:shadow-md 效果
-      const firstCard = screen.getByText('1000').closest('div[role="group"]');
+      const firstCard = screen.getByText('1,000.00').closest('div[role="group"]');
       expect(firstCard).toHaveClass('hover:shadow-md');
     });
   });
@@ -238,7 +238,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       const copyButtons = screen.getAllByLabelText('複製轉換結果');
       fireEvent.click(copyButtons[0]!);
 
-      expect(clipboardMock.writeText).toHaveBeenCalledWith('1000 USD = 30900 TWD');
+      expect(clipboardMock.writeText).toHaveBeenCalledWith('1,000.00 USD = 30,900.00 TWD');
     });
 
     it('應該顯示複製圖示提示', () => {
@@ -284,6 +284,13 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
   });
 
   describe('時間格式化', () => {
+    // 今天／昨天依日曆日判斷，固定於正午避免凌晨執行時 2 小時前落在昨天。
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 10, 12, 0));
+    });
+    afterEach(() => vi.useRealTimers());
+
     it('應該正確顯示相對時間（今天）', () => {
       const now = Date.now();
       const todayRecord: ConversionHistoryEntry = {
@@ -404,7 +411,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} />);
 
       // 新 UI：結果金額使用 text-primary
-      const resultAmount = screen.getByText('30900');
+      const resultAmount = screen.getByText('30,900.00');
       expect(resultAmount).toHaveClass('text-primary');
     });
 
@@ -432,10 +439,10 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} />);
 
       // v4.0：在卡片（role="group"）上按 Enter 複製
-      const firstCard = screen.getByText('1000').closest('[role="group"]');
+      const firstCard = screen.getByText('1,000.00').closest('[role="group"]');
       fireEvent.keyDown(firstCard!, { key: 'Enter' });
 
-      expect(clipboardMock.writeText).toHaveBeenCalledWith('1000 USD = 30900 TWD');
+      expect(clipboardMock.writeText).toHaveBeenCalledWith('1,000.00 USD = 30,900.00 TWD');
     });
 
     it('應該支援鍵盤操作（Shift+Enter 重新轉換）', () => {
@@ -445,7 +452,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} onReconvert={onReconvert} />);
 
       // v4.0：在卡片（role="group"）上按 Shift+Enter 重新轉換
-      const firstCard = screen.getByText('1000').closest('[role="group"]');
+      const firstCard = screen.getByText('1,000.00').closest('[role="group"]');
       fireEvent.keyDown(firstCard!, { key: 'Enter', shiftKey: true });
 
       expect(onReconvert).toHaveBeenCalledWith(mockHistory[0]);
@@ -456,10 +463,10 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} />);
 
       // v4.0：在卡片（role="group"）上按 Space 複製
-      const firstCard = screen.getByText('1000').closest('[role="group"]');
+      const firstCard = screen.getByText('1,000.00').closest('[role="group"]');
       fireEvent.keyDown(firstCard!, { key: ' ' });
 
-      expect(clipboardMock.writeText).toHaveBeenCalledWith('1000 USD = 30900 TWD');
+      expect(clipboardMock.writeText).toHaveBeenCalledWith('1,000.00 USD = 30,900.00 TWD');
     });
   });
 });

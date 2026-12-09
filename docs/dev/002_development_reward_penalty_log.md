@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+0（reward 1、penalty 1、neutral 0）｜累計總分：+463
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+462
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-history-raw-precision-and-stale-time
+- 原因：轉換歷史與複製直接輸出換算精度原值（IDR 顯示 507432.68 而畫面為 0 位），時間存成「今天 hh:mm」字串永不更新，且以距今 24 小時判斷今天、預設輸出上午／下午
+- 解法：歷史顯示、複製與無障礙標籤統一經 formatAmountDisplay；時間改由 timestamp 於渲染時以日曆日與 24 小時制計算，並以凌晨／IDR 回歸測試鎖定
 
 - 日期：2026-12-09
 - ID：penalty-ratewise-check-time-labeled-as-source

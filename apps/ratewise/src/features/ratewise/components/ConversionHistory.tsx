@@ -19,6 +19,8 @@ import { copyToClipboard, formatConversionForCopy } from '../../../utils/clipboa
 import { useToast } from '../../../components/Toast';
 import { CURRENCY_DEFINITIONS } from '../constants';
 import { categorizeHistoryEntry } from '../../../stores/converterStore';
+import { formatAmountDisplay } from '../../../utils/currencyFormatter';
+import { getRelativeTimeString } from '../../../utils/timeFormatter';
 
 /**
  * Props for ConversionHistory component
@@ -161,8 +163,8 @@ export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryPro
             aria-label={t('conversionHistory.entryAriaLabel', {
               from: item.from,
               to: item.to,
-              amount: item.amount,
-              result: item.result,
+              amount: formatAmountDisplay(item.amount, item.from),
+              result: formatAmountDisplay(item.result, item.to),
             })}
           >
             <button
@@ -192,14 +194,14 @@ export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryPro
             >
               <div className="text-left">
                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold">
-                  <span className="text-text">{item.amount}</span>
+                  <span className="text-text">{formatAmountDisplay(item.amount, item.from)}</span>
                   <span className="text-text-muted">{item.from}</span>
                   <ArrowRight size={12} className="text-text-muted flex-shrink-0" />
-                  <span className="text-primary">{item.result}</span>
+                  <span className="text-primary">{formatAmountDisplay(item.result, item.to)}</span>
                   <span className="text-primary">{item.to}</span>
                 </div>
                 <span className="text-[10px] text-text-muted opacity-60 block mt-0.5">
-                  {item.time}
+                  {getRelativeTimeString(item.timestamp)}
                   {categoryLabel ? ` · ${categoryLabel}` : ''}
                 </span>
               </div>
