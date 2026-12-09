@@ -47,7 +47,7 @@ export const CurrencyList = ({ favorites, exchangeRates, onToggleFavorite }: Cur
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-text">
-                {formatExchangeRate(exchangeRates[code] ?? 0)}
+                {exchangeRates[code] == null ? '—' : formatExchangeRate(exchangeRates[code])}
               </span>
               <Star
                 className={`${favorites.includes(code) ? 'text-favorite' : 'text-text-muted/30 opacity-0 group-hover:opacity-100'} transition-opacity duration-200`}

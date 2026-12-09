@@ -131,10 +131,9 @@ describe('CurrencyList Component', () => {
 
     render(<CurrencyList {...propsWithNullRate} />);
 
-    // 應該顯示 0.0000 (因為 ?? 0)
-    // 使用 getAllByText 因為可能有多個 0.0000
-    const zeroRates = screen.getAllByText('0.0000');
-    expect(zeroRates.length).toBeGreaterThan(0);
+    // 缺值不可偽裝成 0 匯率
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('0.0000')).not.toBeInTheDocument();
   });
 
   it('renders currency flags', () => {

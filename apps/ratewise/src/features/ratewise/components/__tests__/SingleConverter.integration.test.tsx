@@ -127,6 +127,11 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
 
       await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalled());
       expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
+      // 載入失敗與無歷史分開提示
+      expect(
+        await screen.findByText('歷史資料暫時無法載入，請稍後下拉重新整理。'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('尚無此方向的可驗證歷史。')).not.toBeInTheDocument();
     });
 
     it('無可用報價時不請求歷史', async () => {

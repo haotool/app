@@ -38,7 +38,7 @@ export const FavoritesList = ({ favorites, exchangeRates }: FavoritesListProps) 
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-text">
-                {formatExchangeRate(exchangeRates[code] ?? 0)}
+                {exchangeRates[code] == null ? '—' : formatExchangeRate(exchangeRates[code])}
               </span>
             </div>
           </div>

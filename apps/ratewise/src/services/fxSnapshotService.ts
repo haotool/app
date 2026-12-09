@@ -195,7 +195,8 @@ export async function fetchFxHistory(quoteSeriesId: string, rateMode: FxRateMode
     .sort((a, b) => compareCodePoints(b.date, a.date))
     .slice(0, 30)
     .reverse(); // 圖表需要日期遞增；先取最近 30 日，再反轉。
-  if (!refs.length) throw new Error('尚無此來源的已驗證歷史');
+  // 無歷史是正常結果（非錯誤），回空陣列讓 UI 顯示「尚無可驗證歷史」而非載入失敗。
+  if (!refs.length) return [];
   const key = historyCacheKey(release.current.releaseId, quoteSeriesId, rateMode);
   try {
     const rows = await Promise.all(

@@ -1,5 +1,6 @@
 import {
   freshness,
+  FRESHNESS_MAX_HOURS,
   type QuoteSnapshot,
   type EstimateResult,
   type DerivedEstimateResult,
@@ -114,7 +115,9 @@ export function getSingleFxQuoteNotices(input: {
   // 交付方式替換已由牌告切換器呈現（自動選中可用一側、另一側停用），文字說明放詳情即可。
   details.push(...summarizeFxSubstitutions(input.substitutions));
   if (input.evidence.length > 0 && input.estimateFreshness === 'stale')
-    alerts.push('牌告已超過更新門檻（台銀 36 小時、換錢所 24 小時），僅供參考。');
+    alerts.push(
+      `牌告已超過更新門檻（台銀 ${FRESHNESS_MAX_HOURS['bot']} 小時、換錢所 ${FRESHNESS_MAX_HOURS['moneybox']} 小時），僅供參考。`,
+    );
   if (input.providerStatus && input.providerStatus !== 'ok')
     alerts.push('來源最近檢查未成功，顯示上次已驗證快照，僅供參考。');
   for (const quote of input.providerQuotes) {

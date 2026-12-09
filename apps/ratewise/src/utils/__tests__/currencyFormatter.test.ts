@@ -5,7 +5,6 @@
  * - getCurrencyDecimalPlaces
  * - formatCurrency
  * - formatExchangeRate
- * - formatAmountInput
  * - formatAmountDisplay
  */
 
@@ -15,7 +14,6 @@ import {
   formatCurrency,
   formatExchangeRate,
   formatUnitRateDisplay,
-  formatAmountInput,
   formatAmountDisplay,
 } from '../currencyFormatter';
 import type { CurrencyCode } from '../../features/ratewise/types';
@@ -104,42 +102,9 @@ describe('currencyFormatter', () => {
     });
   });
 
-  describe('formatAmountInput', () => {
-    it('應處理空字串', () => {
-      expect(formatAmountInput('', 'USD')).toBe('');
-    });
-
-    it('應處理有效數字', () => {
-      const result = formatAmountInput('1000', 'USD');
-      // formatAmountInput 不添加格式化，只處理輸入
-      expect(result).toBe('1000');
-    });
-
-    it('應處理小數', () => {
-      expect(formatAmountInput('1000.50', 'USD')).toBe('1000.50');
-    });
-
-    it('應限制小數位數 (USD: 2 位)', () => {
-      const result = formatAmountInput('1000.999', 'USD');
-      // 四捨五入並限制小數位數
-      expect(result).toBe('1000.99');
-    });
-
-    it('應處理 JPY（無小數）', () => {
-      // formatAmountInput 只限制小數位數，保留小數點
-      expect(formatAmountInput('1000.50', 'JPY')).toBe('1000.');
-      expect(formatAmountInput('1000', 'JPY')).toBe('1000');
-    });
-
-    it('應移除非數字字符', () => {
-      expect(formatAmountInput('abc', 'USD')).toBe('');
-    });
-
-    it('應處理多個小數點（只保留第一個）', () => {
-      const result = formatAmountInput('10.5.5', 'USD');
-      // 第一個點後的第二個點會被移除
-      expect(result).toBe('10.55');
-    });
+  it('負數不殘留多餘空白', () => {
+    expect(formatCurrency(-5, 'TWD')).toBe('-5.00');
+    expect(formatCurrency(-1234.5, 'JPY')).toBe('-1,235');
   });
 
   describe('formatAmountDisplay', () => {

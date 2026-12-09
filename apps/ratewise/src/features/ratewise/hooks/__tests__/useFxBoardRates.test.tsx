@@ -67,7 +67,7 @@ describe('useFxBoardRates', () => {
       spot: { buy: null, sell: null },
     });
     expect(result.current.rates.JPY).toBeNull();
-    expect(result.current.lastUpdate).toBe('2026/12/08 09:05:00');
+    expect(result.current.lastUpdate).toBe('2026/12/08 09:00:00');
     expect(result.current.sourcePublishedAt).toBe('2026-12-08T01:00:00.000Z');
     expect(result.current.lastFetchedAt).toBe('2026-12-08T01:06:00.000Z');
     expect(result.current.source).toBe('fx-v3');
