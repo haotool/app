@@ -12,6 +12,12 @@ describe('getContentLastmod', () => {
     expect(getContentLastmod('/')).toBe(CONTENT_LASTMOD_POLICY['/'].fallbackDate);
   });
 
+  it('完整 canonical URL 轉成站內路徑後查詢', () => {
+    expect(getContentLastmod('https://app.haotool.org/ratewise/faq/')).toBe(
+      getContentLastmod('/faq/'),
+    );
+  });
+
   it('未知路徑回傳 YYYY-MM-DD 日期而非完整時間戳', () => {
     expect(getContentLastmod('/no-such-page/')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

@@ -159,7 +159,11 @@ const CONTENT_LASTMOD: Readonly<Record<string, string>> =
  * 未注入（dev／test）時退回 seo-lastmod-policy 的 fallbackDate，最後才用建置日。
  * 重新部署不會改變此值，只有頁面依賴檔有新 commit 才會。
  */
-export function getContentLastmod(path: string): string {
+export function getContentLastmod(pathOrUrl: string): string {
+  // canonical 可能是完整 URL（幣別／金額頁），先轉成 app base 下的站內路徑。
+  const path = pathOrUrl.startsWith(SITE_BASE_URL)
+    ? pathOrUrl.slice(SITE_BASE_URL.length)
+    : pathOrUrl;
   const key = `/${path.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
   const policy = (CONTENT_LASTMOD_POLICY as Record<string, { fallbackDate?: string }>)[key];
   return CONTENT_LASTMOD[key] ?? policy?.fallbackDate ?? BUILD_TIME.slice(0, 10);
