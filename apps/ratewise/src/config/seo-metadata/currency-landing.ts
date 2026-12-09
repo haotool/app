@@ -58,6 +58,26 @@ const RELATED_GUIDES_TWD_TO_FOREIGN: RelatedGuideLink[] = [
   GUIDE_LINK_CARD_RATE_GUIDE,
 ];
 
+/** 反向幣對連結：讓正反向頁互相可達（17 個 /twd-xxx/ 原本僅首頁或無內鏈）。 */
+function reversePairGuide(
+  code: string,
+  displayName: string,
+  direction: 'to-twd' | 'twd-to-foreign',
+): RelatedGuideLink {
+  const lower = code.toLowerCase();
+  return direction === 'to-twd'
+    ? {
+        href: `/twd-${lower}/`,
+        label: `台幣換${displayName}（TWD → ${code}）`,
+        description: `出國前用台灣銀行現金賣出價，試算台幣可換到多少${displayName}。`,
+      }
+    : {
+        href: `/${lower}-twd/`,
+        label: `${displayName}換台幣（${code} → TWD）`,
+        description: `回國後查看${displayName}換回台幣的台灣銀行牌告與試算。`,
+      };
+}
+
 const CURRENCY_PAGE_OVERRIDES = {
   USD: {
     displayName: '美金',
@@ -908,7 +928,7 @@ export function getCurrencyLandingPageContent(
     travelTip: override.travelTip,
     faqTitle: `${displayName}換匯常見問題`,
     direction: 'to-twd' as const,
-    relatedGuides: RELATED_GUIDES_TO_TWD,
+    relatedGuides: [reversePairGuide(code, displayName, 'to-twd'), ...RELATED_GUIDES_TO_TWD],
     answerCapsule: buildCurrencyAnswerCapsule(code, displayName, 'to-twd'),
     ...(rateExample?.alternativeProviders
       ? { alternativeProviders: rateExample.alternativeProviders }
@@ -1172,7 +1192,10 @@ export function getReverseCurrencyLandingPageContent(
     travelTip: override.travelTip,
     faqTitle: `台幣換${displayName}常見問題`,
     direction: 'twd-to-foreign' as const,
-    relatedGuides: RELATED_GUIDES_TWD_TO_FOREIGN,
+    relatedGuides: [
+      reversePairGuide(code, displayName, 'twd-to-foreign'),
+      ...RELATED_GUIDES_TWD_TO_FOREIGN,
+    ],
     answerCapsule: buildCurrencyAnswerCapsule(code, displayName, 'twd-to-foreign'),
     ...(rateExample?.alternativeProviders
       ? { alternativeProviders: rateExample.alternativeProviders }

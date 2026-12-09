@@ -310,7 +310,7 @@ export function buildSiteJsonLd(): JsonLdBlock[] {
       offers: {
         '@type': 'Offer',
         price: '0',
-        priceCurrency: 'USD',
+        priceCurrency: 'TWD',
       },
       // aggregateRating 讓 Google 在搜尋結果顯示星評卡片（SoftwareApplication Rich Result）。
       // 由 fetch-rating-snapshot.mjs 在 prebuild 時寫入 RATING_SNAPSHOT；
@@ -1375,8 +1375,8 @@ export const ABOUT_PAGE_FAQ = [
 ] as const satisfies readonly FAQEntry[];
 
 export const ABOUT_PAGE_SEO = {
-  title: `關於 ${APP_INFO.name} - 資料來源、技術架構與 SEO 透明度`,
-  description: `了解 ${APP_INFO.shortName} 的資料來源、更新機制、技術架構與 SEO 透明度。站點以台銀牌告實際買賣價為核心，支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣（共 ${SUPPORTED_CURRENCY_COUNT} 種）、PWA 離線使用、SSG 預渲染、JSON-LD 結構化資料與 AI 可讀文件輸出，所有公開資訊皆可追溯。`,
+  title: `關於 ${APP_INFO.name} - 資料來源、更新機制與技術架構`,
+  description: `了解 ${APP_INFO.shortName} 的資料來源、更新機制與技術架構。站點以台銀牌告實際買賣價為核心，支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣（共 ${SUPPORTED_CURRENCY_COUNT} 種）、PWA 離線使用、SSG 預渲染、JSON-LD 結構化資料與 AI 可讀文件輸出，所有公開資訊皆可追溯。`,
   pathname: '/about/',
   breadcrumb: [
     { name: `${APP_INFO.shortName} 首頁`, item: '/' },
@@ -1395,7 +1395,7 @@ export const ABOUT_PAGE_SEO = {
   faqContent: [...ABOUT_PAGE_FAQ],
   jsonLd: [
     buildArticleJsonLd(
-      `關於 ${APP_INFO.name} - 資料來源、技術架構與 SEO 透明度`,
+      `關於 ${APP_INFO.name} - 資料來源、更新機制與技術架構`,
       `${APP_INFO.name}是專為台灣用戶設計的即時匯率 PWA 工具，資料來源為臺灣銀行官方牌告匯率，支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD 基準幣換算，並可離線使用。採用 SSG 靜態預渲染、schema.org JSON-LD 結構化資料與每日自動更新匯差數據。`,
       '/about/',
       GUIDE_PUBLISH_DATES.about,
@@ -1425,7 +1425,7 @@ export const ABOUT_PAGE_SEO = {
       '@type': 'ContactPage',
       url: buildCanonicalUrl('/about/'),
       name: `關於我們 - ${APP_INFO.name}`,
-      description: `${APP_INFO.shortName} 關於頁面提供聯繫方式、資料來源說明、技術架構與 SEO 透明度資訊。`,
+      description: `${APP_INFO.shortName} 關於頁面提供聯繫方式、資料來源說明、更新機制與技術架構資訊。`,
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'Customer Support',

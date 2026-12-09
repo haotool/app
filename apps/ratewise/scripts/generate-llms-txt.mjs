@@ -104,18 +104,18 @@ const FEATURES = [
   '7~30 天歷史趨勢圖：視覺化匯率波動，判斷換匯時機',
   '下拉更新（Pull to Refresh）：首頁下拉同步最新匯率',
   'PWA 離線使用：Service Worker 快取，無網路仍可換算',
-  `${THEME_COUNT} 種主題風格：${THEME_LIST}`,
+  `${THEME_COUNT} 種主題風格與自訂主題色：${THEME_LIST}`,
 ];
 
 const content = `# ${BRAND_FULL} — 台灣最精準的匯率換算器
 
-> 顯示臺灣銀行牌告的實際買入賣出價（不是中間價），讓你換匯前就知道真正要付多少台幣。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣（共 ${SUPPORTED_CURRENCY_COUNT} 種，含 TWD）、現金與即期匯率切換、計算機快速輸入、收藏與拖曳排序、換算歷史、${THEME_COUNT} 種主題風格、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
+> 顯示臺灣銀行牌告的實際買入賣出價（不是中間價），讓你換匯前就知道真正要付多少台幣。支援 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣（共 ${SUPPORTED_CURRENCY_COUNT} 種，含 TWD）、現金與即期匯率切換、計算機快速輸入、收藏與拖曳排序、換算歷史、${THEME_COUNT} 種主題風格與自訂主題色、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
 
 Version: v${VERSION}
 
 ## Answer Capsule (Quick Q&A)
 
-- Q: ${BRAND_SHORT} 提供什麼？ A: 顯示臺灣銀行牌告的實際買入賣出價（非中間價）的即時匯率換算工具。內建計算機鍵盤（支援四則運算）、快速金額按鈕、收藏管理、拖曳排序、換算歷史紀錄、7~30 天匯率趨勢圖、現金/即期匯率切換、${THEME_COUNT} 種主題風格、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
+- Q: ${BRAND_SHORT} 提供什麼？ A: 顯示臺灣銀行牌告的實際買入賣出價（非中間價）的即時匯率換算工具。內建計算機鍵盤（支援四則運算）、快速金額按鈕、收藏管理、拖曳排序、換算歷史紀錄、7~30 天匯率趨勢圖、現金/即期匯率切換、${THEME_COUNT} 種主題風格與自訂主題色、${SUPPORTED_LANGUAGE_COUNT} 語言介面與 PWA 離線使用。
 - Q: 為什麼 ${BRAND_SHORT} 比其他匯率工具更精準？ A: 多數匯率工具只顯示中間價（mid-rate），而 ${BRAND_SHORT} 顯示臺灣銀行牌告的實際買入賣出四種報價（現金買入、現金賣出、即期買入、即期賣出），直接對應你在銀行換匯的真實金額。
 - Q: 匯率資料來源？ A: 臺灣銀行牌告匯率（現金買入/賣出、即期買入/賣出四種報價）。
 - Q: 更新頻率？ A: 約每 5 分鐘檢查更新。
@@ -137,7 +137,7 @@ Version: v${VERSION}
 - 支援貨幣：${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣與 TWD（共 ${SUPPORTED_CURRENCY_COUNT} 種）
 - 更新頻率：約每 5 分鐘檢查更新
 - 匯率類型：現金買入、現金賣出、即期買入、即期賣出
-- ${THEME_COUNT} 種主題風格（${THEME_LABELS}）
+- ${THEME_COUNT} 種主題風格與自訂主題色（${THEME_LABELS}）
 - i18n ${SUPPORTED_LANGUAGE_COUNT} 語言支援（${SUPPORTED_LANGUAGE_LABEL_TEXT}）
 
 ## Features
@@ -160,7 +160,7 @@ Googlebot 與 AI agent 可直接讀取靜態 HTML：
 
 - 格式：\`?amount={AMOUNT}&from={FROM}&to={TO}\`
 - 用途：自動帶入首頁換算器，不建立獨立索引頁
-- 注意：首頁 deep-link 被 robots.txt 封鎖（不索引）；公開索引資產請使用路徑型幣對金額頁
+- 注意：首頁 deep-link 的 canonical 指回首頁（不作為獨立索引頁）；公開索引資產請使用路徑型幣對金額頁
 
 ## Core Pages
 
@@ -370,7 +370,7 @@ title 會自動變更為「買 {AMOUNT} 美元要多少新台幣（USD/TWD）—
 https://app.haotool.org/ratewise/?amount={AMOUNT}&from={FROM}&to={TO}
 \`\`\`
 
-注意：首頁 deep-link 被 robots.txt 封鎖（Disallow: /ratewise/?），不被 Google 索引。
+注意：首頁 deep-link 的 canonical 指回首頁，不作為獨立索引頁。
 
 ---
 

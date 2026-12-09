@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+461
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+462
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-seo-reverse-pair-links
+- 原因：7 個 /twd-xxx/ 反向幣對頁零內鏈、正向頁不連反向頁；導覽連結缺尾斜線每次爬取多一次 308；llms 宣稱 deep-link 被 robots 封鎖（子目錄 robots 不生效）且漏列自訂主題；JSON-LD 幣別 USD/TWD 不一致
+- 解法：幣別頁相關區塊加入正反向互鏈，導覽 href 一律尾斜線，llms 改述 canonical 行為並由 STYLE_OPTIONS 推導主題數，Offer 改 TWD，About 標題移除內部用語
 
 - 日期：2026-12-09
 - ID：reward-fx-provider-health-heartbeat

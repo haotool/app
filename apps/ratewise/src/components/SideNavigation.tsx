@@ -106,7 +106,7 @@ export function SideNavigation({ className = '' }: SideNavigationProps) {
           return (
             <Link
               key={item.path}
-              to={item.path}
+              to={item.path.endsWith('/') ? item.path : `${item.path}/`}
               className={`
                 flex items-center gap-3
                 px-3 py-2

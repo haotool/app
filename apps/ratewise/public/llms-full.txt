@@ -115,7 +115,7 @@ title 會自動變更為「買 {AMOUNT} 美元要多少新台幣（USD/TWD）—
 https://app.haotool.org/ratewise/?amount={AMOUNT}&from={FROM}&to={TO}
 ```
 
-注意：首頁 deep-link 被 robots.txt 封鎖（Disallow: /ratewise/?），不被 Google 索引。
+注意：首頁 deep-link 的 canonical 指回首頁，不作為獨立索引頁。
 
 ---
 

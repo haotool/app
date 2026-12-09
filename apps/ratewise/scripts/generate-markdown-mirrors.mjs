@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { SITE_CONFIG } from '../seo-paths.config.mjs';
 import { ALL_AI_CRAWLERS } from './lib/ai-crawlers.mjs';
 import { APP_INFO } from '../src/config/app-info.ts';
+import { STYLE_OPTIONS } from '../src/config/themes.ts';
 import { CDN_DATA_BASE, FX_V2_SUNSET_DATE, RATES_API } from '../src/config/api-endpoints.ts';
 import { API_ATTRIBUTION } from '../src/config/seo-metadata/api-attribution.ts';
 import { FX_ATTRIBUTION_METADATA } from '../../shared/fx/provider-metadata.mjs';
@@ -357,7 +358,7 @@ function buildGuideMd() {
 - **多幣別同時比較**：一個基準貨幣同時查看 ${SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣換算。
 - **歷史趨勢圖**：7 到 30 天匯率波動視覺化，判斷換匯時機。
 - **換算歷史紀錄**：自動記錄每次換算，可單擊複製或雙擊重新載入。
-- **7 種主題風格**：Zen、Violet、Nitro、Racing、Kawaii、Classic、Forest。
+- **${STYLE_OPTIONS.length} 種主題風格與自訂主題色**：${STYLE_OPTIONS.map((o) => o.label).join('、')}。
 - **PWA 安裝**：iPhone Safari → 分享 → 加入主畫面；Android Chrome → 選單 → 安裝應用程式。
 
 ## 常見 FAQ 導引
