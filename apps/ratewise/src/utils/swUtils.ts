@@ -42,34 +42,6 @@ export async function clearRatewiseRuntimeCaches(): Promise<number> {
 }
 
 /**
- * 檢查是否有新的 Service Worker 正在等待
- *
- * @returns Promise<boolean> 是否有更新等待中
- */
-export async function hasServiceWorkerUpdate(): Promise<boolean> {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-    return false;
-  }
-  if (typeof navigator.serviceWorker.getRegistration !== 'function') {
-    logger.warn('Service Worker registration API not available');
-    return false;
-  }
-
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (!registration) {
-      return false;
-    }
-
-    // 檢查是否有 waiting 或 installing 的 Service Worker
-    return registration.waiting != null || registration.installing != null;
-  } catch (error) {
-    logger.error('Failed to check Service Worker update', error as Error);
-    return false;
-  }
-}
-
-/**
  * 強制 Service Worker 更新。
  *
  * prompt 模式：waiting SW 存在時發送 SKIP_WAITING 訊息使其立即接管；
@@ -244,38 +216,4 @@ export interface ServiceWorkerStatus {
   isActive: boolean;
   hasUpdate: boolean;
   cacheCount: number;
-}
-
-export async function getServiceWorkerStatus(): Promise<ServiceWorkerStatus> {
-  const defaultStatus: ServiceWorkerStatus = {
-    isSupported: false,
-    isRegistered: false,
-    isActive: false,
-    hasUpdate: false,
-    cacheCount: 0,
-  };
-
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-    return defaultStatus;
-  }
-  if (typeof navigator.serviceWorker.getRegistration !== 'function') {
-    logger.warn('Service Worker registration API not available');
-    return defaultStatus;
-  }
-
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    const cacheNames = 'caches' in window ? await caches.keys() : [];
-
-    return {
-      isSupported: true,
-      isRegistered: Boolean(registration),
-      isActive: Boolean(registration?.active),
-      hasUpdate: registration?.waiting != null || registration?.installing != null,
-      cacheCount: cacheNames.length,
-    };
-  } catch (error) {
-    logger.error('Failed to get Service Worker status', error as Error);
-    return defaultStatus;
-  }
 }

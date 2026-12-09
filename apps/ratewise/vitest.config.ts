@@ -103,7 +103,6 @@ export default defineConfig(() => {
           // PWA runtime 模組 - 依賴 Cache API / Storage API / Service Worker context
           'src/sw.ts', // Service Worker，需 SW context（Workbox / Cache API / clients）
           'src/utils/pwaStorageManager.ts', // iOS Cache Persistence，需 Cache API + SW
-          'src/utils/workbox-window.ts', // ESM wrapper，純 re-export 無邏輯
           'src/utils/react-helmet-async.ts', // ESM wrapper，純 re-export 無邏輯
           'src/i18n/index.ts', // i18next 初始化，需 browser runtime
           'src/suppress-hydration-warning.ts', // console.error override，SSR 專用

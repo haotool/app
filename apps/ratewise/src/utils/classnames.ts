@@ -152,29 +152,6 @@ export const tokenClasses = {
 } as const;
 
 /**
- * 按鈕類別生成器
- *
- * @description 根據變體類型生成完整的按鈕類別字串
- *
- * @param variant - 按鈕變體類型
- * @param additionalClasses - 額外的類別名稱（可選）
- * @returns 完整的類別名稱字串
- *
- * @example
- * ```typescript
- * getButtonClasses('neutral', 'text-2xl')
- * // => 'bg-neutral-light text-neutral-text hover:bg-neutral active:bg-neutral-dark text-2xl'
- * ```
- */
-export function getButtonClasses(
-  variant: keyof typeof tokenClasses,
-  additionalClasses?: string,
-): string {
-  const tokenClass = tokenClasses[variant];
-  return cn(tokenClass.all, additionalClasses);
-}
-
-/**
  * 計算機按鍵類別生成器
  *
  * @description 專門為計算機按鍵生成類別，包含基礎樣式和 token 組合

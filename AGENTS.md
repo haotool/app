@@ -691,7 +691,7 @@ React Router v7 屬於跨 workspace 的 major 遷移，已由 `.github/dependabo
 1. **證據查詢**：使用 Context7 查詢官方最佳實踐（Google 2026 結構化資料指南）
 2. **漸進式遷移**：
    - 更新 `SEOHelmet.tsx`：單一 `<script type="application/ld+json">` 包含 @graph
-   - 更新 SSOT：`seo-metadata.ts` 集中管理所有 schema
+   - 更新 SSOT：`seo-metadata/` 集中管理所有 schema
    - 標記舊版：`constants.ts` 添加 `@deprecated` 註解
 3. **測試更新**：修改所有依賴舊結構的測試檔案
 4. **型別安全**：移除所有 TypeScript 非空斷言，改用 `.at(-1) ?? 0` 模式
@@ -704,9 +704,9 @@ React Router v7 屬於跨 workspace 的 major 遷移，已由 `.github/dependabo
 
 ### SEO 內容新鮮度與真實性（SSOT 同步規則）
 
-- SEO 文案 SSOT：`apps/ratewise/src/config/seo-metadata.ts`；技術路徑/域名 SSOT：`seo-paths.config.mjs`。
+- SEO 文案 SSOT：`apps/ratewise/src/config/seo-metadata/`；技術路徑/域名 SSOT：`seo-paths.config.mjs`。
 - 幣別頁模板（`getCurrencyLandingPageContent`）禁止混入其他幣別專有名詞；修改後**必須**執行 `pnpm test` 確認 `seo-ssot.test.ts` template-bleed 測試通過。
-- 任何技術設定變更（匯率來源、base path、版本號）若影響 SEO 描述，**必須**同步更新 `seo-metadata.ts` 對應 FAQ / JSON-LD，否則視為 SEO debt。
+- 任何技術設定變更（匯率來源、base path、版本號）若影響 SEO 描述，**必須**同步更新 `seo-metadata/` 對應 FAQ / JSON-LD，否則視為 SEO debt。
 - `buildShareImageJsonLd` 的 `dateModified` 必須使用 `BUILD_TIME` 常數，不可寫死日期字串。
 
 ### RateWise SEO / Head 問題速解

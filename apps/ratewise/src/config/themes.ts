@@ -585,13 +585,6 @@ export function loadThemeConfig(): ThemeConfig {
 }
 
 /**
- * 獲取風格的顏色
- */
-export function getStyleColors(style: ThemeStyle): SemanticColors {
-  return STYLE_DEFINITIONS[style].colors;
-}
-
-/**
  * 將空格分隔的 RGB 值轉換為逗號分隔格式
  * CSS Variables 使用空格分隔（如 "99 102 241"）以支援 Tailwind 的 rgb(var(--color) / <alpha>) 語法
  * 但 Canvas API (lightweight-charts) 需要標準 rgba(r, g, b, a) 格式（逗號分隔）
