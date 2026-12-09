@@ -20,20 +20,17 @@ const BASE_PROPS = {
 };
 
 describe('CurrencyLandingPage', () => {
-  it('常見金額換算應使用可爬連結（Wise-pattern），指向路徑型 URL（/krw-twd/50000/）', () => {
+  it('常見金額對照表以可爬連結指向路徑型 URL（/krw-twd/50000/），並輸出實算台幣', () => {
     render(
       <MemoryRouter>
         <CurrencyLandingPage {...BASE_PROPS} />
       </MemoryRouter>,
     );
 
-    // Wise-pattern：common amounts 是可爬的 <a> 連結（非 <button>），指向路徑型 URL。
-    const amountLink = screen.getByRole('link', { name: '50000 韓元多少台幣？' });
-    expect(amountLink).toBeInTheDocument();
+    const amountLink = screen.getByRole('link', { name: '五萬韓元' });
     expect(amountLink).toHaveAttribute('href', '/krw-twd/50000/');
-
-    // 不是按鈕（舊設計：導向首頁 deep-link）
-    expect(screen.queryByRole('button', { name: '50000 韓元多少台幣？' })).not.toBeInTheDocument();
+    const row = amountLink.closest('tr');
+    expect(row?.textContent).toMatch(/NT\$ [\d,]+/);
   });
 
   // ─── P8: 相關攻略連結（hub-and-spoke 內部鏈接 SEO）───

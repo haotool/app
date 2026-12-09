@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-2（reward 0、penalty 2、neutral 0）｜累計總分：+460
+> 本次分數變化：+1（reward 2、penalty 1、neutral 0）｜累計總分：+461
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,21 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-seo-check-time-labeled-as-board-time
+- 原因：SEO 快照產生器以本站檢查時間當作「臺灣銀行」資料時間輸出，靜態頁時間標示與牌告實際發布時間不符
+- 解法：產生器改取 sourcePublishedAt 並輸出 ISO 常數，頁面以 <time dateTime> 精確到分，JSON-LD validFrom 同源
+
+- 日期：2026-12-10
+- ID：reward-amount-pages-unique-computed-content
+- 原因：206 個金額頁內容約 99.9% 相同，僅替換一個乘積數字，屬薄內容且佔 sitemap 八成
+- 解法：sitemap 收斂為 102 個有搜尋需求的整數金額，每頁輸出進位實付、中間價差額、換回金額、來回損失與對照表；其餘歷來金額頁保留 200 並 canonical 回幣對頁
+
+- 日期：2026-12-10
+- ID：reward-amount-rounding-float-tail
+- 原因：金額試算以 Math.round(amount × rate)，0.209 × 1000 浮點尾差在進位／捨去時會差一元，且台幣支出未無條件進位
+- 解法：新增 buildAmountInsight 純函式，消除浮點尾差後依方向進位或捨去，外幣依幣別小數位數處理並以單元測試鎖定
 
 - 日期：2026-12-10
 - ID：penalty-cn-barrel-import-precache-split

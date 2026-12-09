@@ -8,8 +8,8 @@
  *   - 台灣銀行牌告匯率（現金買入/賣出）
  *   - open.er-api.com 市場中間價（與 Google Morningstar / XE / Wise / Apple Yahoo Finance 基準一致）
  * 雙重驗證：open.er-api.com 中間價 vs 台銀自身 (買入+賣出)/2 中間價，差距須在 2% 以內。
- * 匯率時間：2026/12/09 22:25:30
- * 生成日期：2026-12-09
+ * 匯率時間：2026/12/09 22:21:00
+ * 生成日期：2026-12-10
  */
 
 /** 替代換匯管道資訊（如明洞換匯所） */
@@ -305,10 +305,13 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
 } as const;
 
-/** 資料更新時間（台灣銀行） */
-export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/09 22:25:30';
+/** 臺灣銀行牌告發布時間（台北時間，YYYY/MM/DD HH:mm:ss） */
+export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/09 22:21:00';
+
+/** 臺灣銀行牌告發布時間（ISO 8601，供 <time dateTime>；來源未提供時為 null） */
+export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = '2026-12-09T14:21:00.000Z';
 
 export const SEO_RATE_EXAMPLES_BOARD_DATE: string | null = '2026-12-09';
 
 /** 生成日期 */
-export const SEO_RATE_EXAMPLES_DATE = '2026-12-09';
+export const SEO_RATE_EXAMPLES_DATE = '2026-12-10';

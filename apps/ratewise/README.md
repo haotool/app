@@ -21,7 +21,7 @@
 
 <!-- SEO_STATUS_START -->
 
-支援 17 種外幣與 TWD；249 個可索引 SEO path；257 個 SSG prerender path。
+支援 17 種外幣與 TWD；145 個可索引 SEO path；253 個 SSG prerender path（含 104 個僅 canonical 合併、不入 sitemap 的歷來金額頁）。
 
 <!-- SEO_STATUS_END -->
 

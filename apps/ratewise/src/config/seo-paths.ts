@@ -87,8 +87,11 @@ export const REVERSE_CURRENCY_SEO_PATHS = [
   '/twd-vnd/',
 ] as const;
 
-/** 外幣→TWD 代表性 canonical 金額集合。 */
-export const INDEXABLE_FORWARD_AMOUNTS: Record<string, number[]> = {
+/**
+ * 外幣→TWD 預渲染金額（歷來曾公開的金額 URL）。全數維持 200，避免既有連結與索引失效；
+ * 不在 INDEXABLE 清單者 canonical 回幣對頁且不列入 sitemap（Google 建議以 canonical 合併近似頁）。
+ */
+export const PRERENDERED_FORWARD_AMOUNTS: Record<string, number[]> = {
   aud: [1, 20, 50, 100, 500, 1000],
   cad: [1, 20, 50, 100, 500, 1000],
   chf: [1, 10, 50, 100, 500, 1000],
@@ -108,8 +111,8 @@ export const INDEXABLE_FORWARD_AMOUNTS: Record<string, number[]> = {
   vnd: [10000, 50000, 100000, 500000, 1000000, 5000000],
 };
 
-/** TWD→外幣 代表性 canonical 金額集合。 */
-export const INDEXABLE_REVERSE_TWD_AMOUNTS: Record<string, number[]> = {
+/** TWD→外幣 預渲染金額（同上，為 INDEXABLE_REVERSE_TWD_AMOUNTS 的超集合）。 */
+export const PRERENDERED_REVERSE_TWD_AMOUNTS: Record<string, number[]> = {
   aud: [10000, 30000, 50000, 100000, 200000, 300000],
   cad: [10000, 30000, 50000, 100000, 200000, 300000],
   chf: [10000, 30000, 50000, 100000, 200000, 300000],
@@ -129,6 +132,52 @@ export const INDEXABLE_REVERSE_TWD_AMOUNTS: Record<string, number[]> = {
   vnd: [3000, 5000, 10000, 30000, 50000, 100000],
 };
 
+/**
+ * 外幣→TWD 可索引金額（sitemap／自我 canonical）。
+ * 只保留有搜尋需求的整數金額（Google 自動完成實測：1000 日圓、1 萬韓元、100 美金、100 歐元等）；
+ * 金額 1 與幣對頁「1 外幣等於多少台幣」重複，不另設索引頁。須為 PRERENDERED_FORWARD_AMOUNTS 子集合。
+ */
+export const INDEXABLE_FORWARD_AMOUNTS: Record<string, number[]> = {
+  aud: [100, 500, 1000],
+  cad: [100, 500, 1000],
+  chf: [100, 500, 1000],
+  cny: [100, 1000, 10000],
+  eur: [100, 500, 1000],
+  gbp: [100, 500, 1000],
+  hkd: [100, 1000, 10000],
+  idr: [100000, 1000000],
+  jpy: [1000, 5000, 10000, 50000, 100000],
+  krw: [10000, 50000, 100000],
+  myr: [100, 500, 1000],
+  nzd: [100, 500, 1000],
+  php: [1000, 5000, 10000],
+  sgd: [100, 500, 1000],
+  thb: [100, 1000, 10000],
+  usd: [100, 500, 1000],
+  vnd: [100000, 1000000],
+};
+
+/** TWD→外幣 可索引金額：出國常見預算 1／3／5 萬台幣。須為 PRERENDERED_REVERSE_TWD_AMOUNTS 子集合。 */
+export const INDEXABLE_REVERSE_TWD_AMOUNTS: Record<string, number[]> = {
+  aud: [10000, 30000, 50000],
+  cad: [10000, 30000, 50000],
+  chf: [10000, 30000, 50000],
+  cny: [10000, 30000, 50000],
+  eur: [10000, 30000, 50000],
+  gbp: [10000, 30000, 50000],
+  hkd: [10000, 30000, 50000],
+  idr: [10000, 30000, 50000],
+  jpy: [10000, 30000, 50000],
+  krw: [10000, 30000, 50000],
+  myr: [10000, 30000, 50000],
+  nzd: [10000, 30000, 50000],
+  php: [10000, 30000, 50000],
+  sgd: [10000, 30000, 50000],
+  thb: [10000, 30000, 50000],
+  usd: [10000, 30000, 50000],
+  vnd: [10000, 30000, 50000],
+};
+
 /** 外幣→TWD 金額落地頁路徑（路徑型，/usd-twd/500/）。 */
 export const INDEXABLE_AMOUNT_SEO_PATHS: string[] = CURRENCY_SEO_PATHS.flatMap((path) => {
   const code = path.replace(/\//g, '').replace('-twd', '');
@@ -142,6 +191,31 @@ export const INDEXABLE_REVERSE_AMOUNT_SEO_PATHS: string[] = REVERSE_CURRENCY_SEO
     return (INDEXABLE_REVERSE_TWD_AMOUNTS[code] ?? []).map((a) => `${path}${a}/`);
   },
 );
+
+/** 只差在 INDEXABLE 之外的預渲染金額。 */
+const retiredAmounts = (
+  prerendered: Record<string, number[]>,
+  indexable: Record<string, number[]>,
+  code: string,
+) => (prerendered[code] ?? []).filter((a) => !(indexable[code] ?? []).includes(a));
+
+/**
+ * 預渲染但不索引的歷來金額頁：維持 200（不讓既有連結 404），canonical 回幣對頁、不列入 sitemap。
+ */
+export const RETIRED_AMOUNT_PRERENDER_PATHS: string[] = [
+  ...CURRENCY_SEO_PATHS.flatMap((path) => {
+    const code = path.replace(/\//g, '').replace('-twd', '');
+    return retiredAmounts(PRERENDERED_FORWARD_AMOUNTS, INDEXABLE_FORWARD_AMOUNTS, code).map(
+      (a) => `${path}${a}/`,
+    );
+  }),
+  ...REVERSE_CURRENCY_SEO_PATHS.flatMap((path) => {
+    const code = path.replace(/\//g, '').replace('twd-', '');
+    return retiredAmounts(PRERENDERED_REVERSE_TWD_AMOUNTS, INDEXABLE_REVERSE_TWD_AMOUNTS, code).map(
+      (a) => `${path}${a}/`,
+    );
+  }),
+];
 
 /** canonical 索引頁。 */
 export const INDEXABLE_CANONICAL_PATHS = [
@@ -172,6 +246,7 @@ export const APP_ONLY_PRERENDER_PATHS = [...APP_ONLY_NOINDEX_PATHS] as const;
 
 export const PRERENDER_PATHS = [
   ...SEO_PATHS,
+  ...RETIRED_AMOUNT_PRERENDER_PATHS,
   ...LEGAL_SSG_PATHS,
   ...APP_ONLY_PRERENDER_PATHS,
 ] as const;
