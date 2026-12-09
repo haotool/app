@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+456
+> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+457
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-09
+- ID：reward-ratewise-settings-theme-cards-restore
+- 原因：平面化改版把設定頁介面風格卡的裝飾圓與陰影換成小色票＋細框，失去原有主題預覽辨識度
+- 解法：還原主題卡裝飾圓（選中放大動畫）、shadow-sm／shadow-md 與自訂主題卡陰影，其餘區塊維持現行樣式
 
 - 日期：2026-12-09
 - ID：reward-ratewise-ios-pwa-top-blur-opaque-header
