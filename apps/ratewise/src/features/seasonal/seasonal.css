@@ -9,12 +9,6 @@
   }
 }
 
-@keyframes rw-season-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes rw-season-enter {
   from {
     opacity: 0;
@@ -39,24 +33,9 @@
   animation: rw-season-twinkle var(--rw-bulb-duration, 3s) ease-in-out infinite;
 }
 
-/* 冰晶角飾：淺底加冷灰柔影才看得到白色冰晶。 */
-.rw-season-crystal {
-  opacity: 0.28;
-  filter: drop-shadow(0 1px 2px rgb(30 41 59 / 0.25));
-  animation:
-    rw-season-enter 1.2s ease-out both,
-    rw-season-spin var(--rw-spin-duration, 100s) linear infinite;
-}
-
-:is([data-style='nitro'], [data-style='racing']) .rw-season-crystal {
-  opacity: 0.32;
-  filter: brightness(1.6);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rw-season-layer,
-  .rw-season-bulb,
-  .rw-season-crystal {
+  .rw-season-bulb {
     animation: none;
   }
 }

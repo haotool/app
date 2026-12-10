@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+456
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+455
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-11
+- ID：penalty-seasonal-frost-crystal-overlaps-header
+- 原因：12 月冰晶氛圍在深色主題右上角放 112px 提亮冰晶，蓋住頁首，使用者誤判為 BUG
+- 解法：移除冰晶角飾層，12 月僅輪替落雪與燈串；24–25 日為燈串加落雪
 
 - 日期：2026-12-10
 - ID：penalty-rate-mode-e2e-live-data-race

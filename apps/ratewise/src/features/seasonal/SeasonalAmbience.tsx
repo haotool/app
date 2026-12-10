@@ -16,7 +16,6 @@ const LAYERS: Record<
 > = {
   snow: lazy(() => import('./layers/SnowCanvas')),
   lights: lazy(() => import('./layers/FairyLights')),
-  frost: lazy(() => import('./layers/FrostCrystals')),
 };
 
 function usePrefersReducedMotion() {

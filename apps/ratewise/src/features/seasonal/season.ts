@@ -4,25 +4,24 @@
  * 只在客戶端 effect 中呼叫日期相關函式，避免 SSG 與 hydration 不一致。
  */
 
-export type SeasonalLayer = 'snow' | 'lights' | 'frost';
+export type SeasonalLayer = 'snow' | 'lights';
 
 export interface ChristmasAmbience {
-  id: 'snowfall' | 'fairy-lights' | 'frost' | 'holiday';
+  id: 'snowfall' | 'fairy-lights' | 'holiday';
   layers: readonly SeasonalLayer[];
   /** 雪量倍率（1 = 標準）。 */
   snow: number;
 }
 
-/** 12 月每日輪替的三種氛圍；24–25 日固定為完整節日版。 */
+/** 12 月每日輪替的兩種氛圍；24–25 日固定為完整節日版。 */
 export const CHRISTMAS_AMBIENCES: readonly ChristmasAmbience[] = [
   { id: 'snowfall', layers: ['snow'], snow: 1 },
   { id: 'fairy-lights', layers: ['lights', 'snow'], snow: 0.6 },
-  { id: 'frost', layers: ['frost', 'snow'], snow: 0.45 },
 ];
 
 const HOLIDAY: ChristmasAmbience = {
   id: 'holiday',
-  layers: ['lights', 'frost', 'snow'],
+  layers: ['lights', 'snow'],
   snow: 0.8,
 };
 

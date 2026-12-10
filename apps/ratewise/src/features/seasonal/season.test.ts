@@ -16,7 +16,7 @@ describe('getChristmasAmbience', () => {
     expect(getChristmasAmbience(new Date(2027, 0, 1))).toBeNull();
   });
 
-  it('12 月每日輪替四種氛圍，24–25 日為完整節日版', () => {
+  it('12 月每日輪替落雪與燈串，24–25 日為完整節日版', () => {
     const ids = new Set(
       Array.from({ length: 23 }, (_, i) => getChristmasAmbience(new Date(2026, 11, i + 1))?.id),
     );
