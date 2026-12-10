@@ -2,7 +2,7 @@
 
 > 顯示臺灣銀行牌告的實際買入賣出價（不是中間價），讓你換匯前就知道真正要付多少台幣。
 
-Version: v2.34.12
+Version: v2.34.13
 Compact index: https://app.haotool.org/ratewise/llms.txt
 
 ---
@@ -296,7 +296,7 @@ GET https://app.haotool.org/ratewise/api/latest.json
 
 ```json
 {
-  "version": "2.34.12",
+  "version": "2.34.13",
   "schemaVersion": "3.0",
   "description": "HaoRate Exchange Rate API",
   "rateTypes": ["cash_buy", "cash_sell", "spot_buy", "spot_sell"],
