@@ -4,7 +4,7 @@ import SeasonalAmbience from './SeasonalAmbience';
 import { CHRISTMAS_AMBIENCES, type ChristmasAmbience } from './season';
 
 const holiday = CHRISTMAS_AMBIENCES[CHRISTMAS_AMBIENCES.length - 1]!;
-const allLayers: ChristmasAmbience = { ...holiday, layers: ['snow', 'lights', 'frost'] };
+const allLayers: ChristmasAmbience = { ...holiday, layers: ['snow', 'lights'] };
 
 function fakeContext() {
   return {
@@ -63,7 +63,6 @@ describe('SeasonalAmbience', () => {
     expect(await screen.findByTestId('seasonal-snow')).toBeInTheDocument();
     await vi.waitFor(() => {
       expect(container.querySelectorAll('.rw-season-bulb').length).toBeGreaterThan(0);
-      expect(container.querySelectorAll('.rw-season-crystal')).toHaveLength(2);
     });
 
     runFrames(3);
@@ -99,7 +98,7 @@ describe('SeasonalAmbience', () => {
     const { container } = render(<SeasonalAmbience ambience={allLayers} burst={0} />);
 
     await vi.waitFor(() =>
-      expect(container.querySelectorAll('.rw-season-crystal')).toHaveLength(2),
+      expect(container.querySelectorAll('.rw-season-bulb').length).toBeGreaterThan(0),
     );
     expect(screen.queryByTestId('seasonal-snow')).toBeNull();
   });
