@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import worker, {
+  MONEYBOX_CRON,
+  MONEYBOX_WORKFLOW,
   SEO_SNAPSHOT_CRON,
   SEO_SNAPSHOT_WORKFLOW,
   WORKFLOW,
@@ -24,7 +26,7 @@ const decode = (part: string) =>
   JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 
 describe('fx-scheduler worker', () => {
-  it.each([WORKFLOW, SEO_SNAPSHOT_WORKFLOW])(
+  it.each([WORKFLOW, SEO_SNAPSHOT_WORKFLOW, MONEYBOX_WORKFLOW])(
     '目標 workflow %s 存在且接受 workflow_dispatch',
     (name) => {
       const workflow = readFileSync(join(root, '.github/workflows', name), 'utf8');
@@ -38,6 +40,15 @@ describe('fx-scheduler worker', () => {
     expect(workflowForCron(SEO_SNAPSHOT_CRON)).toBe(SEO_SNAPSHOT_WORKFLOW);
     expect(workflowForCron('*/5 * * * *')).toBe(WORKFLOW);
     expect(workflowForCron(undefined)).toBe(WORKFLOW);
+  });
+
+  it('MoneyBox 4 小時 Cron 已註冊於 wrangler 並派發 MoneyBox workflow（GitHub cron 曾連丟兩輪致 delayed）', () => {
+    const config = readFileSync(join(root, 'fx-scheduler/wrangler.jsonc'), 'utf8');
+    expect(config).toContain(`"${MONEYBOX_CRON}"`);
+    expect(workflowForCron(MONEYBOX_CRON)).toBe(MONEYBOX_WORKFLOW);
+    // 主觸發與 GitHub 備援 cron 同一時刻：備援僅在 Worker 失效時補位，不會額外加倍輪詢。
+    const workflow = readFileSync(join(root, '.github/workflows', MONEYBOX_WORKFLOW), 'utf8');
+    expect(workflow).toContain(`cron: '${MONEYBOX_CRON}'`);
   });
 
   it.each(['pkcs1', 'pkcs8'] as const)('以 %s 私鑰簽出可驗證的 RS256 App JWT', async (type) => {

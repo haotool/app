@@ -1,7 +1,7 @@
 // GitHub Actions schedule 在高負載時會延遲或丟棄（5 分鐘 cron 實測每日僅觸發 3–6 次），
 // 台銀牌告改由 Cloudflare Cron Trigger 每 5 分鐘呼叫 workflow_dispatch；GitHub 端 cron 降為每小時備援。
 // 授權採 GitHub App（金鑰不過期、不綁個人），每次以 App JWT 換取只含 actions:write 的短效 installation token。
-// MoneyBox 依上游 max-age=14400 每 4 小時輪詢（049 §18.2），低頻 GitHub cron 已足夠，不經此 Worker。
+// MoneyBox 依上游 max-age=14400 每 4 小時輪詢（049 §18.2）；低頻 GitHub cron 同樣會丟單（實測連丟兩輪、間隔 12 小時），亦由此 Worker 主觸發。
 
 export const REPO = 'haotool/app';
 export const WORKFLOW = 'update-latest-rates.yml';
@@ -12,9 +12,17 @@ export const WORKFLOW = 'update-latest-rates.yml';
 export const SEO_SNAPSHOT_CRON = '30 1,8 * * MON-FRI';
 export const SEO_SNAPSHOT_WORKFLOW = 'update-seo-rate-examples.yml';
 
-/** 依觸發的 Cron 表達式決定要派發的 workflow。 */
-export const workflowForCron = (cron) =>
-  cron === SEO_SNAPSHOT_CRON ? SEO_SNAPSHOT_WORKFLOW : WORKFLOW;
+/** MoneyBox 每 4 小時（UTC :47，避開整點與台銀備援），須與 update-moneybox-rates.yml 備援 cron 一致。 */
+export const MONEYBOX_CRON = '47 */4 * * *';
+export const MONEYBOX_WORKFLOW = 'update-moneybox-rates.yml';
+
+const CRON_WORKFLOWS = {
+  [SEO_SNAPSHOT_CRON]: SEO_SNAPSHOT_WORKFLOW,
+  [MONEYBOX_CRON]: MONEYBOX_WORKFLOW,
+};
+
+/** 依觸發的 Cron 表達式決定要派發的 workflow；未列出者為台銀 5 分鐘牌告更新。 */
+export const workflowForCron = (cron) => CRON_WORKFLOWS[cron] ?? WORKFLOW;
 const API = 'https://api.github.com';
 const HEADERS = {
   Accept: 'application/vnd.github+json',

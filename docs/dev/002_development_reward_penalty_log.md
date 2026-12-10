@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+458
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+457
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-moneybox-github-cron-dropped
+- 原因：MoneyBox 只靠 GitHub 4 小時 cron 觸發，判定低頻 cron 不會丟單；實測連丟 15:47／19:47 兩輪、間隔 12 小時超過 delayed 門檻 480 分鐘，FX API Monitor 標紅
+- 解法：fx-scheduler 新增 MONEYBOX_CRON（47 \*/4）以 controller.cron 路由派發 update-moneybox-rates.yml，與台銀、SEO 快照同為 Cloudflare Cron 主觸發，GitHub cron 降為同刻備援；測試鎖定 wrangler 註冊、路由與備援 cron 一致
 
 - 日期：2026-12-10
 - ID：penalty-ui-hardcoded-chinese-strings

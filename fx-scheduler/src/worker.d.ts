@@ -7,6 +7,8 @@ export const REPO: string;
 export const WORKFLOW: string;
 export const SEO_SNAPSHOT_CRON: string;
 export const SEO_SNAPSHOT_WORKFLOW: string;
+export const MONEYBOX_CRON: string;
+export const MONEYBOX_WORKFLOW: string;
 export function workflowForCron(cron: string | undefined): string;
 export function pemToPkcs8(pem: string): Uint8Array;
 export function createAppJwt(

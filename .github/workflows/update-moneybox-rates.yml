@@ -1,4 +1,4 @@
-# 明洞換匯所（MoneyBox）匯率更新（每 5 分鐘同步）
+# 明洞換匯所（MoneyBox）匯率更新（每 4 小時；主觸發為 fx-scheduler Cloudflare Cron，本檔 cron 為備援）
 #
 # 職責：定期更新 providers/moneybox/latest.json（TWD→KRW 及全貨幣匯率）
 # 容錯：外部 API 故障時優雅降級，指數退避重試（最多 3 次）
@@ -9,6 +9,7 @@ name: Update MoneyBox Exchange Rates
 on:
   schedule:
     # 依上游 cache-control max-age=14400 每 4 小時輪詢（049 §18.2）；更密只會拿到上游快取。
+    # 主觸發為 fx-scheduler Worker 同一 cron 的 workflow_dispatch；此處僅在 Worker 失效時補位。
     # 避開整點與台銀備援（:17）錯開，降低 GitHub 高負載掉單與 data-branch-push 搶鎖。
     - cron: '47 */4 * * *'
   workflow_dispatch:
