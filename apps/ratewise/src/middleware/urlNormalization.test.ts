@@ -251,19 +251,7 @@ describe('URL Normalization Middleware - BDD Tests', () => {
   });
 
   describe('🔴 RED: Performance - 效能測試', () => {
-    it('應該在 1ms 內完成標準化', () => {
-      // Given: 複雜的 URL
-      const pathname = '/Ratewise/Guide/Section-1/?utm_source=Test#Answer';
-
-      // When: 測量執行時間
-      const start = performance.now();
-      normalizeUrl(pathname);
-      const duration = performance.now() - start;
-
-      // Then: 應該非常快速
-      expect(duration).toBeLessThan(1);
-    });
-
+    // 單次呼叫計時受 GC／JIT／coverage 插樁雜訊主導，只以批量吞吐量把關。
     it('應該處理大量 URL 而不影響效能', () => {
       // Given: 1000 個不同的 URL
       const urls = Array.from({ length: 1000 }, (_, i) => `/Ratewise/Page-${i}/`);

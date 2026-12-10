@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+455
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+454
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-11
+- ID：penalty-url-normalization-1ms-flake
+- 原因：urlNormalization 單次呼叫 <1ms 斷言在 CI coverage 下量到 3.86ms，release commit CI 紅燈
+- 解法：刪除單次微基準，保留 1000 筆批量 <100ms 吞吐量測試
 
 - 日期：2026-12-11
 - ID：penalty-seasonal-frost-crystal-overlaps-header
