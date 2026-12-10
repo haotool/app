@@ -1,4 +1,4 @@
-# 明洞換匯所（MoneyBox）匯率更新（每 5 分鐘同步）
+# 明洞換匯所（MoneyBox）匯率更新（每 4 小時；主觸發為 fx-scheduler Cloudflare Cron，本檔 cron 為備援）
 #
 # 職責：定期更新 providers/moneybox/latest.json（TWD→KRW 及全貨幣匯率）
 # 容錯：外部 API 故障時優雅降級，指數退避重試（最多 3 次）
@@ -9,8 +9,10 @@ name: Update MoneyBox Exchange Rates
 on:
   schedule:
     # 依上游 cache-control max-age=14400 每 4 小時輪詢（049 §18.2）；更密只會拿到上游快取。
+    # 主觸發為 fx-scheduler Worker（47 */4）的 workflow_dispatch；備援錯開 2 小時，
+    # 並由 freshness-gate 在近期已成功檢查時跳過，Worker 正常時不會重複輪詢上游。
     # 避開整點與台銀備援（:17）錯開，降低 GitHub 高負載掉單與 data-branch-push 搶鎖。
-    - cron: '47 */4 * * *'
+    - cron: '47 2-23/4 * * *'
   workflow_dispatch:
   # 資料更新 workflow 具有 data branch 寫入權限，push 事件只允許已審查的 main。
   push:
@@ -23,7 +25,41 @@ on:
 jobs:
   # v2 管線：fetch → history → commit → purge。刻意不安裝依賴、不跑 generate:fx、不發布 v3，
   # 讓 v3 發布或依賴安裝失敗永遠不會阻斷既有公開資料更新。
+  # 備援去重：僅 schedule 觸發時檢查；status.json 讀不到時照常執行（備援寧可多跑，不可漏跑）。
+  freshness-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - name: Skip backup run when MoneyBox was checked recently
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          STATUS_URL: https://app.haotool.org/ratewise/api/v3/status.json
+          # 小於主觸發間隔 240 分鐘：錯開 2 小時的備援在 Worker 正常時必定跳過，Worker 漏一輪即補位。
+          SKIP_IF_CHECKED_WITHIN_MINUTES: '180'
+        run: |
+          if [ "$EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          LAST=$(curl -fsS --max-time 20 "$STATUS_URL" \
+            | jq -r '.providers[] | select(.providerId == "moneybox") | .lastSuccessfulCheckAt // empty' || true)
+          if [ -z "$LAST" ]; then
+            echo "::warning::無法取得 MoneyBox 最近成功檢查時間，備援照常執行"
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          AGE=$(( ( $(date -u +%s) - $(date -u -d "$LAST" +%s) ) / 60 ))
+          echo "MoneyBox 最近成功檢查：${LAST}（${AGE} 分鐘前）"
+          if [ "$AGE" -lt "$SKIP_IF_CHECKED_WITHIN_MINUTES" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "⏭️ 主觸發已於 ${AGE} 分鐘前完成，備援跳過" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   update-moneybox:
+    needs: freshness-gate
+    if: ${{ needs.freshness-gate.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -474,8 +510,9 @@ jobs:
   # v3 發布：reusable workflow（publish-fx-v3.yml），於 v2 job 之後執行（v2 失敗時仍記錄 provider 檢查結果）。
   # 失敗時該 job 標紅，不使用 continue-on-error；v2 資料已於前一個 job 完成 commit／purge。
   publish-v3:
-    needs: update-moneybox
-    if: ${{ !cancelled() }}
+    needs: [freshness-gate, update-moneybox]
+    # 備援跳過時不得發布：否則 fetch-failed 會把未執行誤記為 MoneyBox 檢查失敗。
+    if: ${{ !cancelled() && needs.freshness-gate.outputs.run == 'true' }}
     permissions:
       contents: write
     uses: ./.github/workflows/publish-fx-v3.yml

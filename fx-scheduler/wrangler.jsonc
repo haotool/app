@@ -7,8 +7,9 @@
 	"compatibility_date": "2026-12-01",
 	// GitHub schedule 高負載時會丟單（5 分鐘 cron 實測每日僅 3–6 次）；由 Cloudflare Cron 觸發 workflow_dispatch。
 	"triggers": {
-		// 第二組為 SEO 預渲染快照（台北 09:30／16:30 週一至五），須與 worker.js SEO_SNAPSHOT_CRON 一致。
-		"crons": ["*/5 * * * *", "30 1,8 * * MON-FRI"],
+		// 第二組為 SEO 預渲染快照（台北 09:30／16:30 週一至五），須與 worker.js SEO_SNAPSHOT_CRON 一致；
+		// 第三組為 MoneyBox 每 4 小時，須與 worker.js MONEYBOX_CRON 一致。
+		"crons": ["*/5 * * * *", "30 1,8 * * MON-FRI", "47 */4 * * *"],
 	},
 	"observability": {
 		"enabled": true,

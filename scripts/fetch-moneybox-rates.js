@@ -1,7 +1,7 @@
 /**
  * 明洞換匯所（MoneyBox）匯率抓取腳本
  * 資料來源: https://user-api.m-box.com/api/user/assets/{branch}（2026-12 換網域，見 docs/dev/050 §10 R3）
- * 更新頻率: 每5分鐘（由 GitHub Actions cron 觸發，見 .github/workflows/update-moneybox-rates.yml）
+ * 更新頻率: 每 4 小時（fx-scheduler Cloudflare Cron 主觸發，GitHub cron 備援，見 .github/workflows/update-moneybox-rates.yml）
  */
 
 import { parseSourceRate, parseSourceJson, sourcePublishedAt } from './lib/source-quotes.mjs';

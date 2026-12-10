@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import worker, {
+  MONEYBOX_CRON,
+  MONEYBOX_WORKFLOW,
   SEO_SNAPSHOT_CRON,
   SEO_SNAPSHOT_WORKFLOW,
   WORKFLOW,
@@ -24,7 +26,7 @@ const decode = (part: string) =>
   JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
 
 describe('fx-scheduler worker', () => {
-  it.each([WORKFLOW, SEO_SNAPSHOT_WORKFLOW])(
+  it.each([WORKFLOW, SEO_SNAPSHOT_WORKFLOW, MONEYBOX_WORKFLOW])(
     '目標 workflow %s 存在且接受 workflow_dispatch',
     (name) => {
       const workflow = readFileSync(join(root, '.github/workflows', name), 'utf8');
@@ -38,6 +40,21 @@ describe('fx-scheduler worker', () => {
     expect(workflowForCron(SEO_SNAPSHOT_CRON)).toBe(SEO_SNAPSHOT_WORKFLOW);
     expect(workflowForCron('*/5 * * * *')).toBe(WORKFLOW);
     expect(workflowForCron(undefined)).toBe(WORKFLOW);
+  });
+
+  it('MoneyBox 4 小時 Cron 已註冊於 wrangler 並派發 MoneyBox workflow（GitHub cron 曾連丟兩輪致 delayed）', () => {
+    const config = readFileSync(join(root, 'fx-scheduler/wrangler.jsonc'), 'utf8');
+    expect(config).toContain(`"${MONEYBOX_CRON}"`);
+    expect(workflowForCron(MONEYBOX_CRON)).toBe(MONEYBOX_WORKFLOW);
+    // GitHub 備援錯開 2 小時，且 schedule 觸發先經 freshness-gate；跳過時 fetch 與 v3 發布都不執行。
+    const workflow = readFileSync(join(root, '.github/workflows', MONEYBOX_WORKFLOW), 'utf8');
+    expect(workflow).not.toContain(`cron: '${MONEYBOX_CRON}'`);
+    expect(workflow).toContain("cron: '47 2-23/4 * * *'");
+    expect(workflow).toMatch(
+      /update-moneybox:\n\s+needs: freshness-gate\n\s+if: \$\{\{ needs\.freshness-gate\.outputs\.run == 'true' \}\}/,
+    );
+    expect(workflow).toContain('needs: [freshness-gate, update-moneybox]');
+    expect(workflow).toContain("!cancelled() && needs.freshness-gate.outputs.run == 'true'");
   });
 
   it.each(['pkcs1', 'pkcs8'] as const)('以 %s 私鑰簽出可驗證的 RS256 App JWT', async (type) => {

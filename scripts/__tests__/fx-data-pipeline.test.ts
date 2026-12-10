@@ -131,9 +131,16 @@ describe('data workflow contract', () => {
     // v2 鎖維持 job 層級，避免 v3 發布耗時改變既有更新節奏。
     expect(v2Job).toMatch(/concurrency:\n\s+group: data-branch-push/);
     const v3Job = job(text, 'publish-v3');
-    expect(v3Job).toContain(`needs: ${v2}`);
-    // v3 發布常駐執行，不再受 repository variable gate 控制。
-    expect(v3Job).toContain('if: ${{ !cancelled() }}');
+    // v3 發布常駐執行，不再受 repository variable gate 控制；MoneyBox 另受備援去重 gate 控制。
+    if (file === 'update-moneybox-rates.yml') {
+      expect(v3Job).toContain(`needs: [freshness-gate, ${v2}]`);
+      expect(v3Job).toContain(
+        "if: ${{ !cancelled() && needs.freshness-gate.outputs.run == 'true' }}",
+      );
+    } else {
+      expect(v3Job).toContain(`needs: ${v2}`);
+      expect(v3Job).toContain('if: ${{ !cancelled() }}');
+    }
     expect(text).not.toContain('RATEWISE_FX_V3_ENABLED');
     expect(v3Job).toContain('uses: ./.github/workflows/publish-fx-v3.yml');
     expect(v3Job).toContain('!cancelled()');
