@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.34.13
+
+### Patch Changes
+
+- 8ccdbda: 內部測試穩定性改善，使用者可見行為不變。
+
 ## 2.34.12
 
 ### Patch Changes
