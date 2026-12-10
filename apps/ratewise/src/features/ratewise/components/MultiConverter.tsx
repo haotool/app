@@ -170,7 +170,7 @@ export const MultiConverter = ({
       {substitutionNotices.length > 0 && (
         <div
           role="status"
-          aria-label="換算條件調整"
+          aria-label={t('fxUi.substitutionNotices')}
           className="mb-2 space-y-0.5 px-3 text-xs leading-relaxed text-neutral-text-secondary"
         >
           {substitutionNotices.map((notice) => (

@@ -261,11 +261,12 @@ function StarButton({
   onHover,
   onLeave,
 }: StarButtonProps) {
+  const { t } = useTranslation();
   return (
     <button
       role="radio"
       aria-checked={selected}
-      aria-label={`${star} 星`}
+      aria-label={t('rating.starLabel', { star })}
       onClick={() => onClick(star)}
       onMouseEnter={() => onHover(star)}
       onMouseLeave={onLeave}

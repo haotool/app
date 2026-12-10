@@ -16,6 +16,23 @@ const ja = {
     unavailableInLocation: 'この場所のレートなし',
     branch: '支店',
     chooseBranch: '支店を選択',
+    boardRate: '公示レート（{{unit}} {{currency}}）',
+    buy: '買',
+    sell: '売',
+    updated: '更新',
+    checkedAt: '{{time}} 確認',
+    sourceNotProvided: 'ソース未提供',
+    feeDisclaimer: '手数料は含まれません。実際のレートは各事業者に準じます。',
+    locationAria: '両替場所',
+    providerAria: 'レートのソース',
+    branchAria: '両替店舗',
+    substitutionNotices: '換算条件の調整',
+    quoteStatus: 'レートソースの状態',
+    noBoardRate: 'この条件で利用できるレートはありません',
+    loadingRates: 'リアルタイムレートを読み込み中...',
+    publishedTimeUnknown: 'ソースの公開時刻は不明',
+    multiSourceNote:
+      '各通貨は上で選択したソースで換算します。両替所に切り替えた場合は、そのソースのレートが適用されます。',
   },
   common: {
     loading: '読み込み中...',
@@ -103,6 +120,12 @@ const ja = {
   // Trend Chart
   trend: {
     cashSellBasis: '現金売レートの推移',
+    loadFailed: 'トレンドチャートの読み込みに失敗しました',
+    historyUnavailable:
+      '履歴データを一時的に読み込めません。しばらくしてから下に引いて更新してください。',
+    historyGap: '履歴に欠損があるため、線は表示しません。',
+    noHistory: 'この方向の検証済み履歴はまだありません。',
+    loading: 'トレンドチャートを読み込み中',
   },
 
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
@@ -305,6 +328,17 @@ const ja = {
     previewResult: 'プレビュー結果 {{value}}',
     calculationResult: '計算結果',
     resultIs: '計算結果は {{value}}',
+    keyBackspace: '削除',
+    keyClear: 'すべてクリア',
+    keyPercent: 'パーセント',
+    keyDivide: '割り算',
+    keyMultiply: '掛け算',
+    keySubtract: '引き算',
+    keyAdd: '足し算',
+    keyNegate: '符号切り替え',
+    keyDecimal: '小数点',
+    keyCalculate: '計算結果',
+    keyDigit: '数字 {{digit}}',
   },
 
   // Rate Info
@@ -370,6 +404,7 @@ const ja = {
     reloadPage: 'ページを再読み込み',
     rateLoadDescription:
       '申し訳ありませんが、最新の為替レートを取得できませんでした。接続を確認してもう一度お試しください。',
+    contactAuthor: '問題が続く場合は、作者に連絡してください：',
   },
 
   // PWA
@@ -402,11 +437,48 @@ const ja = {
     reportIssueHint: 'エラー画面、再現手順、端末情報を添えると、原因の特定が早くなります。',
   },
 
+  loading: {
+    app: '{{name}} を読み込み中。',
+    rates: '為替レートデータを読み込み中...',
+    settings: '設定を読み込み中...',
+    favorites: 'お気に入りを読み込み中...',
+    multi: '複数通貨換算を読み込み中...',
+  },
+
+  pwaInstall: {
+    closeAria: 'PWA インストールガイドを閉じる',
+    openMenuHint: '右上の ⋯ でメニューを開く',
+    installNow: '{{appName}} を今すぐインストール',
+    inAppTitle: 'まず外部ブラウザで開いてください',
+    inAppDescription:
+      'Threads や Instagram などのアプリ内ブラウザでは PWA を安定してインストールできません。右上の ... をタップしてブラウザで開いてから、{{appName}} をインストールしてください。',
+    inAppStep1: '右上の ...',
+    inAppStep2: 'ブラウザで開く',
+    inAppStep3: '{{appName}} に戻ってインストール',
+    androidTitle: '{{appName}} を Android にインストール',
+    androidDescription:
+      'ブラウザのメニューからインストールすると、通常のアプリのようにホーム画面からすぐ開けます。',
+    androidStep1: '右上の ⋮ をタップ',
+    androidStep2: '「アプリをインストール」を選択',
+    androidStep3: '完了後ホーム画面から開く',
+    iosTitle: '{{appName}} を iPhone のホーム画面に追加',
+    iosDescription:
+      'Safari で右下の ... をタップし、共有、さらに表示の順に進んで「ホーム画面に追加」を選択します。',
+    iosStep1: '右下の ...',
+    iosStep2: '共有',
+    iosStep3: 'さらに表示',
+    iosStep4: 'ホーム画面に追加',
+  },
+
   // 404
   notFound: {
     title: 'ページが見つかりません',
     message: 'お探しのページは存在しないか、削除されました。',
     goHome: 'ホームに戻る',
+    errorAriaLabel: '404 エラー',
+    suggestions: 'こちらのページはいかがですか：',
+    reportLead: 'エラーだと思われる場合は、',
+    reportIssue: '問題を報告してください',
   },
 
   // Footer
@@ -442,6 +514,7 @@ const ja = {
     later: 'あとで',
     dismiss: '二度と表示しない',
     thankYou: '評価ありがとうございます！',
+    starLabel: '星{{star}}つ',
   },
 };
 

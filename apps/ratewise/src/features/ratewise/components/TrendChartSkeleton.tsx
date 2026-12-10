@@ -1,4 +1,5 @@
 import { useId, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Trend Chart Skeleton - Line Trace Wave
@@ -6,6 +7,7 @@ import { useId, type FC } from 'react';
  * 顏色使用 CSS Variables，自動隨主題切換
  */
 export const TrendChartSkeleton: FC = () => {
+  const { t } = useTranslation();
   const uniqueId = useId();
 
   // 生成唯一的 gradient IDs（避免多個骨架屏時 ID 衝突）
@@ -137,7 +139,7 @@ export const TrendChartSkeleton: FC = () => {
         </g>
       </svg>
 
-      <span className="sr-only">趨勢圖載入中</span>
+      <span className="sr-only">{t('trend.loading')}</span>
     </div>
   );
 };

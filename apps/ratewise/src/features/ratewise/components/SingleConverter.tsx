@@ -430,7 +430,7 @@ export const SingleConverter = ({
                   cardSelected ? (
                     t('singleConverter.cardUnavailable')
                   ) : (
-                    '此條件無可用牌告'
+                    t('fxUi.noBoardRate')
                   )
                 ) : (
                   <>
@@ -484,7 +484,7 @@ export const SingleConverter = ({
                 <ErrorBoundary
                   fallback={
                     <div className="flex items-center justify-center h-full text-xs text-danger">
-                      趨勢圖載入失敗
+                      {t('trend.loadFailed')}
                     </div>
                   }
                   onError={(error: unknown) => {
@@ -498,10 +498,10 @@ export const SingleConverter = ({
                     fxQuote !== undefined ? (
                       <p className="p-4 text-sm">
                         {trendFailed
-                          ? '歷史資料暫時無法載入，請稍後下拉重新整理。'
+                          ? t('trend.historyUnavailable')
                           : historyGap
-                            ? '歷史含缺值，暫不連線。'
-                            : '尚無此方向的可驗證歷史。'}
+                            ? t('trend.historyGap')
+                            : t('trend.noHistory')}
                       </p>
                     ) : (
                       <TrendChartSkeleton />
@@ -521,7 +521,9 @@ export const SingleConverter = ({
               </div>
               {/* 互動提示 - 與整體漸層融合 */}
               <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface-elevated/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-1 pointer-events-none">
-                <span className="text-2xs font-semibold text-text-muted">查看趨勢圖</span>
+                <span className="text-2xs font-semibold text-text-muted">
+                  {t('singleConverter.viewTrendChart')}
+                </span>
               </div>
             </div>
           )}
@@ -654,7 +656,7 @@ export const SingleConverter = ({
       {fxNotices.length > 0 && (
         <div
           role="status"
-          aria-label="報價來源狀態"
+          aria-label={t('fxUi.quoteStatus')}
           className="mb-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs leading-5 text-warning-text"
         >
           <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />

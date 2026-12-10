@@ -16,6 +16,22 @@ const zhTW = {
     unavailableInLocation: '此地點無報價',
     branch: '分店',
     chooseBranch: '請選擇分店',
+    boardRate: '牌告（{{unit}} {{currency}}）',
+    buy: '買',
+    sell: '賣',
+    updated: '更新',
+    checkedAt: '{{time}} 檢查',
+    sourceNotProvided: '來源未提供',
+    feeDisclaimer: '未含手續費，實際以業者為準。',
+    locationAria: '換匯地點',
+    providerAria: '牌告來源',
+    branchAria: '換匯分店',
+    substitutionNotices: '換算條件調整',
+    quoteStatus: '報價來源狀態',
+    noBoardRate: '此條件無可用牌告',
+    loadingRates: '載入即時匯率中...',
+    publishedTimeUnknown: '來源發布時間未知',
+    multiSourceNote: '各幣別換算依上方所選來源；切換為換錢所時，以該來源的牌告為準。',
   },
   common: {
     loading: '載入中...',
@@ -103,6 +119,11 @@ const zhTW = {
   // Trend Chart
   trend: {
     cashSellBasis: '現金賣出走勢',
+    loadFailed: '趨勢圖載入失敗',
+    historyUnavailable: '歷史資料暫時無法載入，請稍後下拉重新整理。',
+    historyGap: '歷史含缺值，暫不連線。',
+    noHistory: '尚無此方向的可驗證歷史。',
+    loading: '趨勢圖載入中',
   },
 
   // Rate Basis（計價基準揭露；僅在 selector 表達不出來時顯示）
@@ -305,6 +326,17 @@ const zhTW = {
     previewResult: '預覽結果 {{value}}',
     calculationResult: '計算結果',
     resultIs: '計算結果為 {{value}}',
+    keyBackspace: '刪除',
+    keyClear: '清除全部',
+    keyPercent: '百分比',
+    keyDivide: '除法',
+    keyMultiply: '乘法',
+    keySubtract: '減法',
+    keyAdd: '加法',
+    keyNegate: '正負號切換',
+    keyDecimal: '小數點',
+    keyCalculate: '計算結果',
+    keyDigit: '數字 {{digit}}',
   },
 
   // Rate Info
@@ -367,6 +399,7 @@ const zhTW = {
     reloadPage: '重新整理頁面',
     rateLoadDescription:
       '抱歉，我們無法從網路獲取最新的匯率資料。請檢查您的網路連線，然後再試一次。',
+    contactAuthor: '若問題持續發生，請聯絡作者：',
   },
 
   // PWA
@@ -398,11 +431,46 @@ const zhTW = {
     reportIssueHint: '建議附上錯誤畫面、操作步驟與裝置資訊，方便快速排查。',
   },
 
+  loading: {
+    app: '{{name}} 載入中。',
+    rates: '載入匯率資料中...',
+    settings: '載入設定中...',
+    favorites: '載入收藏中...',
+    multi: '載入多幣別換算中...',
+  },
+
+  pwaInstall: {
+    closeAria: '關閉 PWA 安裝提示',
+    openMenuHint: '右上角 ⋯ 開啟選單',
+    installNow: '立即安裝 {{appName}}',
+    inAppTitle: '請先用外部瀏覽器開啟',
+    inAppDescription:
+      'Threads、Instagram 等內建瀏覽器無法穩定安裝 PWA。請點右上方 ...，選擇在瀏覽器開啟後再安裝 {{appName}}。',
+    inAppStep1: '右上方 ...',
+    inAppStep2: '在瀏覽器開啟',
+    inAppStep3: '回到 {{appName}} 安裝',
+    androidTitle: '把 {{appName}} 安裝到 Android',
+    androidDescription: '使用瀏覽器選單安裝後，就能像一般 App 一樣從主畫面快速開啟。',
+    androidStep1: '點選右上方 ⋮',
+    androidStep2: '選擇安裝應用程式',
+    androidStep3: '完成後從主畫面開啟',
+    iosTitle: '把 {{appName}} 加到 iPhone 主畫面',
+    iosDescription: '在 Safari 點右下方 ...，再點分享、檢視較多，選擇加入主畫面。',
+    iosStep1: '右下方 ...',
+    iosStep2: '分享',
+    iosStep3: '檢視較多',
+    iosStep4: '加入主畫面',
+  },
+
   // 404
   notFound: {
     title: '頁面不存在',
     message: '您要找的頁面不存在或已被移除。',
     goHome: '返回首頁',
+    errorAriaLabel: '404 錯誤',
+    suggestions: '或許您想前往：',
+    reportLead: '如果您認為這是一個錯誤，請',
+    reportIssue: '回報問題',
   },
 
   // Footer
@@ -439,6 +507,7 @@ const zhTW = {
     later: '以後再說',
     dismiss: '不再提醒',
     thankYou: '感謝您的評分！',
+    starLabel: '{{star}} 星',
   },
 };
 

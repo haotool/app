@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { ArrowUpRight, Compass, Download, ExternalLink, MoreHorizontal, X } from 'lucide-react';
 import { APP_INFO } from '../config/app-info';
 import { notificationTokens } from '../config/design-tokens';
@@ -36,31 +38,44 @@ function rememberDismissedGuide() {
   }
 }
 
-function getGuideCopy(environment: PwaInstallEnvironment) {
+function getGuideCopy(environment: PwaInstallEnvironment, t: TFunction) {
   const appName = APP_INFO.shortName;
 
   if (environment.inAppBrowser) {
     return {
-      title: '請先用外部瀏覽器開啟',
-      description: `Threads、Instagram 等內建瀏覽器無法穩定安裝 PWA。請點右上方 ...，選擇在瀏覽器開啟後再安裝 ${appName}。`,
-      steps: ['右上方 ...', '在瀏覽器開啟', `回到 ${appName} 安裝`],
+      title: t('pwaInstall.inAppTitle'),
+      description: t('pwaInstall.inAppDescription', { appName }),
+      steps: [
+        t('pwaInstall.inAppStep1'),
+        t('pwaInstall.inAppStep2'),
+        t('pwaInstall.inAppStep3', { appName }),
+      ],
       posterPlatform: environment.platform === 'android' ? 'android' : 'ios',
     } as const;
   }
 
   if (environment.platform === 'android') {
     return {
-      title: `把 ${appName} 安裝到 Android`,
-      description: '使用瀏覽器選單安裝後，就能像一般 App 一樣從主畫面快速開啟。',
-      steps: ['點選右上方 ⋮', '選擇安裝應用程式', '完成後從主畫面開啟'],
+      title: t('pwaInstall.androidTitle', { appName }),
+      description: t('pwaInstall.androidDescription'),
+      steps: [
+        t('pwaInstall.androidStep1'),
+        t('pwaInstall.androidStep2'),
+        t('pwaInstall.androidStep3'),
+      ],
       posterPlatform: 'android',
     } as const;
   }
 
   return {
-    title: `把 ${appName} 加到 iPhone 主畫面`,
-    description: '在 Safari 點右下方 ...，再點分享、檢視較多，選擇加入主畫面。',
-    steps: ['右下方 ...', '分享', '檢視較多', '加入主畫面'],
+    title: t('pwaInstall.iosTitle', { appName }),
+    description: t('pwaInstall.iosDescription'),
+    steps: [
+      t('pwaInstall.iosStep1'),
+      t('pwaInstall.iosStep2'),
+      t('pwaInstall.iosStep3'),
+      t('pwaInstall.iosStep4'),
+    ],
     posterPlatform: 'ios',
   } as const;
 }
@@ -71,6 +86,7 @@ function getGuideCopy(environment: PwaInstallEnvironment) {
  * 純視覺提示（pointer-events-none + aria-hidden），不攔截點擊。
  */
 function InAppBrowserCornerPointer() {
+  const { t } = useTranslation();
   return (
     <div
       data-testid="inapp-corner-pointer"
@@ -78,7 +94,7 @@ function InAppBrowserCornerPointer() {
       aria-hidden="true"
     >
       <span className="rounded-full bg-[rgb(var(--color-text))]/85 px-2.5 py-1 text-caption font-bold text-white shadow-card backdrop-blur">
-        右上角 ⋯ 開啟選單
+        {t('pwaInstall.openMenuHint')}
       </span>
       <span className="relative inline-flex h-8 w-8 items-center justify-center">
         <span
@@ -100,6 +116,7 @@ export function PwaInstallGuide() {
 }
 
 function PwaInstallGuideClient() {
+  const { t } = useTranslation();
   const [environment, setEnvironment] = React.useState<PwaInstallEnvironment | null>(null);
   const [deferredPrompt, setDeferredPrompt] = React.useState<BeforeInstallPromptEvent | null>(null);
   const [isVisible, setIsVisible] = React.useState(false);
@@ -160,7 +177,7 @@ function PwaInstallGuideClient() {
     return null;
   }
 
-  const guide = getGuideCopy(environment);
+  const guide = getGuideCopy(environment, t);
   const posterPrefix =
     guide.posterPlatform === 'android' ? 'android-install-guide-v2' : 'ios-install-guide-v2';
   const canUseNativeInstall = environment.platform === 'android' && deferredPrompt !== null;
@@ -214,7 +231,7 @@ function PwaInstallGuideClient() {
           <button
             type="button"
             className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[rgb(var(--color-text))] shadow-sm backdrop-blur transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            aria-label="關閉 PWA 安裝提示"
+            aria-label={t('pwaInstall.closeAria')}
             onClick={close}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -318,7 +335,7 @@ function PwaInstallGuideClient() {
                 onClick={() => void install()}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                立即安裝 {APP_INFO.shortName}
+                {t('pwaInstall.installNow', { appName: APP_INFO.shortName })}
               </button>
             ) : null}
           </div>

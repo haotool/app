@@ -8,7 +8,15 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'zh-TW' },
     t: (key: string) =>
-      ({ 'fxUi.conditions': '換匯條件', 'fxUi.compareBoardRates': '比較未含費用牌告' })[key] ?? key,
+      (
+        ({
+          'fxUi.conditions': '換匯條件',
+          'fxUi.compareBoardRates': '比較未含費用牌告',
+          'fxUi.locationAria': '換匯地點',
+          'fxUi.providerAria': '牌告來源',
+          'fxUi.branchAria': '換匯分店',
+        }) as Record<string, string>
+      )[key] ?? key,
   }),
 }));
 
