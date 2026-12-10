@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+457
+> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+456
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-10
+- ID：penalty-rate-mode-e2e-live-data-race
+- 原因：rate-mode E2E 讀取即時牌告：首次讀數落在建置快照（現金賣出 0.2084→4,798）尚未被即時 release（0.2086→4,794）取代之前，且設定頁點擊可能在 hydration 前被丟棄；臺銀 09:00 掛牌更新時 main CI 必紅
+- 解法：抽出共用 fixtures/fxRelease（固定 v3 release 路由＋expectActiveRelease），rate-mode 以固定牌告並等 release 生效後讀數、斷言具體值 4,789；模式按鈕以 toPass 重試至 aria-pressed=true；hotfix-runtime 改用同一 fixture
 
 - 日期：2026-12-10
 - ID：penalty-moneybox-github-cron-dropped
