@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.34.12
+
+### Patch Changes
+
+- ec3d034: 12 月節慶氛圍只保留落雪與燈串，移除會遮到頁首的大冰晶角飾。
+
 ## 2.34.11
 
 ### Patch Changes
