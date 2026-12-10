@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.34.10
+
+### Patch Changes
+
+- 276ce13: 明洞換錢所（MoneyBox）匯率改為穩定每 4 小時更新，不再因排程遺漏而長時間未更新。
+
 ## 2.34.9
 
 ### Patch Changes
