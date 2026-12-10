@@ -1,21 +1,21 @@
 {
   "providerId": "moneybox",
-  "generatedAt": "2026-12-10T03:00:16.808Z",
+  "generatedAt": "2026-12-10T04:47:53.576Z",
   "snapshots": [
     {
       "date": "2026-12-10",
       "raw": {
-        "timestamp": "2026-12-10T03:00:15.899Z",
-        "fetchedAt": "2026-12-10T03:00:15.899Z",
+        "timestamp": "2026-12-10T04:47:53.122Z",
+        "fetchedAt": "2026-12-10T04:47:53.122Z",
         "sourcePublishedAt": null,
         "sourceQuotes": {
           "GBP": {
-            "buy": "1705",
-            "sell": "1725",
+            "buy": "1700",
+            "sell": "1735",
             "unitAmount": "1"
           },
           "CHF": {
-            "buy": "1520",
+            "buy": "1526",
             "sell": "1570",
             "unitAmount": "1"
           },
@@ -26,7 +26,7 @@
           },
           "TWD": {
             "buy": "39.6",
-            "sell": "40.1",
+            "sell": "40.3",
             "unitAmount": "1"
           },
           "RUB": {
@@ -56,26 +56,26 @@
           },
           "USD": {
             "buy": "1321",
-            "sell": "1325",
+            "sell": "1323",
             "unitAmount": "1"
           },
           "AED": {
-            "buy": "342.0718",
-            "sell": "378.92",
+            "buy": "342.2249",
+            "sell": "379.09",
             "unitAmount": "1"
           },
           "EUR": {
-            "buy": "1427.7825",
-            "sell": "1437",
+            "buy": "1428.17",
+            "sell": "1435",
             "unitAmount": "1"
           },
           "JPY": {
             "buy": "8.18",
-            "sell": "8.22",
+            "sell": "8.21",
             "unitAmount": "1"
           },
           "CNY": {
-            "buy": "199.2",
+            "buy": "199.5",
             "sell": "201",
             "unitAmount": "1"
           },
@@ -90,22 +90,22 @@
             "unitAmount": "1"
           },
           "AUD": {
-            "buy": "863",
-            "sell": "871.988",
+            "buy": "860.73",
+            "sell": "871.858",
             "unitAmount": "1"
           },
           "HKD": {
-            "buy": "168.6",
+            "buy": "168.7",
             "sell": "169.5",
             "unitAmount": "1"
           },
           "SGD": {
             "buy": "1014",
-            "sell": "1022.771",
+            "sell": "1020",
             "unitAmount": "1"
           }
         },
-        "updateTime": "2026/12/10 12:00:15",
+        "updateTime": "2026/12/10 13:47:53",
         "source": "MoneyBox (明洞換匯所聯盟)",
         "sourceUrl": "https://m-box.com/branch/myeongdong-main",
         "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -113,17 +113,17 @@
         "rates": {
           "GBP": {
             "currency": "GBP",
-            "base": 1715,
-            "buy": 1725,
-            "sell": 1705,
+            "base": 1717.5,
+            "buy": 1735,
+            "sell": 1700,
             "spbuy": null,
             "spsell": null
           },
           "CHF": {
             "currency": "CHF",
-            "base": 1545,
+            "base": 1548,
             "buy": 1570,
-            "sell": 1520,
+            "sell": 1526,
             "spbuy": null,
             "spsell": null
           },
@@ -137,8 +137,8 @@
           },
           "TWD": {
             "currency": "TWD",
-            "base": 39.85,
-            "buy": 40.1,
+            "base": 39.95,
+            "buy": 40.3,
             "sell": 39.6,
             "spbuy": null,
             "spsell": null
@@ -185,41 +185,41 @@
           },
           "USD": {
             "currency": "USD",
-            "base": 1323,
-            "buy": 1325,
+            "base": 1322,
+            "buy": 1323,
             "sell": 1321,
             "spbuy": null,
             "spsell": null
           },
           "AED": {
             "currency": "AED",
-            "base": 360.4959,
-            "buy": 378.92,
-            "sell": 342.0718,
+            "base": 360.65745,
+            "buy": 379.09,
+            "sell": 342.2249,
             "spbuy": null,
             "spsell": null
           },
           "EUR": {
             "currency": "EUR",
-            "base": 1432.39125,
-            "buy": 1437,
-            "sell": 1427.7825,
+            "base": 1431.585,
+            "buy": 1435,
+            "sell": 1428.17,
             "spbuy": null,
             "spsell": null
           },
           "JPY": {
             "currency": "JPY",
-            "base": 820,
-            "buy": 822,
+            "base": 819.5,
+            "buy": 821,
             "sell": 818,
             "spbuy": null,
             "spsell": null
           },
           "CNY": {
             "currency": "CNY",
-            "base": 200.1,
+            "base": 200.25,
             "buy": 201,
-            "sell": 199.2,
+            "sell": 199.5,
             "spbuy": null,
             "spsell": null
           },
@@ -241,24 +241,24 @@
           },
           "AUD": {
             "currency": "AUD",
-            "base": 867.494,
-            "buy": 871.988,
-            "sell": 863,
+            "base": 866.294,
+            "buy": 871.858,
+            "sell": 860.73,
             "spbuy": null,
             "spsell": null
           },
           "HKD": {
             "currency": "HKD",
-            "base": 169.05,
+            "base": 169.1,
             "buy": 169.5,
-            "sell": 168.6,
+            "sell": 168.7,
             "spbuy": null,
             "spsell": null
           },
           "SGD": {
             "currency": "SGD",
-            "base": 1018.3855,
-            "buy": 1022.771,
+            "base": 1017,
+            "buy": 1020,
             "sell": 1014,
             "spbuy": null,
             "spsell": null
