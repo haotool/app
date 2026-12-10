@@ -46,9 +46,15 @@ describe('fx-scheduler worker', () => {
     const config = readFileSync(join(root, 'fx-scheduler/wrangler.jsonc'), 'utf8');
     expect(config).toContain(`"${MONEYBOX_CRON}"`);
     expect(workflowForCron(MONEYBOX_CRON)).toBe(MONEYBOX_WORKFLOW);
-    // 主觸發與 GitHub 備援 cron 同一時刻：備援僅在 Worker 失效時補位，不會額外加倍輪詢。
+    // GitHub 備援錯開 2 小時，且 schedule 觸發先經 freshness-gate；跳過時 fetch 與 v3 發布都不執行。
     const workflow = readFileSync(join(root, '.github/workflows', MONEYBOX_WORKFLOW), 'utf8');
-    expect(workflow).toContain(`cron: '${MONEYBOX_CRON}'`);
+    expect(workflow).not.toContain(`cron: '${MONEYBOX_CRON}'`);
+    expect(workflow).toContain("cron: '47 2-23/4 * * *'");
+    expect(workflow).toMatch(
+      /update-moneybox:\n\s+needs: freshness-gate\n\s+if: \$\{\{ needs\.freshness-gate\.outputs\.run == 'true' \}\}/,
+    );
+    expect(workflow).toContain('needs: [freshness-gate, update-moneybox]');
+    expect(workflow).toContain("!cancelled() && needs.freshness-gate.outputs.run == 'true'");
   });
 
   it.each(['pkcs1', 'pkcs8'] as const)('以 %s 私鑰簽出可驗證的 RS256 App JWT', async (type) => {

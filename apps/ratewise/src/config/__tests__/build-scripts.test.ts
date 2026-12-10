@@ -636,7 +636,7 @@ describe('ratewise build scripts', () => {
     expect(latestWorkflow).toContain("cron: '17 * * * *'");
     expect(latestWorkflow).toMatch(/^\s+workflow_dispatch:/m);
     // MoneyBox 依上游 max-age=14400 每 4 小時輪詢（049 §18.2）。
-    expect(moneyBoxWorkflow).toContain("cron: '47 */4 * * *'");
+    expect(moneyBoxWorkflow).toContain("cron: '47 2-23/4 * * *'");
     expect(latestWorkflow).toContain('Workflow event:');
     expect(latestWorkflow).toContain('Workflow schedule:');
     expect(moneyBoxWorkflow).toContain('Workflow event:');
@@ -731,8 +731,9 @@ describe('ratewise build scripts', () => {
       'utf-8',
     );
 
+    expect(latestWorkflow).toContain('if: ${{ !cancelled() }}');
+    expect(moneyBoxWorkflow).toContain('if: ${{ !cancelled() && needs.freshness-gate');
     for (const workflow of [latestWorkflow, moneyBoxWorkflow]) {
-      expect(workflow).toContain('if: ${{ !cancelled() }}');
       expect(workflow).not.toContain('RATEWISE_FX_V3_ENABLED');
       expect(workflow).toContain('fetch-failed:');
       expect(workflow).not.toContain('git add public/rates/v3/');

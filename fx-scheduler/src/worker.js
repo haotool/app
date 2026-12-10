@@ -12,7 +12,7 @@ export const WORKFLOW = 'update-latest-rates.yml';
 export const SEO_SNAPSHOT_CRON = '30 1,8 * * MON-FRI';
 export const SEO_SNAPSHOT_WORKFLOW = 'update-seo-rate-examples.yml';
 
-/** MoneyBox 每 4 小時（UTC :47，避開整點與台銀備援），須與 update-moneybox-rates.yml 備援 cron 一致。 */
+/** MoneyBox 每 4 小時（UTC :47，避開整點與台銀備援）；update-moneybox-rates.yml 備援錯開 2 小時並以 freshness-gate 去重。 */
 export const MONEYBOX_CRON = '47 */4 * * *';
 export const MONEYBOX_WORKFLOW = 'update-moneybox-rates.yml';
 
