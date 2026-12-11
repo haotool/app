@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-11T18:25:38.641Z",
-  "fetchedAt": "2026-12-11T18:25:38.641Z",
-  "sourcePublishedAt": "2026-12-11T18:22:00.000Z",
+  "timestamp": "2026-12-11T19:05:42.062Z",
+  "fetchedAt": "2026-12-11T19:05:42.062Z",
+  "sourcePublishedAt": "2026-12-11T19:02:00.000Z",
   "sourceQuotes": {
     "USD": {
       "cash": {
@@ -25,12 +25,12 @@
     },
     "GBP": {
       "cash": {
-        "buy": "41.52000",
-        "sell": "43.64000"
+        "buy": "41.55000",
+        "sell": "43.67000"
       },
       "spot": {
-        "buy": "42.41500",
-        "sell": "43.04500"
+        "buy": "42.44500",
+        "sell": "43.07500"
       }
     },
     "AUD": {
@@ -194,14 +194,14 @@
       }
     }
   },
-  "updateTime": "2026/12/12 02:25:38",
+  "updateTime": "2026/12/12 03:05:42",
   "source": "Taiwan Bank (臺灣銀行牌告匯率)",
   "sourceUrl": "https://rate.bot.com.tw/xrt",
   "base": "TWD",
   "rates": {
     "USD": 33.36,
     "HKD": 4.274,
-    "GBP": 43.64,
+    "GBP": 43.67,
     "AUD": 21.99,
     "CAD": 23.44,
     "SGD": 25.84,
@@ -243,12 +243,12 @@
     "GBP": {
       "name": "英鎊",
       "spot": {
-        "buy": 42.415,
-        "sell": 43.045
+        "buy": 42.445,
+        "sell": 43.075
       },
       "cash": {
-        "buy": 41.52,
-        "sell": 43.64
+        "buy": 41.55,
+        "sell": 43.67
       }
     },
     "AUD": {
