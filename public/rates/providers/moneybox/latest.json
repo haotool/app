@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-12T12:47:56.766Z",
-  "fetchedAt": "2026-12-12T12:47:56.766Z",
+  "timestamp": "2026-12-12T16:48:08.215Z",
+  "fetchedAt": "2026-12-12T16:48:08.215Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "AUD": {
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/12 21:47:56",
+  "updateTime": "2026/12/13 01:48:08",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -354,7 +354,7 @@
     }
   },
   "schemaVersion": "2.0",
-  "asOf": "2026-12-12T12:47:56.766Z",
+  "asOf": "2026-12-12T16:48:08.215Z",
   "semanticFieldMapping": {
     "schemaVersion": "2.0",
     "semanticsDoc": "https://app.haotool.org/ratewise/open-data/",
