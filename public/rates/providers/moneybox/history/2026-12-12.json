@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-12T08:47:53.657Z",
-  "fetchedAt": "2026-12-12T08:47:53.657Z",
+  "timestamp": "2026-12-12T12:47:56.766Z",
+  "fetchedAt": "2026-12-12T12:47:56.766Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "AUD": {
@@ -9,7 +9,7 @@
       "unitAmount": "1"
     },
     "USD": {
-      "buy": "1327",
+      "buy": "1325.177",
       "sell": "1331",
       "unitAmount": "1"
     },
@@ -24,7 +24,7 @@
       "unitAmount": "1"
     },
     "JPY": {
-      "buy": "8.21",
+      "buy": "8.2012",
       "sell": "8.26",
       "unitAmount": "1"
     },
@@ -69,7 +69,7 @@
       "unitAmount": "1"
     },
     "CNY": {
-      "buy": "199.8",
+      "buy": "199",
       "sell": "201",
       "unitAmount": "1"
     },
@@ -94,12 +94,12 @@
       "unitAmount": "1"
     },
     "SGD": {
-      "buy": "1015",
+      "buy": "1015.562",
       "sell": "1024.7285",
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/12 17:47:53",
+  "updateTime": "2026/12/12 21:47:56",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -115,9 +115,9 @@
     },
     "USD": {
       "currency": "USD",
-      "base": 1329,
+      "base": 1328.0885,
       "buy": 1331,
-      "sell": 1327,
+      "sell": 1325.177,
       "spbuy": null,
       "spsell": null
     },
@@ -139,9 +139,9 @@
     },
     "JPY": {
       "currency": "JPY",
-      "base": 823.5,
+      "base": 823.06,
       "buy": 826,
-      "sell": 821,
+      "sell": 820.12,
       "spbuy": null,
       "spsell": null
     },
@@ -211,9 +211,9 @@
     },
     "CNY": {
       "currency": "CNY",
-      "base": 200.4,
+      "base": 200,
       "buy": 201,
-      "sell": 199.8,
+      "sell": 199,
       "spbuy": null,
       "spsell": null
     },
@@ -251,9 +251,9 @@
     },
     "SGD": {
       "currency": "SGD",
-      "base": 1019.86425,
+      "base": 1020.14525,
       "buy": 1024.7285,
-      "sell": 1015,
+      "sell": 1015.562,
       "spbuy": null,
       "spsell": null
     }
