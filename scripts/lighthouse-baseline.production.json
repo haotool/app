@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updatedAt": "2026-12-07T13:27:06.293Z",
+  "updatedAt": "2026-12-12T18:14:04.899Z",
   "generatedBy": "scripts/lighthouse-production.mjs",
   "status": "active",
   "runs": 5,
@@ -11,19 +11,19 @@
       "path": "/",
       "median": {
         "performanceScore": 100,
-        "lcpMs": 416.36,
+        "lcpMs": 400.84,
         "tbtMs": 0,
-        "cls": 0.005
+        "cls": 0
       },
       "runs": [
         {
           "run": 1,
-          "performanceScore": 66,
-          "lcpMs": 986.46,
-          "tbtMs": 805,
-          "cls": 0.005,
+          "performanceScore": 85,
+          "lcpMs": 687.76,
+          "tbtMs": 306,
+          "cls": 0,
           "lighthouseScore": {
-            "performance": 0.66,
+            "performance": 0.85,
             "accessibility": 1,
             "bestPractices": 1,
             "seo": 1
@@ -32,9 +32,9 @@
         {
           "run": 2,
           "performanceScore": 100,
-          "lcpMs": 416.93,
+          "lcpMs": 400.84,
           "tbtMs": 0,
-          "cls": 0.004,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -45,9 +45,9 @@
         {
           "run": 3,
           "performanceScore": 100,
-          "lcpMs": 416.36,
+          "lcpMs": 348.97,
           "tbtMs": 0,
-          "cls": 0.005,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -58,9 +58,9 @@
         {
           "run": 4,
           "performanceScore": 100,
-          "lcpMs": 400.46,
+          "lcpMs": 362.41,
           "tbtMs": 0,
-          "cls": 0.005,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -71,9 +71,9 @@
         {
           "run": 5,
           "performanceScore": 100,
-          "lcpMs": 354.25,
-          "tbtMs": 2,
-          "cls": 0.003,
+          "lcpMs": 404.87,
+          "tbtMs": 26,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -87,17 +87,17 @@
       "path": "/faq/",
       "median": {
         "performanceScore": 100,
-        "lcpMs": 384.36,
+        "lcpMs": 352.65,
         "tbtMs": 0,
-        "cls": 0
+        "cls": 0.004
       },
       "runs": [
         {
           "run": 1,
           "performanceScore": 100,
-          "lcpMs": 403.67,
+          "lcpMs": 346.89,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -108,9 +108,9 @@
         {
           "run": 2,
           "performanceScore": 100,
-          "lcpMs": 382.81,
+          "lcpMs": 362.51,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -121,9 +121,9 @@
         {
           "run": 3,
           "performanceScore": 100,
-          "lcpMs": 384.36,
+          "lcpMs": 340.54,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -134,9 +134,9 @@
         {
           "run": 4,
           "performanceScore": 100,
-          "lcpMs": 385.79,
+          "lcpMs": 366.45,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -147,9 +147,9 @@
         {
           "run": 5,
           "performanceScore": 100,
-          "lcpMs": 383.06,
+          "lcpMs": 352.65,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -163,20 +163,20 @@
       "path": "/about/",
       "median": {
         "performanceScore": 100,
-        "lcpMs": 387.19,
+        "lcpMs": 354.15,
         "tbtMs": 0,
-        "cls": 0
+        "cls": 0.004
       },
       "runs": [
         {
           "run": 1,
           "performanceScore": 100,
-          "lcpMs": 387.19,
+          "lcpMs": 382.67,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -184,12 +184,12 @@
         {
           "run": 2,
           "performanceScore": 100,
-          "lcpMs": 403.99,
+          "lcpMs": 354.15,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -197,12 +197,12 @@
         {
           "run": 3,
           "performanceScore": 100,
-          "lcpMs": 383.95,
+          "lcpMs": 367.6,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -210,12 +210,12 @@
         {
           "run": 4,
           "performanceScore": 100,
-          "lcpMs": 382.24,
+          "lcpMs": 350.63,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -223,12 +223,12 @@
         {
           "run": 5,
           "performanceScore": 100,
-          "lcpMs": 412.68,
+          "lcpMs": 331.54,
           "tbtMs": 0,
           "cls": 0,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
