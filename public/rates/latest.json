@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-14T17:25:35.239Z",
-  "fetchedAt": "2026-12-14T17:25:35.239Z",
-  "sourcePublishedAt": "2026-12-14T17:20:00.000Z",
+  "timestamp": "2026-12-14T17:45:24.970Z",
+  "fetchedAt": "2026-12-14T17:45:24.970Z",
+  "sourcePublishedAt": "2026-12-14T17:40:00.000Z",
   "sourceQuotes": {
     "USD": {
       "cash": {
@@ -99,8 +99,8 @@
         "sell": "0.00000"
       },
       "spot": {
-        "buy": "3.07000",
-        "sell": "3.19000"
+        "buy": "3.08000",
+        "sell": "3.20000"
       }
     },
     "NZD": {
@@ -185,16 +185,16 @@
     },
     "CNY": {
       "cash": {
-        "buy": "4.83900",
-        "sell": "5.00100"
+        "buy": "4.83600",
+        "sell": "4.99800"
       },
       "spot": {
-        "buy": "4.90600",
-        "sell": "4.96600"
+        "buy": "4.90300",
+        "sell": "4.96300"
       }
     }
   },
-  "updateTime": "2026/12/15 01:25:35",
+  "updateTime": "2026/12/15 01:45:24",
   "source": "Taiwan Bank (臺灣銀行牌告匯率)",
   "sourceUrl": "https://rate.bot.com.tw/xrt",
   "base": "TWD",
@@ -215,7 +215,7 @@
     "KRW": 0.0271,
     "VND": 0.00143,
     "MYR": 8.417,
-    "CNY": 5.001
+    "CNY": 4.998
   },
   "details": {
     "USD": {
@@ -320,8 +320,8 @@
     "SEK": {
       "name": "瑞典幣",
       "spot": {
-        "buy": 3.07,
-        "sell": 3.19
+        "buy": 3.08,
+        "sell": 3.2
       },
       "cash": {
         "buy": null,
@@ -419,12 +419,12 @@
     "CNY": {
       "name": "人民幣",
       "spot": {
-        "buy": 4.906,
-        "sell": 4.966
+        "buy": 4.903,
+        "sell": 4.963
       },
       "cash": {
-        "buy": 4.839,
-        "sell": 5.001
+        "buy": 4.836,
+        "sell": 4.998
       }
     }
   }
