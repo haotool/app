@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-15T08:25:42.371Z",
-  "fetchedAt": "2026-12-15T08:25:42.371Z",
-  "sourcePublishedAt": "2026-12-15T08:23:00.000Z",
+  "timestamp": "2026-12-15T08:45:55.420Z",
+  "fetchedAt": "2026-12-15T08:45:55.420Z",
+  "sourcePublishedAt": "2026-12-15T08:43:00.000Z",
   "sourceQuotes": {
     "USD": {
       "cash": {
@@ -155,8 +155,8 @@
     },
     "KRW": {
       "cash": {
-        "buy": "0.02297",
-        "sell": "0.02687"
+        "buy": "0.02300",
+        "sell": "0.02690"
       },
       "spot": {
         "buy": "0.00000",
@@ -194,7 +194,7 @@
       }
     }
   },
-  "updateTime": "2026/12/15 16:25:42",
+  "updateTime": "2026/12/15 16:45:55",
   "source": "Taiwan Bank (臺灣銀行牌告匯率)",
   "sourceUrl": "https://rate.bot.com.tw/xrt",
   "base": "TWD",
@@ -212,7 +212,7 @@
     "PHP": 0.5831,
     "IDR": 0.00208,
     "EUR": 36.1,
-    "KRW": 0.02687,
+    "KRW": 0.0269,
     "VND": 0.00144,
     "MYR": 8.419,
     "CNY": 5.007
@@ -390,8 +390,8 @@
         "sell": null
       },
       "cash": {
-        "buy": 0.02297,
-        "sell": 0.02687
+        "buy": 0.023,
+        "sell": 0.0269
       }
     },
     "VND": {
