@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-18T17:25:40.289Z",
-  "fetchedAt": "2026-12-18T17:25:40.289Z",
-  "sourcePublishedAt": "2026-12-18T17:20:00.000Z",
+  "timestamp": "2026-12-18T17:41:06.776Z",
+  "fetchedAt": "2026-12-18T17:41:06.776Z",
+  "sourcePublishedAt": "2026-12-18T17:40:00.000Z",
   "sourceQuotes": {
     "USD": {
       "cash": {
@@ -89,8 +89,8 @@
         "sell": "0.00000"
       },
       "spot": {
-        "buy": "1.82100",
-        "sell": "1.91100"
+        "buy": "1.82000",
+        "sell": "1.91000"
       }
     },
     "SEK": {
@@ -194,7 +194,7 @@
       }
     }
   },
-  "updateTime": "2026/12/19 01:25:40",
+  "updateTime": "2026/12/19 01:41:06",
   "source": "Taiwan Bank (臺灣銀行牌告匯率)",
   "sourceUrl": "https://rate.bot.com.tw/xrt",
   "base": "TWD",
@@ -309,8 +309,8 @@
     "ZAR": {
       "name": "南非幣",
       "spot": {
-        "buy": 1.821,
-        "sell": 1.911
+        "buy": 1.82,
+        "sell": 1.91
       },
       "cash": {
         "buy": null,
