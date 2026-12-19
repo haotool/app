@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updatedAt": "2026-12-07T13:27:06.293Z",
+  "updatedAt": "2026-12-19T09:13:51.673Z",
   "generatedBy": "scripts/lighthouse-production.mjs",
   "status": "active",
   "runs": 5,
@@ -11,19 +11,19 @@
       "path": "/",
       "median": {
         "performanceScore": 100,
-        "lcpMs": 416.36,
+        "lcpMs": 342.24,
         "tbtMs": 0,
-        "cls": 0.005
+        "cls": 0
       },
       "runs": [
         {
           "run": 1,
-          "performanceScore": 66,
-          "lcpMs": 986.46,
-          "tbtMs": 805,
-          "cls": 0.005,
+          "performanceScore": 96,
+          "lcpMs": 675.49,
+          "tbtMs": 149,
+          "cls": 0.009,
           "lighthouseScore": {
-            "performance": 0.66,
+            "performance": 0.96,
             "accessibility": 1,
             "bestPractices": 1,
             "seo": 1
@@ -32,9 +32,9 @@
         {
           "run": 2,
           "performanceScore": 100,
-          "lcpMs": 416.93,
-          "tbtMs": 0,
-          "cls": 0.004,
+          "lcpMs": 342.24,
+          "tbtMs": 10,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -45,9 +45,9 @@
         {
           "run": 3,
           "performanceScore": 100,
-          "lcpMs": 416.36,
+          "lcpMs": 341.72,
           "tbtMs": 0,
-          "cls": 0.005,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -58,9 +58,9 @@
         {
           "run": 4,
           "performanceScore": 100,
-          "lcpMs": 400.46,
+          "lcpMs": 347.92,
           "tbtMs": 0,
-          "cls": 0.005,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -71,9 +71,9 @@
         {
           "run": 5,
           "performanceScore": 100,
-          "lcpMs": 354.25,
-          "tbtMs": 2,
-          "cls": 0.003,
+          "lcpMs": 341.54,
+          "tbtMs": 0,
+          "cls": 0,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 1,
@@ -87,17 +87,17 @@
       "path": "/faq/",
       "median": {
         "performanceScore": 100,
-        "lcpMs": 384.36,
+        "lcpMs": 332.4,
         "tbtMs": 0,
-        "cls": 0
+        "cls": 0.004
       },
       "runs": [
         {
           "run": 1,
           "performanceScore": 100,
-          "lcpMs": 403.67,
+          "lcpMs": 337.31,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -108,9 +108,9 @@
         {
           "run": 2,
           "performanceScore": 100,
-          "lcpMs": 382.81,
+          "lcpMs": 334.43,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -121,9 +121,9 @@
         {
           "run": 3,
           "performanceScore": 100,
-          "lcpMs": 384.36,
+          "lcpMs": 325.28,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -134,7 +134,7 @@
         {
           "run": 4,
           "performanceScore": 100,
-          "lcpMs": 385.79,
+          "lcpMs": 293.63,
           "tbtMs": 0,
           "cls": 0,
           "lighthouseScore": {
@@ -147,9 +147,9 @@
         {
           "run": 5,
           "performanceScore": 100,
-          "lcpMs": 383.06,
+          "lcpMs": 332.4,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
             "accessibility": 0.95,
@@ -163,20 +163,20 @@
       "path": "/about/",
       "median": {
         "performanceScore": 100,
-        "lcpMs": 387.19,
+        "lcpMs": 329.64,
         "tbtMs": 0,
-        "cls": 0
+        "cls": 0.004
       },
       "runs": [
         {
           "run": 1,
           "performanceScore": 100,
-          "lcpMs": 387.19,
+          "lcpMs": 329.64,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -184,12 +184,12 @@
         {
           "run": 2,
           "performanceScore": 100,
-          "lcpMs": 403.99,
+          "lcpMs": 323.36,
           "tbtMs": 0,
           "cls": 0,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -197,12 +197,12 @@
         {
           "run": 3,
           "performanceScore": 100,
-          "lcpMs": 383.95,
+          "lcpMs": 327.47,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -210,12 +210,12 @@
         {
           "run": 4,
           "performanceScore": 100,
-          "lcpMs": 382.24,
+          "lcpMs": 330.61,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
@@ -223,12 +223,12 @@
         {
           "run": 5,
           "performanceScore": 100,
-          "lcpMs": 412.68,
+          "lcpMs": 350.28,
           "tbtMs": 0,
-          "cls": 0,
+          "cls": 0.004,
           "lighthouseScore": {
             "performance": 1,
-            "accessibility": 0.96,
+            "accessibility": 0.95,
             "bestPractices": 1,
             "seo": 1
           }
