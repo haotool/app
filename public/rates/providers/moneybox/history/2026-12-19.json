@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-19T08:40:49.743Z",
-  "fetchedAt": "2026-12-19T08:40:49.743Z",
+  "timestamp": "2026-12-19T12:48:03.295Z",
+  "fetchedAt": "2026-12-19T12:48:03.295Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "EUR": {
@@ -35,7 +35,7 @@
     },
     "VND": {
       "buy": "0.051",
-      "sell": "0.0534",
+      "sell": "0.0533",
       "unitAmount": "1"
     },
     "CNY": {
@@ -54,7 +54,7 @@
       "unitAmount": "1"
     },
     "THB": {
-      "buy": "39.6",
+      "buy": "39.4",
       "sell": "40.5",
       "unitAmount": "1"
     },
@@ -74,7 +74,7 @@
       "unitAmount": "1"
     },
     "USD": {
-      "buy": "1336.7645",
+      "buy": "1338.1763",
       "sell": "1345",
       "unitAmount": "1"
     },
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/19 17:40:49",
+  "updateTime": "2026/12/19 21:48:03",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -155,8 +155,8 @@
     },
     "VND": {
       "currency": "VND",
-      "base": 5.22,
-      "buy": 5.34,
+      "base": 5.215,
+      "buy": 5.33,
       "sell": 5.1,
       "spbuy": null,
       "spsell": null
@@ -187,9 +187,9 @@
     },
     "THB": {
       "currency": "THB",
-      "base": 40.05,
+      "base": 39.95,
       "buy": 40.5,
-      "sell": 39.6,
+      "sell": 39.4,
       "spbuy": null,
       "spsell": null
     },
@@ -219,9 +219,9 @@
     },
     "USD": {
       "currency": "USD",
-      "base": 1340.88225,
+      "base": 1341.58815,
       "buy": 1345,
-      "sell": 1336.7645,
+      "sell": 1338.1763,
       "spbuy": null,
       "spsell": null
     },

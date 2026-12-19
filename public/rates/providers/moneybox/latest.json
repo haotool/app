@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-19T08:40:49.743Z",
-  "fetchedAt": "2026-12-19T08:40:49.743Z",
+  "timestamp": "2026-12-19T12:48:03.295Z",
+  "fetchedAt": "2026-12-19T12:48:03.295Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "EUR": {
@@ -35,7 +35,7 @@
     },
     "VND": {
       "buy": "0.051",
-      "sell": "0.0534",
+      "sell": "0.0533",
       "unitAmount": "1"
     },
     "CNY": {
@@ -54,7 +54,7 @@
       "unitAmount": "1"
     },
     "THB": {
-      "buy": "39.6",
+      "buy": "39.4",
       "sell": "40.5",
       "unitAmount": "1"
     },
@@ -74,7 +74,7 @@
       "unitAmount": "1"
     },
     "USD": {
-      "buy": "1336.7645",
+      "buy": "1338.1763",
       "sell": "1345",
       "unitAmount": "1"
     },
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/19 17:40:49",
+  "updateTime": "2026/12/19 21:48:03",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -185,14 +185,14 @@
     },
     "VND": {
       "currency": "VND",
-      "base": 5.22,
-      "buy": 5.34,
+      "base": 5.215,
+      "buy": 5.33,
       "sell": 5.1,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 5.1,
-      "customerSellForeignRate": 5.34,
-      "midMarketRate": 5.22,
+      "customerSellForeignRate": 5.33,
+      "midMarketRate": 5.215,
       "quoteUnit": "KRW_PER_100_FOREIGN",
       "quotePerBaseUnit": 0.19607843
     },
@@ -237,16 +237,16 @@
     },
     "THB": {
       "currency": "THB",
-      "base": 40.05,
+      "base": 39.95,
       "buy": 40.5,
-      "sell": 39.6,
+      "sell": 39.4,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 39.6,
+      "customerBuyForeignRate": 39.4,
       "customerSellForeignRate": 40.5,
-      "midMarketRate": 40.05,
+      "midMarketRate": 39.95,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.02525253
+      "quotePerBaseUnit": 0.02538071
     },
     "HKD": {
       "currency": "HKD",
@@ -289,16 +289,16 @@
     },
     "USD": {
       "currency": "USD",
-      "base": 1340.88225,
+      "base": 1341.58815,
       "buy": 1345,
-      "sell": 1336.7645,
+      "sell": 1338.1763,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1336.7645,
+      "customerBuyForeignRate": 1338.1763,
       "customerSellForeignRate": 1345,
-      "midMarketRate": 1340.88225,
+      "midMarketRate": 1341.58815,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00074807
+      "quotePerBaseUnit": 0.00074729
     },
     "CHF": {
       "currency": "CHF",
@@ -354,7 +354,7 @@
     }
   },
   "schemaVersion": "2.0",
-  "asOf": "2026-12-19T08:40:49.743Z",
+  "asOf": "2026-12-19T12:48:03.295Z",
   "semanticFieldMapping": {
     "schemaVersion": "2.0",
     "semanticsDoc": "https://app.haotool.org/ratewise/open-data/",
