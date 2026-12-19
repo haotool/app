@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1",
+  "providers": [
+    {
+      "providerId": "bot",
+      "lastAttemptAt": "2026-12-19T19:36:26.030Z",
+      "lastCheckStatus": "ok",
+      "lastSuccessfulCheckAt": "2026-12-19T19:36:26.030Z"
+    },
+    {
+      "providerId": "moneybox",
+      "lastAttemptAt": "2026-12-19T16:48:57.419Z",
+      "lastCheckStatus": "ok",
+      "lastSuccessfulCheckAt": "2026-12-19T16:48:57.419Z"
+    }
+  ]
+}
