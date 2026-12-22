@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-22T20:36:00.864Z",
-  "fetchedAt": "2026-12-22T20:36:00.864Z",
+  "timestamp": "2026-12-22T20:48:13.430Z",
+  "fetchedAt": "2026-12-22T20:48:13.430Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "EUR": {
@@ -54,7 +54,7 @@
       "unitAmount": "1"
     },
     "SGD": {
-      "buy": "1016.054",
+      "buy": "1016.778",
       "sell": "1030",
       "unitAmount": "1"
     },
@@ -89,7 +89,7 @@
       "unitAmount": "1"
     },
     "TWD": {
-      "buy": "39.5212",
+      "buy": "39.5312",
       "sell": "40.8",
       "unitAmount": "1"
     },
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/23 05:36:00",
+  "updateTime": "2026/12/23 05:48:13",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -237,16 +237,16 @@
     },
     "SGD": {
       "currency": "SGD",
-      "base": 1023.027,
+      "base": 1023.389,
       "buy": 1030,
-      "sell": 1016.054,
+      "sell": 1016.778,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1016.054,
+      "customerBuyForeignRate": 1016.778,
       "customerSellForeignRate": 1030,
-      "midMarketRate": 1023.027,
+      "midMarketRate": 1023.389,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.0009842
+      "quotePerBaseUnit": 0.0009835
     },
     "PHP": {
       "currency": "PHP",
@@ -328,16 +328,16 @@
     },
     "TWD": {
       "currency": "TWD",
-      "base": 40.1606,
+      "base": 40.1656,
       "buy": 40.8,
-      "sell": 39.5212,
+      "sell": 39.5312,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 39.5212,
+      "customerBuyForeignRate": 39.5312,
       "customerSellForeignRate": 40.8,
-      "midMarketRate": 40.1606,
+      "midMarketRate": 40.1656,
       "quoteUnit": "KRW_PER_TWD",
-      "quotePerBaseUnit": 39.5212
+      "quotePerBaseUnit": 39.5312
     },
     "AED": {
       "currency": "AED",
@@ -354,7 +354,7 @@
     }
   },
   "schemaVersion": "2.0",
-  "asOf": "2026-12-22T20:36:00.864Z",
+  "asOf": "2026-12-22T20:48:13.430Z",
   "semanticFieldMapping": {
     "schemaVersion": "2.0",
     "semanticsDoc": "https://app.haotool.org/ratewise/open-data/",
