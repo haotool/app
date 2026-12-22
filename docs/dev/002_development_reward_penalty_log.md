@@ -16,7 +16,7 @@
 - 日期：2026-12-22
 - ID：reward-cloudwatch-haotool-pages
 - 原因：雲海守衛僅能從獨立試玩站進入，HaoTool 缺少正式網址、分享預覽與離線路徑。
-- 解法：整合遊戲、工具目錄、分享圖與 Pages 部署，同步驗證 CI 路徑、離線續戰與 360 關可解性。
+- 解法：整合遊戲、工具目錄、分享圖與 Pages 部署，統一以子路徑產生正式網址並驗證 CI 路徑、離線續戰與 360 關可解性。
 
 - 日期：2026-12-11
 - ID：penalty-url-normalization-1ms-flake

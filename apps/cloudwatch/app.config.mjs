@@ -1,6 +1,6 @@
 const base = '/cloudwatch/';
 export const SITE_CONFIG = {
-  url: new URL(base, 'https://app.haotool.org').href,
+  url: `https://app.haotool.org${base}`,
   name: '雲海守衛 Cloudwatch',
   shortName: '雲海守衛',
   title: '雲海守衛 Cloudwatch｜免費 3D 離線塔防遊戲 · HaoTool',
