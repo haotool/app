@@ -2,7 +2,7 @@
  * JSON-LD Structured Data for SEO（@graph 單一 script，PRD §9.3 v2.1）
  * - 首頁：Organization(#organization) + WebSite(#website) + Person(#person)；禁止 SearchAction
  * - 全頁：WebPage（dateModified = BUILD_TIME，禁止寫死日期）＋非首頁 BreadcrumbList
- * - /tools/：CollectionPage + ItemList（5 工具，SSOT 為 config/tools.ts）
+ * - /tools/：CollectionPage + ItemList（全站工具，SSOT 為 config/tools.ts）
  * - /about/：ProfilePage + FAQPage（全站唯一，SSOT 為 config/faq.ts）
  * - /contact/：ContactPage（seo-2026 決定表 #5）
  */

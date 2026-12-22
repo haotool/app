@@ -51,6 +51,16 @@ export const TOOLS: readonly Tool[] = [
     status: 'live',
   },
   {
+    id: 'cloudwatch',
+    name: '雲海守衛 Cloudwatch',
+    category: '創意類',
+    description: '3D 浮島塔防，360 關、無盡模式，手機橫式離線遊玩',
+    path: '/cloudwatch/',
+    iconPath: '/cloudwatch/fox-192.png',
+    techChips: ['Three.js', '3D', 'PWA'],
+    status: 'live',
+  },
+  {
     id: 'split-meow',
     name: '喵喵分帳 Split Meow',
     category: '工具類',

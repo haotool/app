@@ -236,7 +236,7 @@ describe('AEO 產出物（public/，generate-sitemap.js 生成後與 SSOT 同步
     }
   });
 
-  it('index.md 為 Agent Discovery mirror（.well-known 端點 + HaoRate OpenAPI + 5 工具）', () => {
+  it('index.md 為 Agent Discovery mirror（.well-known 端點 + HaoRate OpenAPI + 全部工具）', () => {
     const indexMd = readPublicFile('index.md');
     expect(indexMd).toContain('https://haotool.org/.well-known/api-catalog');
     expect(indexMd).toContain('https://haotool.org/.well-known/agent-skills/index.json');

@@ -4,6 +4,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom';
+import { TOOLS } from './config/tools';
 import routes from './routes';
 
 afterEach(() => {
@@ -22,11 +23,13 @@ describe('routes render', () => {
     expect(heading).toHaveTextContent('把好想法，做成好工具。');
   });
 
-  it('/tools/ 渲染工具總覽 h1 與 5 張工具卡', async () => {
-    renderRoute('/tools/');
+  it('/tools/ 渲染全部工具卡並包含雲海守衛', async () => {
+    const { container } = renderRoute('/tools/');
     const heading = await screen.findByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent('所有工具');
     expect(await screen.findByRole('heading', { name: /HaoRate 匯率好工具/ })).toBeInTheDocument();
+    expect(container.querySelectorAll('.tool-vt')).toHaveLength(TOOLS.length);
+    expect(await screen.findByRole('heading', { name: /雲海守衛 Cloudwatch/ })).toBeInTheDocument();
   });
 
   it('/about/ 渲染關於頁 h1 與隱私錨點', async () => {

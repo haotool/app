@@ -35,6 +35,7 @@ haotool Apps 是一個專業的 pnpm Monorepo，包含多個高品質的 React 1
 | **[Park Keeper](./apps/park-keeper/)**              | 停車場導航工具，GPS 指引 + 多語言（i18n）      | Live | [app.haotool.org/park-keeper](https://app.haotool.org/park-keeper/)   |
 | **[Split Meow](./apps/split-meow/)**                | 貓咪主題旅遊帳單分攤計算機，支援費用分類與分享 | Live | [app.haotool.org/split-meow](https://app.haotool.org/split-meow/)     |
 | **[A320neo Flight Deck](./apps/a320-flight-deck/)** | 物理驅動的 A320neo 互動駕駛艙飛行模擬（WebGL） | Dev  | 本機 `pnpm --filter @app/a320-flight-deck dev`                        |
+| **[Cloudwatch](./apps/cloudwatch/)**                | 雲海守衛：手機橫式遊玩的 3D 離線塔防遊戲       | Live | [app.haotool.org/cloudwatch](https://app.haotool.org/cloudwatch/)     |
 | **[StarPuff](./apps/starpuff/)**                    | 吸入果凍怪、擊敗果凍王的直向 Boss Rush 小遊戲  | Live | [app.haotool.org/starpuff](https://app.haotool.org/starpuff/)         |
 | **[PaperTrade](./apps/papertrade/)**                | 零風險模擬合約交易所，串接真實加密貨幣行情     | Live | [app.haotool.org/papertrade](https://app.haotool.org/papertrade/)     |
 | **[haotool](./apps/haotool/)**                      | 專案展示平台，3D 互動首頁                      | Live | [app.haotool.org](https://app.haotool.org/)                           |
@@ -302,6 +303,7 @@ haotool Apps is a professional pnpm Monorepo containing multiple high-quality Re
 | **[Park Keeper](./apps/park-keeper/)**              | Parking lot navigator with GPS compass + i18n               | Live   | [app.haotool.org/park-keeper](https://app.haotool.org/park-keeper/)   |
 | **[Split Meow](./apps/split-meow/)**                | Cat-themed trip expense splitter with share + emoji         | Live   | [app.haotool.org/split-meow](https://app.haotool.org/split-meow/)     |
 | **[A320neo Flight Deck](./apps/a320-flight-deck/)** | Physics-driven interactive A320neo flight simulator (WebGL) | Dev    | local `pnpm --filter @app/a320-flight-deck dev`                       |
+| **[Cloudwatch](./apps/cloudwatch/)**                | Cloud defense game with mobile landscape and offline play   | Live   | [app.haotool.org/cloudwatch](https://app.haotool.org/cloudwatch/)     |
 | **[StarPuff](./apps/starpuff/)**                    | Vertical boss-rush action mini game with Phaser             | Live   | [app.haotool.org/starpuff](https://app.haotool.org/starpuff/)         |
 | **[PaperTrade](./apps/papertrade/)**                | Risk-free crypto perpetual paper-trading exchange           | Live   | [app.haotool.org/papertrade](https://app.haotool.org/papertrade/)     |
 | **[haotool](./apps/haotool/)**                      | Project showcase with 3D interactive homepage               | Live   | [app.haotool.org](https://app.haotool.org/)                           |

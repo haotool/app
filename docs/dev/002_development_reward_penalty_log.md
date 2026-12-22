@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：-1（reward 0、penalty 1、neutral 0）｜累計總分：+454
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+455
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-22
+- ID：reward-cloudwatch-haotool-pages
+- 原因：雲海守衛僅能從獨立試玩站進入，HaoTool 缺少正式網址、分享預覽與離線路徑。
+- 解法：整合遊戲、工具目錄、分享圖與 Pages 部署，統一以子路徑產生正式網址並驗證 CI 路徑、離線續戰與 360 關可解性。
 
 - 日期：2026-12-11
 - ID：penalty-url-normalization-1ms-flake

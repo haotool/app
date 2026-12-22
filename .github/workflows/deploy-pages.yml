@@ -96,9 +96,12 @@ jobs:
           test -f .pages-dist/health
           test -f .pages-dist/_headers
           test -f .pages-dist/_redirects
-          for app in ratewise nihonname quake-school park-keeper split-meow starpuff papertrade a320-flight-deck; do
+          for app in ratewise nihonname quake-school park-keeper split-meow starpuff papertrade a320-flight-deck cloudwatch; do
             test -f ".pages-dist/$app/index.html"
           done
+          test -f .pages-dist/cloudwatch/manifest.webmanifest
+          test -f .pages-dist/cloudwatch/sw.js
+          test -f .pages-dist/cloudwatch/og-image.jpg
 
       - name: Deploy Pages
         id: deploy
