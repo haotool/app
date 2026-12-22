@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /cloudwatch/
+Disallow: /cloudwatch/sw.js
+Disallow: /cloudwatch/workbox-*.js
+
+Sitemap: https://app.haotool.org/cloudwatch/sitemap.xml

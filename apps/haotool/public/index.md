@@ -1,6 +1,6 @@
 # HaoTool 好工具
 
-HaoTool 好工具（https://haotool.org/）是由台灣全端工程師阿璋打造的免費開源網頁工具站，收錄 8 個以 React 19、TypeScript、Vite 與 PWA 打造的上線工具。無廣告、不收集個資，全部以 GPL-3.0 開源。
+HaoTool 好工具（https://haotool.org/）是由台灣全端工程師阿璋打造的免費開源網頁工具站，收錄 9 個以 React 19、TypeScript、Vite 與 PWA 打造的上線工具。無廣告、不收集個資，全部以 GPL-3.0 開源。
 
 ## Agent Discovery
 
@@ -28,6 +28,11 @@ HaoTool 好工具（https://haotool.org/）是由台灣全端工程師阿璋打�
 
 - URL: https://app.haotool.org/starpuff/
 - 定位: 吸入果凍怪、擊敗果凍王的可愛動作小遊戲
+
+### 雲海守衛 Cloudwatch
+
+- URL: https://app.haotool.org/cloudwatch/
+- 定位: 3D 浮島塔防，360 關、無盡模式，手機橫式離線遊玩
 
 ### 喵喵分帳 Split Meow
 
@@ -78,4 +83,4 @@ HaoTool 好工具（https://haotool.org/）是由台灣全端工程師阿璋打�
 - GitHub: https://github.com/haotool/app
 - Threads: https://www.threads.net/@azlife_1224
 
-最後更新：2026-12-09
+最後更新：2026-12-22

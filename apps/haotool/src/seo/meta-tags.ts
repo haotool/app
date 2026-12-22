@@ -29,7 +29,7 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
     title: `${APP_INFO.name}｜免費開源的台灣網頁工具集`,
     description:
       `${APP_INFO.name}：免費、開源、不收集個資的台灣網頁工具集。` +
-      '匯率換算、旅遊分帳、停車記錄、日本名字、地震防災五款 PWA，全部離線可用，以產品級標準交付。',
+      '匯率換算、旅遊分帳、停車、3D 塔防與防災等 PWA 工具，免費開源、離線可用，以產品級標準交付。',
     type: 'website',
     keywords: [
       'HaoTool',
@@ -41,16 +41,29 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
       '停車記錄',
       '日本名字產生器',
       '地震防災',
+      '雲海守衛',
+      '3D 浮島塔防',
       'PWA',
     ],
   },
   '/tools/': {
-    title: '所有工具｜匯率、分帳、停車、日本名字、防災',
+    title: '所有工具｜匯率、遊戲、分帳、停車與防災',
     description:
-      `${APP_INFO.shortName} 全部工具總覽：HaoRate 匯率好工具、喵喵分帳、停車好工具 ParkKeeper、` +
-      '日本名字產生器、地震知識小學堂，全部免費、開源、離線可用。',
+      `${APP_INFO.shortName} 全部工具總覽：HaoRate 匯率、星噗噗與雲海守衛遊戲、旅遊分帳、` +
+      '停車、日本名字與地震防災工具，全部免費開源、離線可用。',
     type: 'website',
-    keywords: ['工具總覽', '免費工具', '匯率', '分帳', '停車', '日本名字', '地震', 'PWA'],
+    keywords: [
+      '工具總覽',
+      '免費工具',
+      '匯率',
+      '3D 塔防',
+      '雲海守衛 Cloudwatch',
+      '分帳',
+      '停車',
+      '日本名字',
+      '地震',
+      'PWA',
+    ],
   },
   '/about/': {
     title: `關於 ${APP_INFO.shortName} 與${APP_INFO.author}｜打造好工具的開發哲學`,
@@ -70,7 +83,8 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
   },
   '/404/': {
     title: `找不到頁面 — ${SITE_NAME}`,
-    description: '這頁不存在，但工具都在。回到 HaoTool 首頁，探索五個免費開源的網頁工具。',
+    description:
+      '這頁不存在，但工具都在。回到 HaoTool 首頁，探索免費開源、離線可用的工具與 3D 浮島塔防。',
     type: 'website',
     noindex: true,
   },

@@ -69,7 +69,7 @@ docker stop ratewise && docker rm ratewise
 
 ### Cloudflare Pages Direct Upload（正式部署）
 
-靜態前端使用根目錄 `scripts/build-pages.mjs` 將 9 個 app 組裝至單一
+靜態前端使用根目錄 `scripts/build-pages.mjs` 將 10 個 app（含 `/cloudwatch/`）組裝至單一
 `.pages-dist/`，再由 GitHub Actions 以 Wrangler Pages Direct Upload 部署至
 `haotool-static`。這條流程不使用 `docker-compose.yml`，也不把
 `rating-api` 或 Cloudflare KV 搬入 Pages。

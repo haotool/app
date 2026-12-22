@@ -30,6 +30,7 @@ describe('haotool PWA scope guard（行為級）', () => {
     '/park-keeper',
     '/quake-school/x',
     '/starpuff/',
+    '/cloudwatch/',
     '/papertrade/chart/BTCUSDT',
     '/a320-flight-deck/',
   ])('denylist 命中 sibling app 路徑 %s', (pathname) => {
@@ -46,7 +47,7 @@ describe('haotool PWA scope guard（行為級）', () => {
     }
   });
 
-  it('denylist 覆蓋全部八個 sibling apps', () => {
+  it('denylist 覆蓋全部九個 sibling apps', () => {
     const sources = SIBLING_APP_DENYLIST.map((pattern) => pattern.source);
     for (const sibling of [
       'ratewise',
@@ -55,6 +56,7 @@ describe('haotool PWA scope guard（行為級）', () => {
       'quake-school',
       'split-meow',
       'starpuff',
+      'cloudwatch',
       'papertrade',
       'a320-flight-deck',
     ]) {

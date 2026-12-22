@@ -1,5 +1,5 @@
 /**
- * 404（design-deep-dive §5.4）：大數字 + 品牌一句 + 回首頁 + 5 工具導流；noindex 由 SEO 模組處理。
+ * 404（design-deep-dive §5.4）：大數字 + 品牌一句 + 回首頁 + 全站工具導流；noindex 由 SEO 模組處理。
  */
 import { Link } from 'react-router-dom';
 import { buttonClass } from '../components/Button';

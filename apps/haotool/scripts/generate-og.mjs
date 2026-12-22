@@ -3,7 +3,7 @@
  *
  * 產物：public/og-image.png（1200×630）。
  * 版式：白底、左上 logomark 72×72（64,56）右接 wordmark 高 36（mobile-beauty §6 L1 版位）、
- * 中央標語大字、下方副標、右下 5 工具名稱列；
+ * 中央標語大字、下方副標、下方工具名稱列；
  * 零漸層零陰影（設計 brief §1.1 扁平鐵律）；中文用系統字型。
  * SSOT：brand-src/logomark-192.png（L1-b 衍生，不入 dist）＋ public/brand/wordmark.svg（字形）＋
  * src/config/tools.ts（工具名稱）。
@@ -47,7 +47,7 @@ const logomark = `data:image/png;base64,${readFileSync(
   resolve(__dirname, '../brand-src/logomark-192.png'),
 ).toString('base64')}`;
 
-const toolNames = TOOLS.map((tool) => tool.name).join('<span class="dot">·</span>');
+const toolNames = TOOLS.map((tool) => `<span>${tool.name}</span>`).join('');
 
 const html = `<!doctype html>
 <html lang="zh-TW">
@@ -98,7 +98,8 @@ const html = `<!doctype html>
   }
   .tools {
     position: absolute;
-    right: 72px;
+    left: 64px;
+    right: 64px;
     bottom: 56px;
     font-size: 19px;
     font-weight: 500;
@@ -106,15 +107,9 @@ const html = `<!doctype html>
     display: flex;
     align-items: center;
   }
-  .tools .dot { margin: 0 12px; color: #CBD5E1; }
-  .tools .live {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #22C55E;
-    display: inline-block;
-    margin-right: 14px;
-  }
+  .tools { justify-content:center; flex-wrap:wrap; row-gap:14px; column-gap:26px; }
+  .tools span { white-space:nowrap; }
+  .tools span::before { content:""; display:inline-block; width:6px; height:6px; margin-right:9px; vertical-align:middle; border-radius:50%; background:#1B64DA; }
 </style>
 </head>
 <body>
@@ -123,7 +118,7 @@ const html = `<!doctype html>
     <h1>把好想法，做成<span class="accent">好工具</span>。</h1>
     <p class="tagline">HaoTool 好工具 · 免費開源的台灣網頁工具集</p>
   </div>
-  <div class="tools"><span class="live"></span>${toolNames}</div>
+  <div class="tools">${toolNames}</div>
 </body>
 </html>`;
 
@@ -134,6 +129,15 @@ try {
     deviceScaleFactor: 1,
   });
   await page.setContent(html, { waitUntil: 'networkidle' });
+  const fits = await page.locator('.tools').evaluate((row) => {
+    const box = row.getBoundingClientRect();
+    return (
+      box.top > document.querySelector('.tagline').getBoundingClientRect().bottom &&
+      row.scrollWidth <= row.clientWidth &&
+      box.bottom <= innerHeight
+    );
+  });
+  if (!fits) throw new Error('工具名稱超出分享圖版面');
   await page.screenshot({ path: OUTPUT_PATH });
   await page.close();
 

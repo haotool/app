@@ -1,5 +1,5 @@
 /**
- * Tools SSOT Tests — 8 工具、連結格式、分類 enum
+ * Tools SSOT Tests — 9 工具、連結格式、分類 enum
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -10,8 +10,8 @@ import { TOOLS, TOOL_CATEGORIES, getActiveCategories, getToolIconUrl, getToolUrl
 const HAOTOOL_PUBLIC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
 
 describe('TOOLS SSOT', () => {
-  it('包含 8 個工具', () => {
-    expect(TOOLS).toHaveLength(8);
+  it('包含 9 個工具', () => {
+    expect(TOOLS).toHaveLength(9);
   });
 
   it('id 唯一且涵蓋全部子 app', () => {
@@ -25,6 +25,7 @@ describe('TOOLS SSOT', () => {
         'nihonname',
         'quake-school',
         'starpuff',
+        'cloudwatch',
         'papertrade',
         'a320-flight-deck',
       ]),
@@ -41,6 +42,19 @@ describe('TOOLS SSOT', () => {
     for (const tool of TOOLS) {
       expect(TOOL_CATEGORIES).toContain(tool.category);
     }
+  });
+
+  it('雲海守衛接在星噗噗後，標記為創意類並提供實際玩法描述', () => {
+    const starpuffIndex = TOOLS.findIndex((tool) => tool.id === 'starpuff');
+    const cloudwatch = TOOLS[starpuffIndex + 1];
+    expect(cloudwatch).toMatchObject({
+      id: 'cloudwatch',
+      name: '雲海守衛 Cloudwatch',
+      category: '創意類',
+      description: '3D 浮島塔防，360 關、無盡模式，手機橫式離線遊玩',
+      path: '/cloudwatch/',
+      iconPath: '/cloudwatch/fox-192.png',
+    });
   });
 
   it('每個工具皆有描述、icon 路徑與技術 chips', () => {

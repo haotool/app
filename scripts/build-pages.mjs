@@ -31,6 +31,7 @@ const EXPECTED_APPS = [
   'starpuff',
   'papertrade',
   'a320-flight-deck',
+  'cloudwatch',
 ];
 const SUBPATH_APPS = EXPECTED_APPS.filter((app) => app !== 'haotool');
 const EXCLUDED_DEPLOYMENT_FILES = new Set(['_headers', '_redirects']);
@@ -47,6 +48,7 @@ const REDIRECTS = `# Cloudflare Pages routing SSOT for the assembled multi-app s
 /starpuff /starpuff/ 301
 /papertrade /papertrade/ 301
 /a320-flight-deck /a320-flight-deck/ 301
+/cloudwatch /cloudwatch/ 301
 /tools /tools/ 301
 /about /about/ 301
 /contact /contact/ 301
