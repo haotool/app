@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-12-25T08:47:58.163Z",
-  "fetchedAt": "2026-12-25T08:47:58.163Z",
+  "timestamp": "2026-12-25T12:48:03.270Z",
+  "fetchedAt": "2026-12-25T12:48:03.270Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "USD": {
-      "buy": "1333.4915",
-      "sell": "1340",
+      "buy": "1334.0203",
+      "sell": "1340.341",
       "unitAmount": "1"
     },
     "TWD": {
@@ -24,8 +24,8 @@
       "unitAmount": "1"
     },
     "EUR": {
-      "buy": "1419.532",
-      "sell": "1426",
+      "buy": "1420.068",
+      "sell": "1430",
       "unitAmount": "1"
     },
     "CAD": {
@@ -34,22 +34,22 @@
       "unitAmount": "1"
     },
     "CHF": {
-      "buy": "1530.2155",
+      "buy": "1530.649",
       "sell": "1565",
       "unitAmount": "1"
     },
     "MYR": {
       "buy": "315",
-      "sell": "325",
+      "sell": "321",
       "unitAmount": "1"
     },
     "CNY": {
       "buy": "199",
-      "sell": "200.2",
+      "sell": "200.5",
       "unitAmount": "1"
     },
     "GBP": {
-      "buy": "1692.295",
+      "buy": "1694.0185",
       "sell": "1717",
       "unitAmount": "1"
     },
@@ -60,17 +60,17 @@
     },
     "SGD": {
       "buy": "1017",
-      "sell": "1028",
+      "sell": "1030",
       "unitAmount": "1"
     },
     "AUD": {
-      "buy": "861.882",
+      "buy": "862.526",
       "sell": "870",
       "unitAmount": "1"
     },
     "HKD": {
-      "buy": "170.4",
-      "sell": "171",
+      "buy": "169.5",
+      "sell": "171.5",
       "unitAmount": "1"
     },
     "IDR": {
@@ -84,8 +84,8 @@
       "unitAmount": "1"
     },
     "JPY": {
-      "buy": "8.2336",
-      "sell": "8.28",
+      "buy": "8.2367",
+      "sell": "8.283",
       "unitAmount": "1"
     },
     "NZD": {
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/25 17:47:58",
+  "updateTime": "2026/12/25 21:48:03",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -107,16 +107,16 @@
   "rates": {
     "USD": {
       "currency": "USD",
-      "base": 1336.74575,
-      "buy": 1340,
-      "sell": 1333.4915,
+      "base": 1337.18065,
+      "buy": 1340.341,
+      "sell": 1334.0203,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1333.4915,
-      "customerSellForeignRate": 1340,
-      "midMarketRate": 1336.74575,
+      "customerBuyForeignRate": 1334.0203,
+      "customerSellForeignRate": 1340.341,
+      "midMarketRate": 1337.18065,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00074991
+      "quotePerBaseUnit": 0.00074961
     },
     "TWD": {
       "currency": "TWD",
@@ -159,16 +159,16 @@
     },
     "EUR": {
       "currency": "EUR",
-      "base": 1422.766,
-      "buy": 1426,
-      "sell": 1419.532,
+      "base": 1425.034,
+      "buy": 1430,
+      "sell": 1420.068,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1419.532,
-      "customerSellForeignRate": 1426,
-      "midMarketRate": 1422.766,
+      "customerBuyForeignRate": 1420.068,
+      "customerSellForeignRate": 1430,
+      "midMarketRate": 1425.034,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00070446
+      "quotePerBaseUnit": 0.00070419
     },
     "CAD": {
       "currency": "CAD",
@@ -185,55 +185,55 @@
     },
     "CHF": {
       "currency": "CHF",
-      "base": 1547.60775,
+      "base": 1547.8245,
       "buy": 1565,
-      "sell": 1530.2155,
+      "sell": 1530.649,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1530.2155,
+      "customerBuyForeignRate": 1530.649,
       "customerSellForeignRate": 1565,
-      "midMarketRate": 1547.60775,
+      "midMarketRate": 1547.8245,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.0006535
+      "quotePerBaseUnit": 0.00065332
     },
     "MYR": {
       "currency": "MYR",
-      "base": 320,
-      "buy": 325,
+      "base": 318,
+      "buy": 321,
       "sell": 315,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 315,
-      "customerSellForeignRate": 325,
-      "midMarketRate": 320,
+      "customerSellForeignRate": 321,
+      "midMarketRate": 318,
       "quoteUnit": "KRW_PER_FOREIGN",
       "quotePerBaseUnit": 0.0031746
     },
     "CNY": {
       "currency": "CNY",
-      "base": 199.6,
-      "buy": 200.2,
+      "base": 199.75,
+      "buy": 200.5,
       "sell": 199,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 199,
-      "customerSellForeignRate": 200.2,
-      "midMarketRate": 199.6,
+      "customerSellForeignRate": 200.5,
+      "midMarketRate": 199.75,
       "quoteUnit": "KRW_PER_FOREIGN",
       "quotePerBaseUnit": 0.00502513
     },
     "GBP": {
       "currency": "GBP",
-      "base": 1704.6475,
+      "base": 1705.50925,
       "buy": 1717,
-      "sell": 1692.295,
+      "sell": 1694.0185,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1692.295,
+      "customerBuyForeignRate": 1694.0185,
       "customerSellForeignRate": 1717,
-      "midMarketRate": 1704.6475,
+      "midMarketRate": 1705.50925,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00059091
+      "quotePerBaseUnit": 0.00059031
     },
     "THB": {
       "currency": "THB",
@@ -250,42 +250,42 @@
     },
     "SGD": {
       "currency": "SGD",
-      "base": 1022.5,
-      "buy": 1028,
+      "base": 1023.5,
+      "buy": 1030,
       "sell": 1017,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 1017,
-      "customerSellForeignRate": 1028,
-      "midMarketRate": 1022.5,
+      "customerSellForeignRate": 1030,
+      "midMarketRate": 1023.5,
       "quoteUnit": "KRW_PER_FOREIGN",
       "quotePerBaseUnit": 0.00098328
     },
     "AUD": {
       "currency": "AUD",
-      "base": 865.941,
+      "base": 866.263,
       "buy": 870,
-      "sell": 861.882,
+      "sell": 862.526,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 861.882,
+      "customerBuyForeignRate": 862.526,
       "customerSellForeignRate": 870,
-      "midMarketRate": 865.941,
+      "midMarketRate": 866.263,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00116025
+      "quotePerBaseUnit": 0.00115939
     },
     "HKD": {
       "currency": "HKD",
-      "base": 170.7,
-      "buy": 171,
-      "sell": 170.4,
+      "base": 170.5,
+      "buy": 171.5,
+      "sell": 169.5,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 170.4,
-      "customerSellForeignRate": 171,
-      "midMarketRate": 170.7,
+      "customerBuyForeignRate": 169.5,
+      "customerSellForeignRate": 171.5,
+      "midMarketRate": 170.5,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00586854
+      "quotePerBaseUnit": 0.00589971
     },
     "IDR": {
       "currency": "IDR",
@@ -315,16 +315,16 @@
     },
     "JPY": {
       "currency": "JPY",
-      "base": 825.68,
-      "buy": 828,
-      "sell": 823.36,
+      "base": 825.985,
+      "buy": 828.3,
+      "sell": 823.67,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 823.36,
-      "customerSellForeignRate": 828,
-      "midMarketRate": 825.68,
+      "customerBuyForeignRate": 823.67,
+      "customerSellForeignRate": 828.3,
+      "midMarketRate": 825.985,
       "quoteUnit": "KRW_PER_100_FOREIGN",
-      "quotePerBaseUnit": 0.00121454
+      "quotePerBaseUnit": 0.00121408
     },
     "NZD": {
       "currency": "NZD",
@@ -354,7 +354,7 @@
     }
   },
   "schemaVersion": "2.0",
-  "asOf": "2026-12-25T08:47:58.163Z",
+  "asOf": "2026-12-25T12:48:03.270Z",
   "semanticFieldMapping": {
     "schemaVersion": "2.0",
     "semanticsDoc": "https://app.haotool.org/ratewise/open-data/",
