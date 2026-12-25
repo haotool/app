@@ -1,17 +1,17 @@
 {
   "providerId": "moneybox",
-  "generatedAt": "2026-12-25T16:48:00.535Z",
+  "generatedAt": "2026-12-25T20:48:02.417Z",
   "snapshots": [
     {
       "date": "2026-12-26",
       "raw": {
-        "timestamp": "2026-12-25T16:47:59.916Z",
-        "fetchedAt": "2026-12-25T16:47:59.916Z",
+        "timestamp": "2026-12-25T20:48:01.654Z",
+        "fetchedAt": "2026-12-25T20:48:01.654Z",
         "sourcePublishedAt": null,
         "sourceQuotes": {
           "USD": {
-            "buy": "1335.5152",
-            "sell": "1341.844",
+            "buy": "1336.0135",
+            "sell": "1342.345",
             "unitAmount": "1"
           },
           "TWD": {
@@ -30,7 +30,7 @@
             "unitAmount": "1"
           },
           "EUR": {
-            "buy": "1421.656",
+            "buy": "1422.192",
             "sell": "1430",
             "unitAmount": "1"
           },
@@ -40,7 +40,7 @@
             "unitAmount": "1"
           },
           "CHF": {
-            "buy": "1532.3595",
+            "buy": "1532.9265",
             "sell": "1565",
             "unitAmount": "1"
           },
@@ -55,7 +55,7 @@
             "unitAmount": "1"
           },
           "GBP": {
-            "buy": "1695.9165",
+            "buy": "1696.551",
             "sell": "1717",
             "unitAmount": "1"
           },
@@ -70,7 +70,7 @@
             "unitAmount": "1"
           },
           "AUD": {
-            "buy": "863.494",
+            "buy": "863.818",
             "sell": "870",
             "unitAmount": "1"
           },
@@ -90,8 +90,8 @@
             "unitAmount": "1"
           },
           "JPY": {
-            "buy": "8.2459",
-            "sell": "8.2923",
+            "buy": "8.2464",
+            "sell": "8.2928",
             "unitAmount": "1"
           },
           "NZD": {
@@ -105,7 +105,7 @@
             "unitAmount": "1"
           }
         },
-        "updateTime": "2026/12/26 01:47:59",
+        "updateTime": "2026/12/26 05:48:01",
         "source": "MoneyBox (明洞換匯所聯盟)",
         "sourceUrl": "https://m-box.com/branch/myeongdong-main",
         "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -113,9 +113,9 @@
         "rates": {
           "USD": {
             "currency": "USD",
-            "base": 1338.6796,
-            "buy": 1341.844,
-            "sell": 1335.5152,
+            "base": 1339.17925,
+            "buy": 1342.345,
+            "sell": 1336.0135,
             "spbuy": null,
             "spsell": null
           },
@@ -145,9 +145,9 @@
           },
           "EUR": {
             "currency": "EUR",
-            "base": 1425.828,
+            "base": 1426.096,
             "buy": 1430,
-            "sell": 1421.656,
+            "sell": 1422.192,
             "spbuy": null,
             "spsell": null
           },
@@ -161,9 +161,9 @@
           },
           "CHF": {
             "currency": "CHF",
-            "base": 1548.67975,
+            "base": 1548.96325,
             "buy": 1565,
-            "sell": 1532.3595,
+            "sell": 1532.9265,
             "spbuy": null,
             "spsell": null
           },
@@ -185,9 +185,9 @@
           },
           "GBP": {
             "currency": "GBP",
-            "base": 1706.45825,
+            "base": 1706.7755,
             "buy": 1717,
-            "sell": 1695.9165,
+            "sell": 1696.551,
             "spbuy": null,
             "spsell": null
           },
@@ -209,9 +209,9 @@
           },
           "AUD": {
             "currency": "AUD",
-            "base": 866.747,
+            "base": 866.909,
             "buy": 870,
-            "sell": 863.494,
+            "sell": 863.818,
             "spbuy": null,
             "spsell": null
           },
@@ -241,9 +241,9 @@
           },
           "JPY": {
             "currency": "JPY",
-            "base": 826.91,
-            "buy": 829.23,
-            "sell": 824.59,
+            "base": 826.96,
+            "buy": 829.28,
+            "sell": 824.64,
             "spbuy": null,
             "spsell": null
           },
