@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-26T04:48:19.264Z",
-  "fetchedAt": "2026-12-26T04:48:19.264Z",
+  "timestamp": "2026-12-26T08:48:05.576Z",
+  "fetchedAt": "2026-12-26T08:48:05.576Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "USD": {
-      "buy": "1333",
+      "buy": "1334",
       "sell": "1338",
       "unitAmount": "1"
     },
@@ -24,8 +24,8 @@
       "unitAmount": "1"
     },
     "EUR": {
-      "buy": "1423",
-      "sell": "1430",
+      "buy": "1422",
+      "sell": "1440",
       "unitAmount": "1"
     },
     "CAD": {
@@ -59,7 +59,7 @@
       "unitAmount": "1"
     },
     "SGD": {
-      "buy": "1018",
+      "buy": "1020",
       "sell": "1030",
       "unitAmount": "1"
     },
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/26 13:48:19",
+  "updateTime": "2026/12/26 17:48:05",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -107,9 +107,9 @@
   "rates": {
     "USD": {
       "currency": "USD",
-      "base": 1335.5,
+      "base": 1336,
       "buy": 1338,
-      "sell": 1333,
+      "sell": 1334,
       "spbuy": null,
       "spsell": null
     },
@@ -139,9 +139,9 @@
     },
     "EUR": {
       "currency": "EUR",
-      "base": 1426.5,
-      "buy": 1430,
-      "sell": 1423,
+      "base": 1431,
+      "buy": 1440,
+      "sell": 1422,
       "spbuy": null,
       "spsell": null
     },
@@ -195,9 +195,9 @@
     },
     "SGD": {
       "currency": "SGD",
-      "base": 1024,
+      "base": 1025,
       "buy": 1030,
-      "sell": 1018,
+      "sell": 1020,
       "spbuy": null,
       "spsell": null
     },
