@@ -1,15 +1,15 @@
 {
-  "timestamp": "2026-12-27T00:47:59.895Z",
-  "fetchedAt": "2026-12-27T00:47:59.895Z",
+  "timestamp": "2026-12-27T04:48:03.209Z",
+  "fetchedAt": "2026-12-27T04:48:03.209Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "USD": {
       "buy": "1330",
-      "sell": "1338",
+      "sell": "1336",
       "unitAmount": "1"
     },
     "TWD": {
-      "buy": "40",
+      "buy": "40.3",
       "sell": "40.8",
       "unitAmount": "1"
     },
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/27 09:47:59",
+  "updateTime": "2026/12/27 13:48:03",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -107,29 +107,29 @@
   "rates": {
     "USD": {
       "currency": "USD",
-      "base": 1334,
-      "buy": 1338,
+      "base": 1333,
+      "buy": 1336,
       "sell": 1330,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 1330,
-      "customerSellForeignRate": 1338,
-      "midMarketRate": 1334,
+      "customerSellForeignRate": 1336,
+      "midMarketRate": 1333,
       "quoteUnit": "KRW_PER_FOREIGN",
       "quotePerBaseUnit": 0.00075188
     },
     "TWD": {
       "currency": "TWD",
-      "base": 40.4,
+      "base": 40.55,
       "buy": 40.8,
-      "sell": 40,
+      "sell": 40.3,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 40,
+      "customerBuyForeignRate": 40.3,
       "customerSellForeignRate": 40.8,
-      "midMarketRate": 40.4,
+      "midMarketRate": 40.55,
       "quoteUnit": "KRW_PER_TWD",
-      "quotePerBaseUnit": 40
+      "quotePerBaseUnit": 40.3
     },
     "VND": {
       "currency": "VND",
@@ -354,7 +354,7 @@
     }
   },
   "schemaVersion": "2.0",
-  "asOf": "2026-12-27T00:47:59.895Z",
+  "asOf": "2026-12-27T04:48:03.209Z",
   "semanticFieldMapping": {
     "schemaVersion": "2.0",
     "semanticsDoc": "https://app.haotool.org/ratewise/open-data/",
