@@ -1,12 +1,12 @@
 {
   "providerId": "moneybox",
-  "generatedAt": "2026-12-27T04:48:03.767Z",
+  "generatedAt": "2026-12-27T08:48:03.361Z",
   "snapshots": [
     {
       "date": "2026-12-27",
       "raw": {
-        "timestamp": "2026-12-27T04:48:03.209Z",
-        "fetchedAt": "2026-12-27T04:48:03.209Z",
+        "timestamp": "2026-12-27T08:48:02.825Z",
+        "fetchedAt": "2026-12-27T08:48:02.825Z",
         "sourcePublishedAt": null,
         "sourceQuotes": {
           "USD": {
@@ -35,7 +35,7 @@
             "unitAmount": "1"
           },
           "CAD": {
-            "buy": "930",
+            "buy": "925",
             "sell": "942",
             "unitAmount": "1"
           },
@@ -46,7 +46,7 @@
           },
           "MYR": {
             "buy": "315",
-            "sell": "320",
+            "sell": "325",
             "unitAmount": "1"
           },
           "CNY": {
@@ -70,7 +70,7 @@
             "unitAmount": "1"
           },
           "AUD": {
-            "buy": "863.948",
+            "buy": "860.504",
             "sell": "868",
             "unitAmount": "1"
           },
@@ -105,7 +105,7 @@
             "unitAmount": "1"
           }
         },
-        "updateTime": "2026/12/27 13:48:03",
+        "updateTime": "2026/12/27 17:48:02",
         "source": "MoneyBox (明洞換匯所聯盟)",
         "sourceUrl": "https://m-box.com/branch/myeongdong-main",
         "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -153,9 +153,9 @@
           },
           "CAD": {
             "currency": "CAD",
-            "base": 936,
+            "base": 933.5,
             "buy": 942,
-            "sell": 930,
+            "sell": 925,
             "spbuy": null,
             "spsell": null
           },
@@ -169,8 +169,8 @@
           },
           "MYR": {
             "currency": "MYR",
-            "base": 317.5,
-            "buy": 320,
+            "base": 320,
+            "buy": 325,
             "sell": 315,
             "spbuy": null,
             "spsell": null
@@ -209,9 +209,9 @@
           },
           "AUD": {
             "currency": "AUD",
-            "base": 865.974,
+            "base": 864.252,
             "buy": 868,
-            "sell": 863.948,
+            "sell": 860.504,
             "spbuy": null,
             "spsell": null
           },
