@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-12-26T16:41:49.800Z",
-  "fetchedAt": "2026-12-26T16:41:49.800Z",
+  "timestamp": "2026-12-27T00:47:59.895Z",
+  "fetchedAt": "2026-12-27T00:47:59.895Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "USD": {
       "buy": "1330",
-      "sell": "1339.0275",
+      "sell": "1338",
       "unitAmount": "1"
     },
     "TWD": {
@@ -29,8 +29,8 @@
       "unitAmount": "1"
     },
     "CAD": {
-      "buy": "925",
-      "sell": "940",
+      "buy": "930",
+      "sell": "942",
       "unitAmount": "1"
     },
     "CHF": {
@@ -44,13 +44,13 @@
       "unitAmount": "1"
     },
     "CNY": {
-      "buy": "199",
+      "buy": "199.5",
       "sell": "200.3",
       "unitAmount": "1"
     },
     "GBP": {
       "buy": "1696.8055",
-      "sell": "1717",
+      "sell": "1715",
       "unitAmount": "1"
     },
     "THB": {
@@ -85,7 +85,7 @@
     },
     "JPY": {
       "buy": "8.2",
-      "sell": "8.2767",
+      "sell": "8.24",
       "unitAmount": "1"
     },
     "NZD": {
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/27 01:41:49",
+  "updateTime": "2026/12/27 09:47:59",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -107,8 +107,8 @@
   "rates": {
     "USD": {
       "currency": "USD",
-      "base": 1334.51375,
-      "buy": 1339.0275,
+      "base": 1334,
+      "buy": 1338,
       "sell": 1330,
       "spbuy": null,
       "spsell": null
@@ -147,9 +147,9 @@
     },
     "CAD": {
       "currency": "CAD",
-      "base": 932.5,
-      "buy": 940,
-      "sell": 925,
+      "base": 936,
+      "buy": 942,
+      "sell": 930,
       "spbuy": null,
       "spsell": null
     },
@@ -171,16 +171,16 @@
     },
     "CNY": {
       "currency": "CNY",
-      "base": 199.65,
+      "base": 199.9,
       "buy": 200.3,
-      "sell": 199,
+      "sell": 199.5,
       "spbuy": null,
       "spsell": null
     },
     "GBP": {
       "currency": "GBP",
-      "base": 1706.90275,
-      "buy": 1717,
+      "base": 1705.90275,
+      "buy": 1715,
       "sell": 1696.8055,
       "spbuy": null,
       "spsell": null
@@ -235,8 +235,8 @@
     },
     "JPY": {
       "currency": "JPY",
-      "base": 823.835,
-      "buy": 827.67,
+      "base": 822,
+      "buy": 824,
       "sell": 820,
       "spbuy": null,
       "spsell": null
