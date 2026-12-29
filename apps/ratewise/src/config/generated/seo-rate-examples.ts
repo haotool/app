@@ -8,7 +8,7 @@
  *   - 台灣銀行牌告匯率（現金買入/賣出）
  *   - open.er-api.com 市場中間價（與 Google Morningstar / XE / Wise / Apple Yahoo Finance 基準一致）
  * 雙重驗證：open.er-api.com 中間價 vs 台銀自身 (買入+賣出)/2 中間價，差距須在 2% 以內。
- * 匯率時間：2026/12/29 16:21:00
+ * 匯率時間：2026/12/29 17:01:00
  * 生成日期：2026-12-29
  */
 
@@ -81,16 +81,16 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
   JPY: {
     exampleTWD: 30000,
-    foreignAtCash: 145068,
+    foreignAtCash: 145138,
     foreignAtMarketMid: 147464,
-    foreignAtBankMid: 149701,
-    diffForeign: 2396,
-    diffTWD: 488,
-    diffPct: 1.7,
-    cashSell: 0.2068,
-    cashBuy: 0.194,
+    foreignAtBankMid: 149775,
+    diffForeign: 2326,
+    diffTWD: 473,
+    diffPct: 1.6,
+    cashSell: 0.2067,
+    cashBuy: 0.1939,
     marketMid: 0.203439,
-    bankMid: 0.2004,
+    bankMid: 0.2003,
     spotAvailable: true,
   },
   EUR: {
@@ -113,12 +113,12 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
     foreignAtMarketMid: 710,
     foreignAtBankMid: 712,
     diffForeign: 16,
-    diffTWD: 678,
+    diffTWD: 684,
     diffPct: 2.3,
-    cashSell: 43.2,
-    cashBuy: 41.08,
+    cashSell: 43.21,
+    cashBuy: 41.09,
     marketMid: 42.22438,
-    bankMid: 42.14,
+    bankMid: 42.15,
     spotAvailable: true,
   },
   CNY: {
@@ -137,16 +137,16 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
   KRW: {
     exampleTWD: 30000,
-    foreignAtCash: 1110289,
+    foreignAtCash: 1111111,
     foreignAtMarketMid: 1211275,
-    foreignAtBankMid: 1196649,
-    diffForeign: 100986,
-    diffTWD: 2501,
-    diffPct: 9.1,
-    cashSell: 0.02702,
-    cashBuy: 0.02312,
+    foreignAtBankMid: 1197605,
+    diffForeign: 100164,
+    diffTWD: 2481,
+    diffPct: 9,
+    cashSell: 0.027,
+    cashBuy: 0.0231,
     marketMid: 0.024767,
-    bankMid: 0.02507,
+    bankMid: 0.02505,
     spotAvailable: false,
   },
   HKD: {
@@ -221,44 +221,44 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
   NZD: {
     exampleTWD: 30000,
-    foreignAtCash: 1652,
+    foreignAtCash: 1650,
     foreignAtMarketMid: 1685,
-    foreignAtBankMid: 1692,
-    diffForeign: 33,
-    diffTWD: 588,
-    diffPct: 2,
-    cashSell: 18.16,
-    cashBuy: 17.31,
+    foreignAtBankMid: 1690,
+    diffForeign: 35,
+    diffTWD: 620,
+    diffPct: 2.1,
+    cashSell: 18.18,
+    cashBuy: 17.33,
     marketMid: 17.804049,
-    bankMid: 17.735,
+    bankMid: 17.755,
     spotAvailable: true,
   },
   THB: {
     exampleTWD: 30000,
-    foreignAtCash: 29008,
+    foreignAtCash: 28986,
     foreignAtMarketMid: 30903,
-    foreignAtBankMid: 31942,
-    diffForeign: 1895,
-    diffTWD: 1840,
-    diffPct: 6.5,
-    cashSell: 1.0342,
-    cashBuy: 0.8442,
+    foreignAtBankMid: 31915,
+    diffForeign: 1917,
+    diffTWD: 1862,
+    diffPct: 6.6,
+    cashSell: 1.035,
+    cashBuy: 0.845,
     marketMid: 0.970773,
-    bankMid: 0.9392,
+    bankMid: 0.94,
     spotAvailable: true,
   },
   PHP: {
     exampleTWD: 30000,
-    foreignAtCash: 51697,
+    foreignAtCash: 51724,
     foreignAtMarketMid: 58307,
-    foreignAtBankMid: 58332,
-    diffForeign: 6610,
-    diffTWD: 3401,
-    diffPct: 12.8,
-    cashSell: 0.5803,
-    cashBuy: 0.4483,
+    foreignAtBankMid: 58366,
+    diffForeign: 6583,
+    diffTWD: 3387,
+    diffPct: 12.7,
+    cashSell: 0.58,
+    cashBuy: 0.448,
     marketMid: 0.514519,
-    bankMid: 0.5143,
+    bankMid: 0.514,
     spotAvailable: false,
   },
   IDR: {
@@ -306,13 +306,13 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
 } as const;
 
 /** 牌告時間（台北時間，YYYY/MM/DD HH:mm:ss）：臺銀發布時間；來源未提供時為本站檢查時間 */
-export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/29 16:21:00';
+export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/29 17:01:00';
 
 /** 與 SEO_RATE_EXAMPLES_UPDATE_TIME 同一時間點的 ISO 8601，供 <time dateTime> */
-export const SEO_RATE_EXAMPLES_UPDATE_TIME_ISO = '2026-12-29T08:21:00.000Z';
+export const SEO_RATE_EXAMPLES_UPDATE_TIME_ISO = '2026-12-29T09:01:00.000Z';
 
 /** 臺灣銀行牌告發布時間（ISO 8601，供 <time dateTime>；來源未提供時為 null） */
-export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = '2026-12-29T08:21:00.000Z';
+export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = '2026-12-29T09:01:00.000Z';
 
 export const SEO_RATE_EXAMPLES_BOARD_DATE: string | null = '2026-12-29';
 
