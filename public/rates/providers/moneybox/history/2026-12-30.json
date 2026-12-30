@@ -1,20 +1,20 @@
 {
-  "timestamp": "2026-12-29T23:57:59.659Z",
-  "fetchedAt": "2026-12-29T23:57:59.659Z",
+  "timestamp": "2026-12-30T00:48:01.387Z",
+  "fetchedAt": "2026-12-30T00:48:01.387Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
+    "EUR": {
+      "buy": "1410",
+      "sell": "1420",
+      "unitAmount": "1"
+    },
     "TWD": {
-      "buy": "39.9573",
+      "buy": "39.7655",
       "sell": "40.3",
       "unitAmount": "1"
     },
-    "EUR": {
-      "buy": "1403.73",
-      "sell": "1423",
-      "unitAmount": "1"
-    },
     "GBP": {
-      "buy": "1675.166",
+      "buy": "1677.302",
       "sell": "1709",
       "unitAmount": "1"
     },
@@ -29,12 +29,12 @@
       "unitAmount": "1"
     },
     "JPY": {
-      "buy": "8.147",
+      "buy": "8.1492",
       "sell": "8.2",
       "unitAmount": "1"
     },
     "HKD": {
-      "buy": "169.0918",
+      "buy": "169.1",
       "sell": "170.7",
       "unitAmount": "1"
     },
@@ -44,7 +44,7 @@
       "unitAmount": "1"
     },
     "CNY": {
-      "buy": "198.7218",
+      "buy": "198.9609",
       "sell": "199.7",
       "unitAmount": "1"
     },
@@ -59,7 +59,7 @@
       "unitAmount": "1"
     },
     "SGD": {
-      "buy": "1013.22",
+      "buy": "1014.435",
       "sell": "1022",
       "unitAmount": "1"
     },
@@ -74,7 +74,7 @@
       "unitAmount": "1"
     },
     "USD": {
-      "buy": "1326.84",
+      "buy": "1329.7005",
       "sell": "1335",
       "unitAmount": "1"
     },
@@ -89,7 +89,7 @@
       "unitAmount": "1"
     },
     "AUD": {
-      "buy": "852.619",
+      "buy": "854.108",
       "sell": "870",
       "unitAmount": "1"
     },
@@ -99,33 +99,33 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2026/12/30 08:57:59",
+  "updateTime": "2026/12/30 09:48:01",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
   "base": "KRW",
   "rates": {
-    "TWD": {
-      "currency": "TWD",
-      "base": 40.12865,
-      "buy": 40.3,
-      "sell": 39.9573,
+    "EUR": {
+      "currency": "EUR",
+      "base": 1415,
+      "buy": 1420,
+      "sell": 1410,
       "spbuy": null,
       "spsell": null
     },
-    "EUR": {
-      "currency": "EUR",
-      "base": 1413.365,
-      "buy": 1423,
-      "sell": 1403.73,
+    "TWD": {
+      "currency": "TWD",
+      "base": 40.03275,
+      "buy": 40.3,
+      "sell": 39.7655,
       "spbuy": null,
       "spsell": null
     },
     "GBP": {
       "currency": "GBP",
-      "base": 1692.083,
+      "base": 1693.151,
       "buy": 1709,
-      "sell": 1675.166,
+      "sell": 1677.302,
       "spbuy": null,
       "spsell": null
     },
@@ -147,17 +147,17 @@
     },
     "JPY": {
       "currency": "JPY",
-      "base": 817.35,
+      "base": 817.46,
       "buy": 820,
-      "sell": 814.7,
+      "sell": 814.92,
       "spbuy": null,
       "spsell": null
     },
     "HKD": {
       "currency": "HKD",
-      "base": 169.8959,
+      "base": 169.9,
       "buy": 170.7,
-      "sell": 169.0918,
+      "sell": 169.1,
       "spbuy": null,
       "spsell": null
     },
@@ -171,9 +171,9 @@
     },
     "CNY": {
       "currency": "CNY",
-      "base": 199.2109,
+      "base": 199.33045,
       "buy": 199.7,
-      "sell": 198.7218,
+      "sell": 198.9609,
       "spbuy": null,
       "spsell": null
     },
@@ -195,9 +195,9 @@
     },
     "SGD": {
       "currency": "SGD",
-      "base": 1017.61,
+      "base": 1018.2175,
       "buy": 1022,
-      "sell": 1013.22,
+      "sell": 1014.435,
       "spbuy": null,
       "spsell": null
     },
@@ -219,9 +219,9 @@
     },
     "USD": {
       "currency": "USD",
-      "base": 1330.92,
+      "base": 1332.35025,
       "buy": 1335,
-      "sell": 1326.84,
+      "sell": 1329.7005,
       "spbuy": null,
       "spsell": null
     },
@@ -243,9 +243,9 @@
     },
     "AUD": {
       "currency": "AUD",
-      "base": 861.3095,
+      "base": 862.054,
       "buy": 870,
-      "sell": 852.619,
+      "sell": 854.108,
       "spbuy": null,
       "spsell": null
     },
