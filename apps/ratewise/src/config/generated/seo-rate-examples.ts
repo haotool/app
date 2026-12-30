@@ -8,7 +8,7 @@
  *   - 台灣銀行牌告匯率（現金買入/賣出）
  *   - open.er-api.com 市場中間價（與 Google Morningstar / XE / Wise / Apple Yahoo Finance 基準一致）
  * 雙重驗證：open.er-api.com 中間價 vs 台銀自身 (買入+賣出)/2 中間價，差距須在 2% 以內。
- * 匯率時間：2026/12/30 16:21:00
+ * 匯率時間：2026/12/30 17:01:00
  * 生成日期：2026-12-30
  */
 
@@ -165,30 +165,30 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
   AUD: {
     exampleTWD: 30000,
-    foreignAtCash: 1376,
+    foreignAtCash: 1374,
     foreignAtMarketMid: 1397,
-    foreignAtBankMid: 1401,
-    diffForeign: 21,
-    diffTWD: 451,
-    diffPct: 1.5,
-    cashSell: 21.81,
-    cashBuy: 21.03,
+    foreignAtBankMid: 1399,
+    diffForeign: 23,
+    diffTWD: 491,
+    diffPct: 1.7,
+    cashSell: 21.84,
+    cashBuy: 21.06,
     marketMid: 21.482277,
-    bankMid: 21.42,
+    bankMid: 21.45,
     spotAvailable: true,
   },
   CAD: {
     exampleTWD: 30000,
-    foreignAtCash: 1286,
+    foreignAtCash: 1285,
     foreignAtMarketMid: 1306,
-    foreignAtBankMid: 1311,
-    diffForeign: 20,
-    diffTWD: 468,
-    diffPct: 1.6,
-    cashSell: 23.33,
-    cashBuy: 22.42,
+    foreignAtBankMid: 1310,
+    diffForeign: 21,
+    diffTWD: 493,
+    diffPct: 1.7,
+    cashSell: 23.35,
+    cashBuy: 22.44,
     marketMid: 22.966331,
-    bankMid: 22.875,
+    bankMid: 22.895,
     spotAvailable: true,
   },
   SGD: {
@@ -207,16 +207,16 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
   CHF: {
     exampleTWD: 30000,
-    foreignAtCash: 780,
+    foreignAtCash: 779,
     foreignAtMarketMid: 787,
     foreignAtBankMid: 792,
-    diffForeign: 7,
-    diffTWD: 261,
-    diffPct: 0.9,
-    cashSell: 38.46,
-    cashBuy: 37.26,
+    diffForeign: 8,
+    diffTWD: 284,
+    diffPct: 1,
+    cashSell: 38.49,
+    cashBuy: 37.29,
     marketMid: 38.125739,
-    bankMid: 37.86,
+    bankMid: 37.89,
     spotAvailable: true,
   },
   NZD: {
@@ -249,16 +249,16 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
   },
   PHP: {
     exampleTWD: 30000,
-    foreignAtCash: 51733,
+    foreignAtCash: 51688,
     foreignAtMarketMid: 58302,
-    foreignAtBankMid: 58377,
-    diffForeign: 6569,
-    diffTWD: 3380,
-    diffPct: 12.7,
-    cashSell: 0.5799,
-    cashBuy: 0.4479,
+    foreignAtBankMid: 58320,
+    diffForeign: 6614,
+    diffTWD: 3403,
+    diffPct: 12.8,
+    cashSell: 0.5804,
+    cashBuy: 0.4484,
     marketMid: 0.514566,
-    bankMid: 0.5139,
+    bankMid: 0.5144,
     spotAvailable: false,
   },
   IDR: {
@@ -306,13 +306,13 @@ export const SEO_RATE_EXAMPLES: Record<string, RateExample> = {
 } as const;
 
 /** 牌告時間（台北時間，YYYY/MM/DD HH:mm:ss）：臺銀發布時間；來源未提供時為本站檢查時間 */
-export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/30 16:21:00';
+export const SEO_RATE_EXAMPLES_UPDATE_TIME = '2026/12/30 17:01:00';
 
 /** 與 SEO_RATE_EXAMPLES_UPDATE_TIME 同一時間點的 ISO 8601，供 <time dateTime> */
-export const SEO_RATE_EXAMPLES_UPDATE_TIME_ISO = '2026-12-30T08:21:00.000Z';
+export const SEO_RATE_EXAMPLES_UPDATE_TIME_ISO = '2026-12-30T09:01:00.000Z';
 
 /** 臺灣銀行牌告發布時間（ISO 8601，供 <time dateTime>；來源未提供時為 null） */
-export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = '2026-12-30T08:21:00.000Z';
+export const SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT: string | null = '2026-12-30T09:01:00.000Z';
 
 export const SEO_RATE_EXAMPLES_BOARD_DATE: string | null = '2026-12-30';
 
