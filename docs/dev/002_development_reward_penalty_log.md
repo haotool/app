@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+463
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+464
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-haotool-home-offline-vary
+- 原因：根站預快取與瀏覽器導覽的 Accept 標頭不同，正式站透過 Vary 協商內容時首頁無法離線命中。
+- 解法：為首頁 HTML 建立獨立預快取鍵並以導覽回退讀取，驗證含查詢參數的首頁、工具清單與子站隔離。
 
 - 日期：2026-12-31
 - ID：reward-tailwind4-height-variants

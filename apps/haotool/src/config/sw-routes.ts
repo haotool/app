@@ -7,7 +7,7 @@
 /** haotool 自身路由：只有這些 path 允許 SW navigate fallback 至 index.html。 */
 // 型別維持 RegExp[]（非 readonly）：Workbox navigateFallback 選項要求可變陣列。
 export const HAOTOOL_NAVIGATE_FALLBACK_ALLOWLIST: RegExp[] = [
-  /^\/$/,
+  /^\/(?:\?.*)?$/,
   /^\/tools(?:\/.*)?$/,
   /^\/about(?:\/.*)?$/,
   /^\/contact(?:\/.*)?$/,

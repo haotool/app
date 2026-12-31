@@ -16,7 +16,7 @@ function matchesAny(patterns: RegExp[], pathname: string): boolean {
 }
 
 describe('haotool PWA scope guard（行為級）', () => {
-  it.each(['/', '/tools/', '/about/x', '/contact'])(
+  it.each(['/', '/?utm_source=test', '/tools/', '/about/x', '/contact'])(
     'allowlist 命中 haotool 自身路由 %s',
     (pathname) => {
       expect(matchesAny(HAOTOOL_NAVIGATE_FALLBACK_ALLOWLIST, pathname)).toBe(true);
@@ -72,6 +72,12 @@ describe('haotool PWA vite config 守門', () => {
       'navigateFallbackAllowlist: HAOTOOL_NAVIGATE_FALLBACK_ALLOWLIST',
     );
     expect(viteConfigSource).toContain('navigateFallbackDenylist: SIBLING_APP_DENYLIST');
+  });
+
+  it('首頁獨立快取鍵與導覽回退一致，避免 Vary: Accept 造成離線未命中', () => {
+    expect(viteConfigSource).toContain("modifyURLPrefix: { 'index.html': homeShell }");
+    expect(viteConfigSource).toContain('navigateFallback: homeShell');
+    expect(viteConfigSource).toMatch(/const homeShell = 'index\.html\?[^']+'/);
   });
 
   it('registerType 使用 prompt 模式（版本撕裂治理），禁止 autoUpdate 與 skipWaiting', () => {

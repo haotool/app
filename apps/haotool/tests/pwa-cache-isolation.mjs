@@ -54,6 +54,33 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log('PASS: root SW activate 保留 RateWise、PaperTrade、Starpuff precache');
+  // 正式站首頁會協商 Markdown。模擬 CDN 的 Vary: Accept，保留安裝時的原始 request。
+  const shellCount = await page.evaluate(async () => {
+    let count = 0;
+    for (const name of await caches.keys()) {
+      if (!name.startsWith('workbox-precache-') || !name.endsWith(location.origin + '/')) continue;
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        if (new URL(request.url).pathname !== '/index.html') continue;
+        const response = await cache.match(request);
+        const headers = new Headers(response.headers);
+        headers.set('Vary', 'Accept');
+        await cache.put(request, new Response(await response.arrayBuffer(), { headers }));
+        count++;
+      }
+    }
+    return count;
+  });
+  assert.equal(shellCount, 1);
+  await page.context().setOffline(true);
+  for (const route of ['/', '/tools/', '/?utm_source=test']) {
+    const response = await page.goto(new URL(route, base).href, { waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    assert.equal(response.fromServiceWorker(), true);
+    const html = await response.text();
+    assert.match(html, route === '/tools/' ? /<title[^>]*>所有工具/ : /<title[^>]*>HaoTool 好工具/);
+  }
+  console.log('PASS: Vary: Accept 下首頁及工具清單使用各自的離線 HTML');
 } finally {
   await browser.close();
 }
