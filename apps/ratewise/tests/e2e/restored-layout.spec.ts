@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { buildFxRelease, expectActiveRelease, routeFxRelease } from './fixtures/fxRelease';
 import { RATEWISE_E2E_BASE_PATH } from './fixtures/test';
 
 test.use({ serviceWorkers: 'allow' });
@@ -9,17 +10,31 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+// 正常報價和來源檢查失敗是兩種產品狀態，不應由測試當下的台銀連線決定。
+function layoutRelease(checkStatus: 'ok' | 'failed') {
+  return buildFxRelease(
+    {
+      JPY: { cash: { buy: '0.196', sell: '0.2088' }, spot: { buy: '0.2033', sell: '0.2073' } },
+    },
+    new Date().toISOString(),
+    { checkStatus, withHistory: true },
+  );
+}
+
 test('原版換算卡片與切換器，v3 詳情收合且正常報價不占首屏', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  const { releaseId, responses } = layoutRelease('ok');
+  await routeFxRelease(page.context(), responses, errors);
   await page.goto(RATEWISE_E2E_BASE_PATH);
   await page.waitForFunction(() =>
     document.documentElement.hasAttribute('data-ratewise-app-ready'),
   );
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await expectActiveRelease(page, releaseId);
   const cash = page.getByRole('button', { name: '切換到現金匯率', exact: true });
   const spot = page.getByRole('button', { name: '切換到即期匯率', exact: true });
   const card = page.getByRole('button', { name: '刷卡估算', exact: true });
@@ -32,9 +47,8 @@ test('原版換算卡片與切換器，v3 詳情收合且正常報價不占首�
   await expect(page.getByTestId('fx-quote-details')).not.toHaveAttribute('open');
   await expect(page.getByLabel('換匯地點')).not.toBeVisible();
   await expect(page.getByLabel('換匯方式')).toHaveCount(0);
-  await page.waitForFunction(
-    () => !document.querySelector('[role="status"][aria-label="報價來源狀態"]'),
-  );
+  await expect(page.getByTestId('amount-output')).toHaveText(/^4,?789$/);
+  await expect(page.locator('[role="status"][aria-label="報價來源狀態"]')).toHaveCount(0);
   await spot.click();
   await expect(spot).toHaveAttribute('aria-pressed', 'true');
   await cash.click();
@@ -55,7 +69,6 @@ test('原版換算卡片與切換器，v3 詳情收合且正常報價不占首�
   ).toBeVisible();
   await page.getByTestId('fx-quote-details').locator('summary').click();
   await expect(page.getByText('背景更新初始化失敗', { exact: true })).toHaveCount(0);
-  expect(errors).toEqual([]);
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
     document.querySelectorAll('[data-scroll-container]').forEach((element) => {
@@ -75,6 +88,24 @@ test('原版換算卡片與切換器，v3 詳情收合且正常報價不占首�
     path: `../../screenshots/restored-${testInfo.project.name}.png`,
     animations: 'disabled',
   });
+  expect(errors).toEqual([]);
+});
+
+test('來源最近檢查失敗時，保留已驗證報價並顯示警示', async ({ page, context }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  const { releaseId, responses } = layoutRelease('failed');
+  await routeFxRelease(context, responses, errors);
+  await page.goto(RATEWISE_E2E_BASE_PATH);
+  await expectActiveRelease(page, releaseId);
+  const notice = page.getByRole('status', { name: '報價來源狀態' });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('來源最近檢查未成功，顯示上次已驗證快照');
+  await expect(page.getByTestId('amount-output')).toHaveText(/^4,?789$/);
+  expect(errors).toEqual([]);
 });
 
 test('計算機正反向輸入、交換與加入歷史', async ({ page }) => {
