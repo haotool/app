@@ -1,5 +1,11 @@
 # @app/papertrade
 
+## 0.7.8
+
+### Patch Changes
+
+- 0accf56: 修正相依套件更新後無法安裝測試環境的問題，恢復各應用程式的自動測試與覆蓋率檢查。
+
 ## 0.7.7
 
 ### Patch Changes
