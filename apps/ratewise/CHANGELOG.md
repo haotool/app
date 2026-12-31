@@ -1,5 +1,13 @@
 # @app/ratewise
 
+## 2.34.16
+
+### Patch Changes
+
+- 5590b5c: 修正建置設定變更後仍可能使用舊頁面驗證的問題，讓載入測試反映最新版本。
+- Updated dependencies [5590b5c]
+  - @app/shared@0.1.7
+
 ## 2.34.15
 
 ### Patch Changes
