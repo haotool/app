@@ -1,5 +1,11 @@
 # @app/haotool
 
+## 1.2.2
+
+### Patch Changes
+
+- 9fa5c2a: 更新離線快取與安裝支援，並修正部分預渲染頁面重新載入時的顯示錯誤。
+
 ## 1.2.1
 
 ### Patch Changes
