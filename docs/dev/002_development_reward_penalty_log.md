@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+3（reward 3、penalty 0、neutral 0）｜累計總分：+467
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+468
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-haorate-layout-provider-states
+- 原因：正常報價版面測試依賴即時上游，台銀檢查失敗時正確出現的警示導致兩個分片逾時。
+- 解法：以可驗證的 v3 測試資料分別驗證正常與檢查失敗兩種狀態，保留換算、趨勢圖與正式站健康監測。
 
 - 日期：2026-12-31
 - ID：reward-quake-quiz-feedback-coverage
