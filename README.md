@@ -216,7 +216,7 @@ Dependabot 的 minor／patch 更新由主支在 CI 完成後核對提交簽章�
 
 AJV 更新獨立分組。若匯率驗證器有差異，使用 `pnpm generate:fx` 重新產生，並以 `pnpm generate:fx --check` 和 `pnpm test:fx` 驗證。
 
-PWA 建置使用 `vite-plugin-pwa` v2。升級時以各應用的正式子路徑驗證 manifest、Service Worker 作用域與離線重載。
+PWA 建置使用 `vite-plugin-pwa` v2。升級時以各應用的正式子路徑驗證 manifest、Service Worker 作用域與離線重載。根站首頁使用獨立的 HTML 預快取鍵，保留線上 Markdown 協商。建置並啟動根站預覽後，可用 `QA_BASE_URL=http://127.0.0.1:4175/ node apps/haotool/tests/pwa-cache-isolation.mjs` 驗證離線導覽與子應用快取隔離。
 
 正式站由 GitHub Actions `Deploy Cloudflare Pages` 在 main push 時自動部署至 Cloudflare Pages
 `haotool-static`，並經 `security-headers` Worker 的 `STATIC_ORIGIN` 對外提供。合併一般 PR 後若會再合併

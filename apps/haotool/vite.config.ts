@@ -60,6 +60,11 @@ function renderNoscriptTools(): string {
   return `<h2>${live.length} 個上線工具</h2><ul>${items}</ul>`;
 }
 
+// 首頁有 Vary: Accept；Workbox 的 directoryIndex 會帶入瀏覽器導覽標頭，
+// 與安裝時的快取鍵不符。僅首頁改用獨立的預快取網址，讓 NavigationRoute
+// 以相同的 HTML 請求讀取。其他 SSG 頁仍保留自己的 index.html。
+const homeShell = 'index.html?__pwa=home';
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const appVersion = generateVersion();
@@ -115,6 +120,8 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,json,ico,png,svg,woff,woff2,avif,webp}'],
           globIgnores: ['**/node_modules/**'],
           ignoreURLParametersMatching: [/^utm_/, /^fbclid$/],
+          modifyURLPrefix: { 'index.html': homeShell },
+          navigateFallback: homeShell,
           navigateFallbackAllowlist: HAOTOOL_NAVIGATE_FALLBACK_ALLOWLIST,
           navigateFallbackDenylist: SIBLING_APP_DENYLIST,
           // root scope 的 includes 會誤刪子 app；同 cache 的舊條目仍由 precache activate 清理。
