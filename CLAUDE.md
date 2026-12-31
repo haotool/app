@@ -214,6 +214,7 @@ git push origin main            # pre-push 自動跑 typecheck + test + build
 - minor/patch 由 `.github/workflows/dependabot-automerge.yml` 掛 GitHub auto-merge；major 只加 `major-update` 標籤，需人工評估相容性。
 - React Router v7 是跨 workspace major 遷移，`.github/dependabot.yml` 暫停 `react-router-dom` major；須另開相容性 PR，同步 root `pnpm.overrides`、lockfile 與路由／SSG 測試。
 - 以 CI 完成後的 `workflow_run` 驗證同 repo、目標 main、單筆已簽署的 Dependabot 提交及 head SHA。禁止 checkout PR 或執行 PR 產物。CI 與 PR checks 全綠才能自動合併，立即合併後補派主支 CI，應用或相依檔變更時補派 Pages。
+- AJV 與 ajv-formats 獨立分組。升級後執行 `pnpm generate:fx`，將變動的驗證器一併提交，再執行 `pnpm generate:fx --check` 和 `pnpm test:fx`。
 - Vitest 與 coverage provider 固定同版，合併 minor／patch 分組更新。major 及帶 pnpm patch 的 vite-react-ssg 須另案做相容性驗證。
 
 **PR Rebase 與合併**（處理版本衝突）：

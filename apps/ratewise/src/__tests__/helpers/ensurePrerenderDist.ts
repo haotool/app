@@ -32,6 +32,7 @@ const LOCK_WAIT_TIMEOUT_MS = 5 * 60 * 1000;
 const LOCK_WAIT_INTERVAL_MS = 500;
 const SSG_HASH_PATTERN = /window\.__VITE_REACT_SSG_HASH__\s*=\s*['"]([\w-]+)['"]/;
 const SSG_SOURCE_PATHS = [
+  'vite.config.ts',
   'src/pages/SeoTech.tsx',
   'src/pages/OpenData.tsx',
   'src/config/seo-build-pipeline.ts',

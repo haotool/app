@@ -102,24 +102,28 @@ describe('ensurePrerenderDist concurrent SSG readiness', () => {
     expect(existsSync(markerPath)).toBe(true);
   });
 
-  it('invalidates a warm manifest when a shared SEO source is newer than the entry HTML', async () => {
-    const { projectRoot, distRoot, entryHtml, aboutHtml, manifestPath, markerPath } = makeFixture();
-    writeSsgIndex(entryHtml);
-    writeFileSync(aboutHtml, '<html>SSG page</html>');
-    writeSsgManifest(manifestPath);
-    const sourcePath = resolve(projectRoot, 'src/pages/OpenData.tsx');
-    mkdirSync(resolve(projectRoot, 'src/pages'), { recursive: true });
-    writeFileSync(sourcePath, 'updated SEO source');
-    const future = new Date(Date.now() + 60 * 60 * 1000);
-    utimesSync(sourcePath, future, future);
-    stubPnpm(projectRoot, 'exit 17');
+  it.each(['src/pages/OpenData.tsx', 'vite.config.ts'])(
+    'invalidates a warm manifest when %s is newer than the entry HTML',
+    async (source) => {
+      const { projectRoot, distRoot, entryHtml, aboutHtml, manifestPath, markerPath } =
+        makeFixture();
+      writeSsgIndex(entryHtml);
+      writeFileSync(aboutHtml, '<html>SSG page</html>');
+      writeSsgManifest(manifestPath);
+      const sourcePath = resolve(projectRoot, source);
+      mkdirSync(resolve(projectRoot, 'src/pages'), { recursive: true });
+      writeFileSync(sourcePath, 'updated SEO source');
+      const future = new Date(Date.now() + 60 * 60 * 1000);
+      utimesSync(sourcePath, future, future);
+      stubPnpm(projectRoot, 'exit 17');
 
-    await expect(ensurePrerenderDist({ projectRoot, distRoot })).rejects.toThrow(
-      /pnpm build failed with exit code 17/,
-    );
+      await expect(ensurePrerenderDist({ projectRoot, distRoot })).rejects.toThrow(
+        /pnpm build failed with exit code 17/,
+      );
 
-    expect(existsSync(markerPath)).toBe(true);
-  });
+      expect(existsSync(markerPath)).toBe(true);
+    },
+  );
 
   it('accepts prebuilt output only with a valid loader manifest matching the index hash', async () => {
     const { projectRoot, distRoot, entryHtml, aboutHtml, manifestPath, markerPath } = makeFixture();

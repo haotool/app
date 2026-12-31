@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+459
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+460
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-fx-ajv-generated-sync
+- 原因：AJV 小版更新使匯率驗證器與生成結果不符，預渲染測試也可能在建置設定變更後沿用舊產物。
+- 解法：重建兩份驗證器、獨立分組 AJV，並將 Vite 設定納入預渲染產物的新鮮度檢查。
 
 - 日期：2026-12-31
 - ID：reward-haorate-ssg-boot-order
