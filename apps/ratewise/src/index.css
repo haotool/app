@@ -1,4 +1,7 @@
 @import 'tailwindcss' source(none);
+@import './features/ratewise/converter.css';
+@import './features/ratewise/app-pages.css';
+@import './features/ratewise/reading.css';
 @config '../tailwind.config.ts';
 
 /* 路由切換進場動畫（AppLayout.tsx 使用，替代 motion.div） */
@@ -585,7 +588,7 @@
     --color-text: 255 255 255;
     --color-text-muted: 203 213 225; /* slate-300（修正 slate-500 在深底對比過低） */
     --color-primary: 0 150 230; /* 霓虹藍（深電光，按鈕白字達 3:1 AA） */
-    --color-primary-strong: 0 150 230; /* 同 primary（深色主題維持霓虹視覺） */
+    --color-primary-strong: 0 110 174; /* 深色主題實底按鈕搭配白字，保留亮色文字用的主色。 */
     --color-primary-on-surface: 0 150 230; /* 深底文字 AA：surface 5.53:1 */
     --color-secondary: 129 140 248; /* indigo-400 */
     --color-accent: 0 255 136; /* 霓虹綠 */
@@ -724,11 +727,11 @@
     /* 核心語義色彩 */
     --color-background: 255 250 244; /* warm cream */
     --color-surface: 255 255 255;
-    --color-text: 142 124 128; /* muted pink-brown */
-    --color-text-muted: 180 160 165;
+    --color-text: 90 58 70; /* 暖玫瑰深棕 */
+    --color-text-muted: 119 85 99;
     --color-primary: 255 105 180; /* hot pink */
-    --color-primary-strong: 219 39 119; /* pink-600（白字 AA 對比） */
-    --color-primary-on-surface: 219 39 119; /* 同 primary-strong（淺底文字 AA） */
+    --color-primary-strong: 187 26 98; /* 深玫瑰色實底，確保白字對比 */
+    --color-primary-on-surface: 173 20 89; /* 淺色表面的動作文字 */
     --color-secondary: 236 72 153; /* pink-500 */
     --color-accent: 255 182 193; /* light pink */
     --color-border: 255 228 225; /* misty rose */
@@ -820,7 +823,7 @@
 
     /* 數字鍵 - 淺玫瑰色背景（接近白色但帶粉調） */
     --color-calc-number: 255 251 252; /* rose-50 lighter - 比純白柔和 */
-    --color-calc-number-text: 142 124 128; /* muted pink-brown */
+    --color-calc-number-text: 90 58 70; /* 暖玫瑰深棕 */
     --color-calc-number-hover: 255 241 242; /* rose-50 */
     --color-calc-number-active: 255 228 230; /* rose-100 */
 
@@ -924,7 +927,7 @@
     --color-success-hover: 187 247 208; /* green-200 */
     --color-success-active: 134 239 172; /* green-300 */
     --color-success-foreground: 255 255 255; /* white */
-    --color-warning-text: var(--color-warning);
+    --color-warning-text: 146 64 14;
     --color-warning-light: 254 243 199; /* amber-100 - 琥珀色階 */
     --color-warning-hover: 253 230 138; /* amber-200 */
     --color-warning-active: 252 211 77; /* amber-300 */

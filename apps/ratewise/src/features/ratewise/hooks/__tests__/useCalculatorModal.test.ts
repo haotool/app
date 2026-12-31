@@ -271,3 +271,20 @@ describe('useCalculatorModal', () => {
     });
   });
 });
+
+it('開啟後的牌告更新不改寫算式起點，下一次開啟才用新金額', () => {
+  const { result, rerender } = renderHook(
+    (amount: number) =>
+      useCalculatorModal<'to'>({
+        onConfirm: vi.fn(),
+        getInitialValue: () => amount,
+      }),
+    { initialProps: 2482.29 },
+  );
+  act(() => result.current.openCalculator('to'));
+  rerender(2479.85);
+  expect(result.current.initialValue).toBe(2482.29);
+  act(() => result.current.closeCalculator());
+  act(() => result.current.openCalculator('to'));
+  expect(result.current.initialValue).toBe(2479.85);
+});

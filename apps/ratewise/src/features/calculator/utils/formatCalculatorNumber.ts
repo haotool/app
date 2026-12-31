@@ -53,13 +53,10 @@ export function formatCalculatorNumber(value: number | string): string {
  * formatExpression("100 × 0.5") // "100 × 0.5"
  */
 export function formatExpression(expression: string): string {
-  // 正則：匹配數字（含小數點和負號）
-  const numberRegex = /-?\d+\.?\d*/g;
-
-  // 替換所有數字為格式化版本
-  return expression.replace(numberRegex, (match) => {
-    const num = parseFloat(match);
-    // 只格式化有效數字
-    return Number.isFinite(num) ? formatCalculatorNumber(num) : match;
-  });
+  // 輸入中只分組整數，避免轉成 Number 後遺失小數點、末尾零或精度。
+  return expression.replace(
+    /(\d+)(\.\d*)?/g,
+    (_, integer: string, fraction = '') =>
+      integer.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',') + fraction,
+  );
 }

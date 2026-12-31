@@ -220,6 +220,14 @@ curl -I http://localhost:8080/park-keeper/about/ | head -n 5
 - **必須（MUST）**：部署異常（GH/Zeabur 顯示 success 但新路徑 404、或 build log 與預期不符）時，比對 Zeabur build log 建置鏈與 repo `Dockerfile`：以 `rg "pnpm build:" Dockerfile` 列出預期步驟，對照 log 是否缺漏（例如缺 `pnpm build:starpuff` 或 stage-1 `COPY` 步數不符）。
 - **建議（RECOMMENDED）**：變更 Zeabur 服務設定（Dockerfile 覆寫、環境變數、build 參數）前，先讀出並保存當前設定備份（例如 GraphQL `service { spec { source { dockerfile } } }` 或 Dashboard 匯出），以便事故後比對與還原。
 
+### 臺銀牌告同步與驗收
+
+2027-01-01 更新。台銀更新由 `scripts/fetch-bank-board.sh` 在暫存目錄使用鎖定版 Playwright 與系統 Chrome，從[臺銀牌告頁](https://rate.bot.com.tw/xrt)按公開 CSV 下載按鈕。檢查檔名掛牌時間、欄位與四種買賣價。遇拒絕、時間倒退或驗證失敗須停止本輪，保留上版及失敗心跳。台銀同一分支的排程從下載到心跳寫入須依序執行。同價時由 `fx-status` 記錄最近觀測的掛牌時間，六小時中斷門檻以最近成功檢查為準。非主線手動觸發只跑唯讀預檢，只有 main 允許發布。
+
+- 在候選分支執行 `gh workflow run update-latest-rates.yml --ref <branch>`。核對執行的 SHA、官網檔名、幣別數及發布時間，確認兩個寫入工作均跳過。此步驟不更新正式資料。
+- 合併後在 main 檢查 `update-latest` 和 `publish-v3`，並讀取 `status.json` 的 `bot.lastSuccessfulCheckAt`。只有成功檢查才更新心跳的成功時間。未變價時不重寫 `latest.json`，有變價則比對 v3 牌告與下載原始四欄。
+- 若連續拒絕，保留原始執行紀錄及實際的檢查狀態。人工核對可在隔離的資料目錄以 `CSV_INPUT_FILE=/path/ExchangeRate@YYYYMMDDHHmm.csv REQUIRE_BANK_TIME=1 FX_DATA_ROOT=/path/to/public/rates node scripts/fetch-taiwan-bank-rates.js` 驗證原檔，不得用匯入時間取代掛牌時間。
+
 ### Release Workflow 與 Cloudflare Worker 同步
 
 - `Release` workflow 在 `main` push 時，會先嘗試部署 `security-headers/wrangler.jsonc` 對應的 Cloudflare Worker，再執行 CDN purge；有版本變更時則會一併建立 GitHub release/tag。

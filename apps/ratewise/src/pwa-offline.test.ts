@@ -327,6 +327,7 @@ describe('PWA 離線功能測試', () => {
       expect(viteConfig).toContain("'favicon.ico'");
       expect(viteConfig).toContain("'apple-touch-icon.png'");
       expect(viteConfig).toContain("'icons/haorate-icon-192x192.png'");
+      expect(viteConfig).toContain("'icons/haorate-icon-512x512.png'");
     });
 
     it('should exclude nested HTML and openapi from precache via globIgnores', () => {

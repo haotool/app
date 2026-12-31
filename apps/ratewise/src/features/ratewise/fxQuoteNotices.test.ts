@@ -3,6 +3,7 @@ import type { EstimateResult, QuoteSnapshot } from '@app/shared/fx';
 import { getSingleFxQuoteNotices } from './fxQuoteNotices';
 
 const base = {
+  now: '2027-01-04T04:30:00Z',
   error: null,
   fallbackActive: false,
   hasQuotes: true,

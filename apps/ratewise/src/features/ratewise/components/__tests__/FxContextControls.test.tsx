@@ -181,3 +181,16 @@ it('shows the real stored country and lets the user choose explicitly when it ma
   expect(useConverterStore.getState().serviceCountry).toBe('KR');
   expect(useConverterStore.getState().branchId).toBe('myeongdong');
 });
+
+it('收合時摘要跟隨來源的實際地點，切換後不殘留舊來源', () => {
+  const { container } = render(<FxContextControls quotes={quotes} />);
+  const header = container.querySelector('summary');
+  expect(header).toHaveTextContent('台灣');
+  expect(header).toHaveTextContent('台灣銀行');
+  open();
+  fireEvent.change(screen.getByLabelText('牌告來源'), { target: { value: 'moneybox' } });
+  open();
+  expect(header).toHaveTextContent('南韓');
+  expect(header).toHaveTextContent('明洞換匯所');
+  expect(header).not.toHaveTextContent('台灣銀行');
+});

@@ -1,18 +1,45 @@
-import { ChevronDown } from 'lucide-react';
+import {
+  ChevronDown,
+  Landmark,
+  MapPin,
+  SlidersHorizontal,
+  Store,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+import { providerLabel } from '../providerLabel';
+import { FxDisclosure } from './FxDisclosure';
 import { getRateProvider } from '../../../config/rateProviders';
 import type { QuoteSnapshot } from '@app/shared/fx';
 import { useTranslation } from 'react-i18next';
 import { useConverterStore } from '../../../stores/converterStore';
+
+function Choice({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="fx-field">
+      <span>{label}</span>
+      <span className="fx-field-input">
+        <Icon size={16} aria-hidden="true" />
+        {children}
+        <ChevronDown size={16} aria-hidden="true" />
+      </span>
+    </label>
+  );
+}
 
 /**
  * 地點由來源決定：選來源時自動採用該來源的地點，不需要使用者另外挑地點。
  * 地點選擇只在真的有歧義時顯示——Best 模式只比較單一地點的牌告，而且有多個地點可選，
  * 或手動來源在多個地點都有牌告。
  */
-const labelClass = 'flex flex-col gap-1 text-xs text-neutral-text-secondary';
-const selectClass =
-  'w-full rounded-lg border border-primary/20 bg-surface px-2 py-2 text-sm text-text';
-
 export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[] }) {
   const { i18n, t } = useTranslation();
   const state = useConverterStore();
@@ -86,23 +113,22 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
       },
     });
   };
+  const location = /^[A-Z]{2}$/.test(country) ? (regionNames.of(country) ?? country) : country;
+  const provider = isBest ? t('fxUi.compareShort') : manual ? providerLabel(manual) : '';
+  const sourceIcon =
+    manual && !isBest && getRateProvider(manual)?.sourceKind === 'exchange-shop' ? Store : Landmark;
   return (
-    <details className="group mx-3 mt-2 rounded-2xl bg-surface text-xs">
-      <summary className="flex cursor-pointer select-none list-none items-center justify-between px-4 py-3 text-sm font-medium text-text [&::-webkit-details-marker]:hidden">
-        {t('fxUi.conditions')}
-        <ChevronDown
-          size={16}
-          aria-hidden="true"
-          className="text-text-muted transition-transform group-open:rotate-180"
-        />
-      </summary>
-      <fieldset className="grid grid-cols-1 gap-3 px-4 pb-4 text-sm">
+    <FxDisclosure
+      title={t('fxUi.conditions')}
+      icon={SlidersHorizontal}
+      testId="fx-context-controls"
+      preview={[location, provider].filter(Boolean).join(' · ')}
+    >
+      <fieldset className="grid min-w-0 gap-3">
         <legend className="sr-only">{t('fxUi.advancedConditions')}</legend>
         {showLocation && (
-          <label className={labelClass}>
-            {t('fxUi.location')}{' '}
+          <Choice icon={MapPin} label={t('fxUi.location')}>
             <select
-              className={selectClass}
               aria-label={t('fxUi.locationAria')}
               value={country}
               onChange={(e) => {
@@ -118,32 +144,28 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
                 </option>
               ))}
             </select>
-          </label>
+          </Choice>
         )}
-        <label className={labelClass}>
-          {t('fxUi.provider')}{' '}
+        <Choice icon={sourceIcon} label={t('fxUi.provider')}>
           <select
-            className={selectClass}
             aria-label={t('fxUi.providerAria')}
             value={state.providerPreference.mode === 'best' ? 'best' : (manual ?? '')}
             onChange={(e) => selectProvider(e.target.value)}
           >
             <option value="best">{t('fxUi.compareBoardRates')}</option>
             {manual && !providers.includes(manual) && (
-              <option value={manual}>{getRateProvider(manual)?.label ?? manual}</option>
+              <option value={manual}>{providerLabel(manual)}</option>
             )}
             {providers.map((provider) => (
               <option key={provider} value={provider}>
-                {getRateProvider(provider)?.label ?? provider}
+                {providerLabel(provider)}
               </option>
             ))}
           </select>
-        </label>
+        </Choice>
         {branches.length > 1 && (
-          <label className={labelClass}>
-            {t('fxUi.branch')}{' '}
+          <Choice icon={Store} label={t('fxUi.branch')}>
             <select
-              className={selectClass}
               aria-label={t('fxUi.branchAria')}
               value={state.branchId ?? ''}
               onChange={(e) => {
@@ -161,9 +183,9 @@ export function FxContextControls({ quotes }: { quotes: readonly QuoteSnapshot[]
                 </option>
               ))}
             </select>
-          </label>
+          </Choice>
         )}
       </fieldset>
-    </details>
+    </FxDisclosure>
   );
 }

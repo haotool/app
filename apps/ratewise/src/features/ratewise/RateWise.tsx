@@ -15,7 +15,7 @@ import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useMemo, useRef, useEffect, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useCurrencyConverter } from './hooks/useCurrencyConverter';
 import { useFxBoardRates } from './hooks/useFxBoardRates';
 import { SingleConverter } from './components/SingleConverter';
@@ -35,11 +35,12 @@ import { CURRENCY_DEFINITIONS, DEFAULT_CONVERTER_MODE } from './constants';
 import { useRememberConverterView } from './hooks/useRememberConverterView';
 import { useConverterStore } from '../../stores/converterStore';
 import { getFxRateOption } from './fxRateAvailability';
-import { getSingleFxQuoteNotices } from './fxQuoteNotices';
-import { DEFAULT_CARD_FEE_PERCENT } from './cardEstimate';
+import { getFxQuoteNotices, getSingleFxQuoteNotices } from './fxQuoteNotices';
+import { DEFAULT_CARD_FEE_PERCENT, findCardBoard } from './cardEstimate';
 
 const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: boolean } = {}) => {
   const [searchParams] = useSearchParams();
+  const state = useLocation().state as { historyTimestamp?: number } | null;
   // deep-link（分享連結帶 from/to/amount）只是臨時進入，不應覆寫上次停留模式偏好。
   const isDeepLink =
     searchParams.has('from') || searchParams.has('to') || searchParams.has('amount');
@@ -67,8 +68,6 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     error: ratesError,
     lastUpdate,
     lastFetchedAt,
-    sourcePublishedAt,
-    source: ratesSource,
   } = useFxBoardRates();
 
   // Pull-to-refresh: 使用共用流程確保快取與 Service Worker 更新一致
@@ -93,6 +92,8 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
 
   const {
     cardEstimate,
+    lastEdited,
+    quoteTime,
     rateMode,
     fromCurrency,
     toCurrency,
@@ -126,15 +127,27 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     rateType,
     rateSource,
     mode: 'single',
+    historyTimestamp: isDeepLink ? undefined : state?.historyTimestamp,
     cardFeePercent: cardSelected ? cardFeePercent : undefined,
   });
 
+  const chooseTarget = (code: CurrencyCode) => {
+    if (code === fromCurrency) swapCurrencies();
+    else setToCurrency(code);
+  };
+
   // 徽章只反映實際採用的已驗證 quote。
   const exchangeShopBadgeRate = buildExchangeShopBadgeFromQuote(selectedQuoteEvidence[0]);
-  // 臺銀徽章同樣取自實際採用的 v3 quote；備援或刷卡試算時改用牌告更新時間。
-  const bankQuote = selectedQuoteEvidence[0];
+  const cardBoard = cardEstimate
+    ? findCardBoard(
+        fxQuotes,
+        fromCurrency === 'TWD' ? toCurrency : fromCurrency,
+        cardEstimate.basis,
+      )
+    : undefined;
+  const bankQuote = cardSelected ? cardBoard : selectedQuoteEvidence[0];
   const bankBadgeTime =
-    !cardSelected && !fxFallbackActive && bankQuote?.providerId === 'bot'
+    !fxFallbackActive && bankQuote?.providerId === 'bot'
       ? formatIsoTimestamp(bankQuote.sourceQuote.sourcePublishedAt, { includeYear: true }) ||
         t('fxUi.publishedTimeUnknown')
       : formattedLastUpdate;
@@ -149,7 +162,10 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     const validCodes = Object.keys(CURRENCY_DEFINITIONS);
     if (from && validCodes.includes(from)) setFromCurrency(from as CurrencyCode);
     if (to && validCodes.includes(to)) setToCurrency(to as CurrencyCode);
-    if (amount && /^\d+(\.\d+)?$/.test(amount)) handleFromAmountChange(amount);
+    if (amount && /^\d+(\.\d+)?$/.test(amount)) {
+      if (searchParams.get('amountMode') === 'target') handleToAmountChange(amount);
+      else handleFromAmountChange(amount);
+    }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- 只在首次掛載時讀取 URL 參數
 
   // 註：rateSource 換錢所→銀行 fallback 已收斂到 useCurrencyConverter（SSOT），頁面層不再重複。
@@ -182,6 +198,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     displayedRateType = actualRateOption;
 
   const fxNotices = getSingleFxQuoteNotices({
+    now: quoteTime,
     error: fxError,
     fallbackActive: fxFallbackActive,
     hasQuotes: fxQuotes.length > 0,
@@ -194,6 +211,19 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
     providerQuotes,
     providerStatuses,
   });
+
+  // 刷卡估算只使用臺銀中間價。不要把換錢所狀態或不存在的刷卡報價當作估算依據。
+  const cardAlerts = cardBoard
+    ? getFxQuoteNotices({
+        quotes: [cardBoard],
+        providerStatuses,
+        preference: { mode: 'manual', manualProvider: { providerId: 'bot' } },
+        now: quoteTime,
+        refreshFailed: Boolean(fxError),
+        serviceCountry: cardBoard.sourceQuote.serviceCountry,
+        fallbackActive: fxFallbackActive,
+      })
+    : [];
 
   // 首屏使用 build-time rates 直接渲染；只有完全沒有可用資料時才顯示 skeleton。
   const shouldShowSkeleton = ratesLoading && !isTestEnv;
@@ -246,7 +276,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
        * @see https://web.dev/viewport-units/ - 動態視口高度
        */}
       <div ref={mainRef} className={rateWiseLayoutTokens.container}>
-        <div className={rateWiseLayoutTokens.content.className}>
+        <div className={`fx-workspace ${rateWiseLayoutTokens.content.className}`}>
           {/* H1 由 routes.tsx SEO wrapper 提供，此處不重複 */}
           {/* 載入狀態提示 */}
           {ratesLoading && (
@@ -257,15 +287,17 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
 
           {/* 單幣別轉換區塊 - RWD 全頁面佈局 */}
           <section className={rateWiseLayoutTokens.section.className}>
-            <div className={rateWiseLayoutTokens.card.className}>
+            <div className={`fx-converter ${rateWiseLayoutTokens.card.className}`}>
               <SingleConverter
+                favorites={favorites}
                 fxEstimate={cardSelected ? undefined : fxEstimate}
-                fxNotices={cardSelected ? [] : fxNotices.alerts}
+                fxNotices={cardSelected ? cardAlerts : fxNotices.alerts}
                 card={{
                   estimate: cardEstimate,
+                  lastEdited,
                   feePercent: cardFeePercent,
-                  sourcePublishedAt,
-                  usesFallback: ratesSource === 'fallback',
+                  sourcePublishedAt: cardBoard?.sourceQuote.sourcePublishedAt ?? null,
+                  usesFallback: fxFallbackActive,
                   onSelect: () => setCardSelected((selected) => !selected),
                   onFeeChange: setCardFeePercent,
                 }}
@@ -273,7 +305,7 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
                   isExchangeShopAvailableInContext &&
                   (exchangeShopCurrency !== null || effectiveRateSource === 'exchange-shop')
                 }
-                fxQuote={selectedQuote}
+                fxQuote={cardSelected ? null : selectedQuote}
                 fromCurrency={fromCurrency}
                 toCurrency={toCurrency}
                 fromAmount={fromAmount}
@@ -295,62 +327,76 @@ const RateWise = ({ rememberConverterView = true }: { rememberConverterView?: bo
             </div>
           </section>
 
+          <div className="fx-quote-tools">
+            {!cardSelected && (
+              <div className="fx-disclosures">
+                {fxEstimate && (
+                  <FxQuoteDetails
+                    selectedQuote={selectedQuote}
+                    legs={'legs' in fxEstimate ? selectedQuoteEvidence : []}
+                    notes={fxNotices.details}
+                    rateMode={rateMode}
+                    available={fxEstimate.status === 'available'}
+                  />
+                )}
+                <FxContextControls quotes={fxQuotes} />
+              </div>
+            )}
+
+            {/* 資料來源與更新時間區塊 - 固定最小高度避免載入完成後 footer 位移 */}
+            <section
+              data-testid="ratewise-data-source"
+              className={`${rateWiseLayoutTokens.info.base} ${rateWiseLayoutTokens.info.visibility} min-h-6`}
+            >
+              {!ratesLoading && lastUpdate ? (
+                <AnimatePresence mode="wait">
+                  {!cardSelected &&
+                  effectiveRateSource === 'exchange-shop' &&
+                  exchangeShopBadgeRate ? (
+                    <ExchangeShopBadge key="exchange-shop-badge" rate={exchangeShopBadgeRate} />
+                  ) : (
+                    <div
+                      key="bank-badge"
+                      className="inline-flex items-center gap-2 text-xs text-text-muted"
+                    >
+                      <a
+                        href={FX_PROVIDER_METADATA.bot.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 hover:text-primary transition-colors"
+                      >
+                        <Landmark className="h-3 w-3 text-primary/70" aria-hidden="true" />
+                        {t('rateInfo.source')}
+                      </a>
+                      <span>·</span>
+                      <span>{bankBadgeTime}</span>
+                    </div>
+                  )}
+                </AnimatePresence>
+              ) : (
+                <span className="invisible block text-2xs" aria-hidden="true">
+                  &#8203;
+                </span>
+              )}
+            </section>
+          </div>
           {/* 收藏與貨幣列表區塊（桌面版顯示於側欄） */}
-          <section className="mb-4 hidden md:block flex-shrink-0">
+          <section className="fx-watchlist hidden md:block">
             <div className="space-y-4">
-              <FavoritesList favorites={favorites} exchangeRates={exchangeRates} />
+              <FavoritesList
+                favorites={favorites}
+                exchangeRates={exchangeRates}
+                active={toCurrency}
+                onChoose={chooseTarget}
+              />
               <CurrencyList
+                active={toCurrency}
+                onChoose={chooseTarget}
                 favorites={favorites}
                 exchangeRates={exchangeRates}
                 onToggleFavorite={toggleFavorite}
               />
             </div>
-          </section>
-
-          {!cardSelected && fxEstimate && (
-            <FxQuoteDetails
-              selectedQuote={selectedQuote}
-              legs={'legs' in fxEstimate ? selectedQuoteEvidence : []}
-              notes={fxNotices.details}
-            />
-          )}
-          {!cardSelected && <FxContextControls quotes={fxQuotes} />}
-
-          {/* 資料來源與更新時間區塊 - 固定最小高度避免載入完成後 footer 位移 */}
-          <section
-            data-testid="ratewise-data-source"
-            className={`${rateWiseLayoutTokens.info.base} ${rateWiseLayoutTokens.info.visibility} min-h-6`}
-          >
-            {!ratesLoading && lastUpdate ? (
-              <AnimatePresence mode="wait">
-                {!cardSelected &&
-                effectiveRateSource === 'exchange-shop' &&
-                exchangeShopBadgeRate ? (
-                  <ExchangeShopBadge key="exchange-shop-badge" rate={exchangeShopBadgeRate} />
-                ) : (
-                  <div
-                    key="bank-badge"
-                    className="inline-flex items-center gap-2 text-xs text-text-muted"
-                  >
-                    <a
-                      href={FX_PROVIDER_METADATA.bot.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 hover:text-primary transition-colors"
-                    >
-                      <Landmark className="h-3 w-3 text-primary/70" aria-hidden="true" />
-                      {t('rateInfo.source')}
-                    </a>
-                    <span>·</span>
-                    <span>{bankBadgeTime}</span>
-                  </div>
-                )}
-              </AnimatePresence>
-            ) : (
-              <span className="invisible block text-2xs" aria-hidden="true">
-                &#8203;
-              </span>
-            )}
           </section>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   assertRatesIntegrity,
+  assertBoardIntegrity,
   resolveMutationThreshold,
   parseTaiwanBankCSV,
   hasRateChanges,
@@ -105,6 +106,43 @@ describe('台銀完整牌告契約', () => {
     expect(hasRateChanges({ ...before, sourcePublishedAt: null }, before)).toBe(false);
   });
 
+  it('牌告時間不可消失或倒退，四欄各自阻擋突變，合法停報仍可接受', () => {
+    const board = {
+      ...parseTaiwanBankCSV(csv('USD', '30', '31', '32', '31.5')),
+      sourcePublishedAt: '2026-12-31T18:26:00.000Z',
+    };
+    for (const time of ['2026-12-31T13:46:00.000Z', null]) {
+      expect(() => assertBoardIntegrity({ ...board, sourcePublishedAt: time }, board)).toThrow(
+        /publication time/i,
+      );
+    }
+    for (const market of ['cash', 'spot'] as const)
+      for (const side of ['buy', 'sell'] as const) {
+        const changed = structuredClone(board);
+        changed.details['USD']![market][side] = 999;
+        expect(() => assertBoardIntegrity(changed, board)).toThrow(/mutation/i);
+        changed.details['USD']![market][side] = null;
+        expect(() => assertBoardIntegrity(changed, board)).not.toThrow();
+      }
+  });
+  it('官方 CSV 拒絕格式損毀的價格，合法停報仍可解析', () => {
+    expect(() => parseTaiwanBankCSV(csv('USD', '30', '31', '32', '31x'), { strict: true })).toThrow(
+      /spot.sell/,
+    );
+    expect(
+      parseTaiwanBankCSV(csv('USD', '30', '-', '32', '0'), { strict: true }).details['USD']?.spot,
+    ).toEqual({ buy: null, sell: null });
+  });
+  it('同價新牌告不改寫價格檔，下一次仍拒收時間介於兩份資料間的老報價', () => {
+    const previous = {
+      ...parseTaiwanBankCSV(csv('JPY', '0.194', '0.2', '0.207', '0.206')),
+      sourcePublishedAt: '2026-12-31T13:46:00Z',
+    };
+    const observed = '2026-12-31T14:06:00Z';
+    const older = { ...previous, sourcePublishedAt: '2026-12-31T13:56:00Z' };
+    expect(hasRateChanges({ ...previous, sourcePublishedAt: observed }, previous)).toBe(false);
+    expect(() => assertBoardIntegrity(older, previous, observed)).toThrow(/publication time/);
+  });
   it('首次快照也拒絕負值與非有限價格', () => {
     expect(() => assertRatesIntegrity({ USD: -1 }, null, { minCurrencyCount: 1 })).toThrow();
     expect(() => assertRatesIntegrity({ USD: Infinity }, null, { minCurrencyCount: 1 })).toThrow();

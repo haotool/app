@@ -61,6 +61,7 @@ apps/ratewise/public/rates.json
 apps/ratewise/public/robots.txt
 apps/ratewise/public/api/latest.json
 apps/ratewise/public/openapi.json
+apps/ratewise/public/api/v3/openapi.json
 apps/ratewise/public/llms.txt
 apps/ratewise/public/llms-full.txt
 apps/ratewise/public/manifest.webmanifest

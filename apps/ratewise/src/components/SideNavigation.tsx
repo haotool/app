@@ -17,7 +17,8 @@
 import { Link, matchPath, useLocation } from 'react-router-dom';
 import { getDisplayVersion } from '../config/version';
 import { useTranslation } from 'react-i18next';
-import { CreditCard, Globe, Star, Settings } from 'lucide-react';
+import { ArrowRightLeft, Globe, Star, Settings } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 import { BrandWordmark } from './BrandWordmark';
 
 /**
@@ -38,7 +39,7 @@ const navItems: NavItem[] = [
     path: '/',
     labelKey: 'nav.singleCurrency',
     ariaLabelKey: 'nav.singleCurrencyFull',
-    icon: CreditCard,
+    icon: ArrowRightLeft,
   },
   {
     path: '/multi',
@@ -81,7 +82,7 @@ export function SideNavigation({ className = '' }: SideNavigationProps) {
     <aside
       className={`
         ${className}
-        w-64 shrink-0
+        fx-side-nav w-64 shrink-0
         bg-[rgb(var(--color-surface))]
         border-r border-[rgb(var(--color-border))]
         flex flex-col
@@ -89,8 +90,9 @@ export function SideNavigation({ className = '' }: SideNavigationProps) {
       aria-label={t('nav.mainNavigation')}
     >
       {/* Logo / Brand */}
-      <div className="px-6 py-4 border-b border-[rgb(var(--color-border))]">
+      <div className="fx-brand">
         {/* 品牌標準字（使用 span 而非 h1，與 mobile Header 一致，避免每頁重複 h1） */}
+        <BrandMark className="fx-brand-mark" />
         <span data-testid="app-title" className="block">
           <BrandWordmark className="text-xl text-[rgb(var(--color-text))]" />
         </span>
@@ -109,12 +111,11 @@ export function SideNavigation({ className = '' }: SideNavigationProps) {
               to={item.path.endsWith('/') ? item.path : `${item.path}/`}
               className={`
                 flex items-center gap-3
-                px-3 py-2
-                rounded-lg
-                transition-colors duration-200
+                px-4 py-3
+                rounded-xl
                 ${
                   isActive
-                    ? 'bg-[color:var(--color-nav-active-bg,rgb(var(--color-accent)/0.1))] text-[color:rgb(var(--color-nav-active-text,var(--color-primary-strong,var(--color-primary))))] font-medium'
+                    ? 'bg-[color:var(--color-nav-active-bg,rgb(var(--color-accent)/0.1))] text-[color:rgb(var(--color-nav-active-text,var(--color-text)))] font-medium'
                     : 'text-[rgb(var(--color-text-muted))] hover:bg-[rgb(var(--color-border)/0.5)] hover:text-[rgb(var(--color-text))]'
                 }
               `}

@@ -11,7 +11,7 @@ import { getFxQuoteNotices } from '../features/ratewise/fxQuoteNotices';
  * @updated 2026-01-24 - 移除標題區塊，優化垂直空間
  */
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, RefreshCw, Clock } from 'lucide-react';
 import { MultiConverter as MultiConverterComponent } from '../features/ratewise/components/MultiConverter';
@@ -78,27 +78,15 @@ export default function MultiConverter() {
     const timer = setInterval(() => setClockMs(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
-  const fxNotices = useMemo(
-    () =>
-      getFxQuoteNotices({
-        quotes: fxQuotes,
-        providerStatuses,
-        preference: providerPreference,
-        now: new Date(clockMs).toISOString(),
-        refreshFailed: Boolean(fxError),
-        serviceCountry,
-        fallbackActive: fxFallbackActive,
-      }),
-    [
-      fxQuotes,
-      providerStatuses,
-      providerPreference,
-      fxError,
-      fxFallbackActive,
-      serviceCountry,
-      clockMs,
-    ],
-  );
+  const fxNotices = getFxQuoteNotices({
+    quotes: fxQuotes,
+    providerStatuses,
+    preference: providerPreference,
+    now: new Date(clockMs).toISOString(),
+    refreshFailed: Boolean(fxError),
+    serviceCountry,
+    fallbackActive: fxFallbackActive,
+  });
 
   // 註：rateSource→cash 同步已收斂到 converterStore.setRateSource。
   // 換錢所→銀行 fallback 已收斂到 useCurrencyConverter（SSOT），頁面層不再重複。
@@ -175,15 +163,27 @@ export default function MultiConverter() {
     <div className={multiConverterLayoutTokens.container}>
       {seoHelmet}
       <h1 className="sr-only">{pageSeo.title}</h1>
-      <div className={multiConverterLayoutTokens.content.className}>
-        {/* 多幣別換算區塊 - 簡約風格（標題已移除，由底部導航識別）
-         *
-         * RWD 全頁面佈局：
-         * - flex-1：填滿可用垂直空間
-         * - flex flex-col：垂直佈局允許貨幣列表自適應擴展
-         * - 滾動由 AppLayout 統一處理，避免嵌套滾動
-         */}
-        <section className={multiConverterLayoutTokens.section.className}>
+      <div className={`fx-multi ${multiConverterLayoutTokens.content.className}`}>
+        <div className="fx-page-heading">
+          <h2>{t('nav.multiCurrencyFull')}</h2>
+          <span>
+            {t('multiConverter.baseCurrency')} · {baseCurrency}
+          </span>
+        </div>
+        <FxContextControls quotes={fxQuotes} />
+        {fxNotices.length > 0 && (
+          <div
+            role="status"
+            aria-label={t('fxUi.quoteStatus')}
+            data-testid="multi-fx-quote-notices"
+            className="fx-warning mb-3 shrink-0 rounded-xl bg-warning/10 px-3 py-2 text-xs text-warning-text"
+          >
+            {fxNotices.map((notice) => (
+              <p key={notice}>{notice}</p>
+            ))}
+          </div>
+        )}
+        <section className={`fx-comparison-shell ${multiConverterLayoutTokens.section.className}`}>
           <div className={multiConverterLayoutTokens.card.className}>
             <MultiConverterComponent
               estimatePair={estimatePair}
@@ -203,22 +203,8 @@ export default function MultiConverter() {
               onBaseCurrencyChange={handleBaseCurrencyChange}
               onToggleFavorite={toggleFavorite}
             />
-            {fxNotices.length > 0 && (
-              <div
-                role="status"
-                aria-label={t('fxUi.quoteStatus')}
-                data-testid="multi-fx-quote-notices"
-                className="px-3 pb-2 text-xs text-warning-text"
-              >
-                {fxNotices.map((notice) => (
-                  <p key={notice}>{notice}</p>
-                ))}
-              </div>
-            )}
           </div>
         </section>
-
-        <FxContextControls quotes={fxQuotes} />
 
         {/* 更新時間區塊 - 固定在底部 */}
         {!ratesLoading && lastUpdate && (

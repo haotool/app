@@ -1,0 +1,1807 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "HaoRate 匯率 API",
+    "version": "3.0.0",
+    "description": "Public read-only indicative FX quotes. Use rates before convert. Never choose by array index. Confirm a new price on 409. Read status.json separately for source health.",
+    "termsOfService": "https://app.haotool.org/ratewise/open-data/#api-terms"
+  },
+  "servers": [
+    {
+      "url": "https://app.haotool.org",
+      "description": "Canonical（Cloudflare edge；current 60 秒、內容定址物件 immutable）"
+    }
+  ],
+  "paths": {
+    "/ratewise/api/v3/": {
+      "get": {
+        "summary": "探索查價、試算、資料來源健康度與機器可讀規格",
+        "operationId": "getFxV3Directory",
+        "tags": [
+          "FX API v3"
+        ],
+        "responses": {
+          "200": {
+            "description": "端點目錄。無需連線到匯率來源。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxDirectory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ratewise/api/v3/latest.json": {
+      "get": {
+        "summary": "一次取得最新 release 的全部報價",
+        "description": "由 current → manifest → provider snapshots 即時投影，所有報價來自同一個 releaseId。quotes 與 provider snapshot 內的 QuoteSnapshot 相同；需獨立驗證時，依 manifest.url 與 sha256 取回原始物件。",
+        "operationId": "getFxV3Latest",
+        "tags": [
+          "FX API v3"
+        ],
+        "responses": {
+          "200": {
+            "description": "最新 release 的攤平報價",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestView"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "ETag（\"latest-{releaseId}\"）未變"
+          },
+          "502": {
+            "description": "上游資料未通過驗證",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "上游暫時無法取得；依 Retry-After 重試",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ratewise/api/v3/summary.json": {
+      "get": {
+        "summary": "精簡牌告表（一般讀取首選）",
+        "description": "同一 release 依業者、交付方式、通路與分行分組，rates[幣別] 列出業者牌告原值（每 unit 外幣兌 priceCurrency；buy＝業者買入、sell＝業者賣出，null＝不提供），不換算、不四捨五入。體積數 KB，適合摘要型 AI 工具與快速串接；完整欄位見 latest.json，雜湊驗證見 current.json。",
+        "operationId": "getFxV3Summary",
+        "tags": [
+          "FX API v3"
+        ],
+        "responses": {
+          "200": {
+            "description": "精簡牌告表與探索連結",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryView"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "ETag（\"summary-{releaseId}\"）未變"
+          },
+          "502": {
+            "description": "上游資料未通過驗證",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "上游暫時無法取得；依 Retry-After 重試",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ratewise/api/v3/status.json": {
+      "get": {
+        "summary": "資料來源健康度",
+        "description": "合併最新 release 與每次排程檢查的心跳：state 回答「系統是否仍在正常檢查上游」，與報價本身的 freshness（依來源發布時間）分開判斷。release 未變但持續檢查成功為 healthy；最近成功檢查超過 delayedAfterMinutes 為 delayed；最近一次檢查失敗而仍提供最後有效資料為 degraded；release 中沒有該來源為 unavailable；沒有心跳可判斷為 unknown。合法查詢回 200，以 state 表達。lastKnownGood 為 true 時整體狀態至少為 degraded。",
+        "operationId": "getFxV3Status",
+        "tags": [
+          "FX API v3"
+        ],
+        "responses": {
+          "200": {
+            "description": "各來源健康度與整體狀態（取最嚴重者）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "此端點不接受查詢參數",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ratewise/api/v3/rates": {
+      "get": {
+        "summary": "依幣別與條件查詢報價",
+        "description": "quotes 包含所有符合條件的牌告。candidates 只列可報價項目，可能為空。請確認地點、業者與交付方式後，將所選 convertParams 加入 amount 和 mode 交給 convert，仍需檢查金額適用性。",
+        "operationId": "getFxV3Rates",
+        "tags": [
+          "FX API v3"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "支付幣別（ISO 4217）",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$",
+              "example": "TWD"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "取得幣別（ISO 4217）",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$",
+              "example": "JPY"
+            }
+          },
+          {
+            "name": "quoteId",
+            "in": "query",
+            "required": false,
+            "description": "rates 或 422 候選的完整報價識別值，交由 URLSearchParams 編碼。",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "expectedReleaseId",
+            "in": "query",
+            "required": false,
+            "description": "請沿用 convertParams 的版本。409 時重新查 rates 並確認新價。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "description": "來源，例如 bot（臺灣銀行）、moneybox",
+            "schema": {
+              "type": "string",
+              "example": "bot",
+              "pattern": "^[a-z0-9-]{1,64}$"
+            }
+          },
+          {
+            "name": "deliveryMethod",
+            "in": "query",
+            "required": false,
+            "description": "cash（現鈔）或 account（帳戶／即期）",
+            "schema": {
+              "type": "string",
+              "example": "cash",
+              "enum": [
+                "cash",
+                "account"
+              ]
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "branch、online、atm、unknown",
+            "schema": {
+              "type": "string",
+              "example": "branch",
+              "enum": [
+                "branch",
+                "online",
+                "atm",
+                "unknown"
+              ]
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "服務國家 ISO 3166-1 alpha-2",
+            "schema": {
+              "type": "string",
+              "example": "TW",
+              "pattern": "^[a-zA-Z]{2}$"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "description": "分店 ID（換錢所）",
+            "schema": {
+              "type": "string",
+              "example": "myeongdong-main",
+              "pattern": "^[a-z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "符合條件的報價",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatesView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "參數錯誤（invalidParams 逐項列出）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "牌告版本已改變，重新查價並確認",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游資料驗證失敗",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "上游暫時無法取得",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ratewise/api/v3/convert": {
+      "get": {
+        "summary": "以唯一報價試算金額",
+        "description": "指定支付金額用 EXACT_IN，指定收款金額用 EXACT_OUT，均不對調 from 和 to。多筆時回 422 ambiguous-quote，確認需求後沿用所選 convertParams。409 時重新查價，不可移除 expectedReleaseId 自動重試。API 保留指定端的輸入精度。EXACT_OUT 所需付款額依幣別最小單位向上取整。App 會先依幣別小數位整理輸入，兩者須使用相同的標準化金額、牌告與計價方式才能比較。結果為牌告試算，feeStatus=unknown 表示是否含手續費未確認，不是換匯實付金額。",
+        "operationId": "convertFxV3",
+        "tags": [
+          "FX API v3"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "支付幣別（ISO 4217）",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$",
+              "example": "TWD"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "取得幣別（ISO 4217）",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$",
+              "example": "JPY"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "description": "十進位字串；EXACT_IN 為支付金額、EXACT_OUT 為欲取得金額",
+            "schema": {
+              "type": "string",
+              "maxLength": 25,
+              "pattern": "^(0|[1-9]\\d*)(\\.\\d{1,8})?$",
+              "description": "非負十進位字串，上限 9007199254740991，最多 8 位小數。",
+              "example": "10000"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "EXACT_IN",
+                "EXACT_OUT"
+              ],
+              "default": "EXACT_IN"
+            }
+          },
+          {
+            "name": "quoteId",
+            "in": "query",
+            "required": false,
+            "description": "rates 或 422 候選的完整報價識別值，交由 URLSearchParams 編碼。",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "expectedReleaseId",
+            "in": "query",
+            "required": false,
+            "description": "請沿用 convertParams 的版本。409 時重新查 rates 並確認新價。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "description": "來源，例如 bot（臺灣銀行）、moneybox",
+            "schema": {
+              "type": "string",
+              "example": "bot",
+              "pattern": "^[a-z0-9-]{1,64}$"
+            }
+          },
+          {
+            "name": "deliveryMethod",
+            "in": "query",
+            "required": false,
+            "description": "cash（現鈔）或 account（帳戶／即期）",
+            "schema": {
+              "type": "string",
+              "example": "cash",
+              "enum": [
+                "cash",
+                "account"
+              ]
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "branch、online、atm、unknown",
+            "schema": {
+              "type": "string",
+              "example": "branch",
+              "enum": [
+                "branch",
+                "online",
+                "atm",
+                "unknown"
+              ]
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "服務國家 ISO 3166-1 alpha-2",
+            "schema": {
+              "type": "string",
+              "example": "TW",
+              "pattern": "^[a-zA-Z]{2}$"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "description": "分店 ID（換錢所）",
+            "schema": {
+              "type": "string",
+              "example": "myeongdong-main",
+              "pattern": "^[a-z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "試算結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "參數錯誤",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "查無符合條件的可用報價",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "牌告版本已改變，重新查價並確認",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "報價不唯一（ambiguous-quote）或不適用此金額（quote-not-applicable）",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游資料驗證失敗",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "上游暫時無法取得",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FxDirectory": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "baseUrl",
+          "links",
+          "operations",
+          "guidance"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "3.0"
+          },
+          "baseUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "href": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "purpose": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "operations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "const": "GET"
+                },
+                "href": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "required": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "parameters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "guidance": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "LatestView": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "releaseId",
+          "generatedAt",
+          "manifest",
+          "providers",
+          "quotes"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "3.0"
+          },
+          "releaseId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manifest": {
+            "type": "object",
+            "required": [
+              "url",
+              "sha256"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "providerId": {
+                  "type": "string"
+                },
+                "checkStatus": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "failed",
+                    "carried_forward"
+                  ]
+                },
+                "lastSuccessfulCheckAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "snapshot": {
+                  "type": "object",
+                  "required": [
+                    "url",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteSnapshot"
+            }
+          }
+        }
+      },
+      "QuoteSnapshot": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^fx3:[^@\\s]+@[0-9T:.+\\-Z]+$",
+            "description": "{quoteSeriesId}@{sourcePublishedAt|fetchedAt}"
+          },
+          "quoteSeriesId": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^fx3:[^:@\\s]+:(cash|account):(branch|online|atm|unknown):[A-Z]{2}:[^:@\\s]+:[A-Z]{3}-[A-Z]{3}$",
+            "description": "fx3:{provider}:{deliveryMethod}:{channel}:{country}:{branch|-}:{from}-{to}"
+          },
+          "providerId": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "fromCurrency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "maxLength": 512
+          },
+          "toCurrency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "maxLength": 512
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ]
+          },
+          "rate": {
+            "description": "每 1 fromCurrency 可取得的 toCurrency；來源直接值保留原始位數，倒數保留 12 位小數 ROUND_HALF_EVEN",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unavailableReason": {
+            "enum": [
+              "not_quoted",
+              "not_collected",
+              "market_closed",
+              "suppressed",
+              null
+            ],
+            "description": "status=unavailable 的原因；null 代表可用。對應 ECB CL_OBS_STATUS。",
+            "x-ecbObsStatus": {
+              "not_quoted": "M",
+              "not_collected": "L",
+              "market_closed": "H",
+              "suppressed": "Q"
+            }
+          },
+          "sourceQuote": {
+            "$ref": "#/components/schemas/SourceQuote"
+          },
+          "methodVersion": {
+            "const": "1"
+          }
+        },
+        "required": [
+          "quoteId",
+          "quoteSeriesId",
+          "providerId",
+          "fromCurrency",
+          "toCurrency",
+          "status",
+          "rate",
+          "unavailableReason",
+          "sourceQuote",
+          "methodVersion"
+        ]
+      },
+      "SourceQuote": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "subjectCurrency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "maxLength": 512
+          },
+          "priceCurrency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "maxLength": 512
+          },
+          "unitAmount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+            "maxLength": 512
+          },
+          "providerBuyPrice": {
+            "description": "業者買入 subjectCurrency 的牌告價：每 unitAmount 單位 subjectCurrency 的 priceCurrency 金額；業者未報價為 null",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providerSellPrice": {
+            "description": "業者賣出 subjectCurrency 的牌告價：每 unitAmount 單位 subjectCurrency 的 priceCurrency 金額；業者未報價為 null",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourcePublishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 512
+          },
+          "lastSuccessfulCheckAt": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 512
+          },
+          "serviceCountry": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "maxLength": 512
+          },
+          "deliveryMethod": {
+            "enum": [
+              "cash",
+              "account"
+            ]
+          },
+          "channel": {
+            "enum": [
+              "branch",
+              "online",
+              "atm",
+              "unknown"
+            ]
+          },
+          "branchId": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "denominations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "maxLength": 512
+            },
+            "maxItems": 100
+          },
+          "amountRange": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "maxLength": 512
+              },
+              "min": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 512
+              },
+              "max": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+                "maxLength": 512
+              }
+            },
+            "required": [
+              "currency",
+              "min",
+              "max"
+            ]
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "maxItems": 100
+          },
+          "feeStatus": {
+            "enum": [
+              "unknown",
+              "no_additional_fee",
+              "unsupported"
+            ]
+          },
+          "originalBuyField": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "originalSellField": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "mappingVersion": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "originalUnitAmount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+            "maxLength": 512
+          },
+          "dataKind": {
+            "enum": [
+              "published_board",
+              "fixed_fallback",
+              "reference",
+              "derived_cross"
+            ]
+          },
+          "feeEvidenceUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^https://"
+          },
+          "providerBuyUnavailableReason": {
+            "enum": [
+              "not_quoted",
+              "not_collected",
+              "market_closed",
+              "suppressed"
+            ],
+            "description": "providerBuyPrice 為 null 的原因；省略代表 not_quoted"
+          },
+          "providerSellUnavailableReason": {
+            "enum": [
+              "not_quoted",
+              "not_collected",
+              "market_closed",
+              "suppressed"
+            ],
+            "description": "providerSellPrice 為 null 的原因；省略代表 not_quoted"
+          }
+        },
+        "required": [
+          "providerId",
+          "subjectCurrency",
+          "priceCurrency",
+          "unitAmount",
+          "providerBuyPrice",
+          "providerSellPrice",
+          "sourcePublishedAt",
+          "fetchedAt",
+          "lastSuccessfulCheckAt",
+          "serviceCountry",
+          "deliveryMethod",
+          "channel",
+          "dataKind"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "nextAction"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid-parameter",
+              "not-found",
+              "method-not-allowed",
+              "no-matching-quote",
+              "release-changed",
+              "ambiguous-quote",
+              "quote-not-applicable",
+              "upstream-invalid",
+              "upstream-unavailable"
+            ]
+          },
+          "nextAction": {
+            "type": "string",
+            "enum": [
+              "correct_parameters",
+              "check_path",
+              "use_get",
+              "check_filters",
+              "refresh_rates",
+              "choose_quote",
+              "check_conditions",
+              "check_status",
+              "retry_later"
+            ]
+          },
+          "expectedReleaseId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "releaseId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "lastKnownGood": {
+            "type": "boolean"
+          },
+          "invalidParams": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "reason",
+                "code"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "unsupported",
+                    "duplicate",
+                    "invalid_value",
+                    "required"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteCandidate"
+            }
+          }
+        }
+      },
+      "QuoteCandidate": {
+        "type": "object",
+        "required": [
+          "quoteSeriesId",
+          "providerId",
+          "deliveryMethod",
+          "channel",
+          "country",
+          "branchId",
+          "quoteId",
+          "priceSide",
+          "rate",
+          "feeStatus",
+          "sourcePublishedAt",
+          "freshness",
+          "providerCheckStatus",
+          "convertParams"
+        ],
+        "properties": {
+          "quoteSeriesId": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "deliveryMethod": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "account"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "online",
+              "atm",
+              "unknown"
+            ]
+          },
+          "country": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "priceSide": {
+            "type": "string",
+            "enum": [
+              "providerBuyPrice",
+              "providerSellPrice"
+            ],
+            "description": "以業者為視角。支付外幣時業者買入，取得外幣時業者賣出。"
+          },
+          "rate": {
+            "type": "string",
+            "description": "每支付 1 單位 from 可取得的 to 數量。"
+          },
+          "feeStatus": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "no_additional_fee",
+              "unsupported"
+            ]
+          },
+          "sourcePublishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "stale",
+              "unknown"
+            ]
+          },
+          "providerCheckStatus": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed",
+              "carried_forward",
+              "unknown"
+            ],
+            "description": "此版本封存時的來源檢查結果。最新排程狀態請讀 status.json。"
+          },
+          "convertParams": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "quoteId",
+              "expectedReleaseId"
+            ],
+            "description": "rates 回傳的參數需補 amount。只有 422 ambiguous-quote 可在確認選擇後沿用金額與模式重送。quote-not-applicable 須先調整金額或條件。",
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$",
+                "example": "TWD"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$",
+                "example": "JPY"
+              },
+              "amount": {
+                "type": "string",
+                "maxLength": 25,
+                "pattern": "^(0|[1-9]\\d*)(\\.\\d{1,8})?$",
+                "description": "非負十進位字串，上限 9007199254740991，最多 8 位小數。",
+                "example": "10000"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "EXACT_IN",
+                  "EXACT_OUT"
+                ],
+                "default": "EXACT_IN"
+              },
+              "quoteId": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "expectedReleaseId": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "provider": {
+                "type": "string",
+                "example": "bot",
+                "pattern": "^[a-z0-9-]{1,64}$"
+              },
+              "deliveryMethod": {
+                "type": "string",
+                "example": "cash",
+                "enum": [
+                  "cash",
+                  "account"
+                ]
+              },
+              "channel": {
+                "type": "string",
+                "example": "branch",
+                "enum": [
+                  "branch",
+                  "online",
+                  "atm",
+                  "unknown"
+                ]
+              },
+              "country": {
+                "type": "string",
+                "example": "TW",
+                "pattern": "^[a-zA-Z]{2}$"
+              },
+              "branchId": {
+                "type": "string",
+                "example": "myeongdong-main",
+                "pattern": "^[a-z0-9-]{1,64}$"
+              }
+            }
+          }
+        }
+      },
+      "SummaryView": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "releaseId",
+          "generatedAt",
+          "manifest",
+          "boards",
+          "links"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "3.0"
+          },
+          "releaseId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manifest": {
+            "type": "object",
+            "required": [
+              "url",
+              "sha256"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "howToRead": {
+            "type": "string"
+          },
+          "boards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "providerId",
+                "deliveryMethod",
+                "channel",
+                "country",
+                "priceCurrency",
+                "rates"
+              ],
+              "properties": {
+                "providerId": {
+                  "type": "string"
+                },
+                "deliveryMethod": {
+                  "type": "string",
+                  "enum": [
+                    "cash",
+                    "account"
+                  ]
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "branchId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "priceCurrency": {
+                  "type": "string"
+                },
+                "sourcePublishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "rates": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "unit": {
+                        "type": "string"
+                      },
+                      "buy": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sell": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "href": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "purpose": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "state",
+          "servedAt",
+          "heartbeatAvailable",
+          "release",
+          "providers",
+          "lastKnownGood"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "1"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "delayed",
+              "degraded",
+              "unavailable",
+              "unknown"
+            ]
+          },
+          "lastKnownGood": {
+            "type": "boolean",
+            "description": "true 表示使用上次已驗證的版本。不可描述為即時報價。"
+          },
+          "servedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "heartbeatAvailable": {
+            "type": "boolean"
+          },
+          "release": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "releaseId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "generatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "manifest": {
+                    "type": "object",
+                    "required": [
+                      "url",
+                      "sha256"
+                    ],
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "providerId",
+                "state"
+              ],
+              "properties": {
+                "providerId": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "healthy",
+                    "delayed",
+                    "degraded",
+                    "unavailable",
+                    "unknown"
+                  ]
+                },
+                "expectedCheckIntervalMinutes": {
+                  "type": "integer"
+                },
+                "delayedAfterMinutes": {
+                  "type": "integer"
+                },
+                "checkStatus": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "ok",
+                    "failed",
+                    "carried_forward",
+                    null
+                  ]
+                },
+                "lastChangedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "報價內容最後變動並發布的時間"
+                },
+                "lastAttemptAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "最近一次排程檢查時間"
+                },
+                "lastSuccessfulCheckAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "最近一次確認上游正常的時間"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RatesView": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "releaseId",
+          "manifest",
+          "quotes",
+          "candidates",
+          "lastKnownGood",
+          "query"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "3.0"
+          },
+          "releaseId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manifest": {
+            "type": "object",
+            "required": [
+              "url",
+              "sha256"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "query": {
+            "type": "object"
+          },
+          "lastKnownGood": {
+            "type": "boolean",
+            "description": "true 表示使用上次已驗證的版本。不可描述為即時報價。"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteCandidate"
+            }
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteSnapshot"
+            }
+          }
+        }
+      },
+      "ConvertResult": {
+        "type": "object",
+        "required": [
+          "fromCurrency",
+          "toCurrency",
+          "fromAmount",
+          "toAmount",
+          "mode",
+          "quoteSeriesId",
+          "providerId",
+          "deliveryMethod",
+          "channel",
+          "country",
+          "branchId",
+          "quoteId",
+          "priceSide",
+          "rate",
+          "feeStatus",
+          "sourcePublishedAt",
+          "freshness",
+          "providerCheckStatus",
+          "lastKnownGood",
+          "quoteAvailability",
+          "releaseId"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "const": "3.0"
+          },
+          "fromCurrency": {
+            "type": "string"
+          },
+          "toCurrency": {
+            "type": "string"
+          },
+          "fromAmount": {
+            "type": "string"
+          },
+          "toAmount": {
+            "type": "string"
+          },
+          "quoteSeriesId": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "deliveryMethod": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "account"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "branch",
+              "online",
+              "atm",
+              "unknown"
+            ]
+          },
+          "country": {
+            "type": "string"
+          },
+          "branchId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "priceSide": {
+            "type": "string",
+            "enum": [
+              "providerBuyPrice",
+              "providerSellPrice"
+            ],
+            "description": "以業者為視角。支付外幣時業者買入，取得外幣時業者賣出。"
+          },
+          "rate": {
+            "type": "string",
+            "description": "每支付 1 單位 from 可取得的 to 數量。"
+          },
+          "feeStatus": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "no_additional_fee",
+              "unsupported"
+            ]
+          },
+          "sourcePublishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "stale",
+              "unknown"
+            ]
+          },
+          "providerCheckStatus": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed",
+              "carried_forward",
+              "unknown"
+            ],
+            "description": "此版本封存時的來源檢查結果。最新排程狀態請讀 status.json。"
+          },
+          "lastKnownGood": {
+            "type": "boolean",
+            "description": "true 表示使用上次已驗證的版本。不可描述為即時報價。"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "EXACT_IN",
+              "EXACT_OUT"
+            ],
+            "default": "EXACT_IN"
+          },
+          "quoteAvailability": {
+            "const": "indicative_not_transaction_guarantee"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "calculationRule": {
+            "type": "string"
+          },
+          "releaseId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "manifest": {
+            "type": "object",
+            "required": [
+              "url",
+              "sha256"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string"
+              }
+            }
+          },
+          "publisher": {
+            "$ref": "#/components/schemas/Publisher"
+          }
+        }
+      },
+      "Publisher": {
+        "type": "object",
+        "description": "HaoRate API 發布者與使用條款；必須顯示 requiredText，連結可自行加 rel=\"nofollow\"、rel=\"sponsored\" 或 rel=\"ugc\"。",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "HaoRate 匯率好工具"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://app.haotool.org/ratewise/"
+          },
+          "termsUrl": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://app.haotool.org/ratewise/open-data/#api-terms"
+          },
+          "requiredText": {
+            "type": "string",
+            "example": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "termsUrl",
+          "requiredText"
+        ],
+        "example": {
+          "name": "HaoRate 匯率好工具",
+          "url": "https://app.haotool.org/ratewise/",
+          "termsUrl": "https://app.haotool.org/ratewise/open-data/#api-terms",
+          "requiredText": "資料整理：HaoRate 匯率好工具（https://app.haotool.org/ratewise/）"
+        }
+      }
+    }
+  }
+}

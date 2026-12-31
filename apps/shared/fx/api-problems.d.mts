@@ -4,5 +4,6 @@ export declare const FX_API_PROBLEMS: readonly {
   status: number;
   title: string;
   hint: string;
+  nextAction: string;
 }[];
 export declare function fxProblemType(code: string): string;

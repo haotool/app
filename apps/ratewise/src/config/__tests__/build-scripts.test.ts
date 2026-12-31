@@ -731,7 +731,7 @@ describe('ratewise build scripts', () => {
       'utf-8',
     );
 
-    expect(latestWorkflow).toContain('if: ${{ !cancelled() }}');
+    expect(latestWorkflow).toContain("if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}");
     expect(moneyBoxWorkflow).toContain('if: ${{ !cancelled() && needs.freshness-gate');
     for (const workflow of [latestWorkflow, moneyBoxWorkflow]) {
       expect(workflow).not.toContain('RATEWISE_FX_V3_ENABLED');

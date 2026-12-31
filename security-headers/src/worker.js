@@ -7,18 +7,19 @@ import {
 	FX_V3_DISCOVERY_LINKS,
 	FX_V3_RAW_BASE_URL,
 } from '../../apps/shared/fx/publisher-metadata.mjs';
-import { FX_V3_QUERY_PATHS, fxProblem, renderFxV3Status, renderFxV3View, validateFxV3Query } from './fx-query.js';
+import { FX_DIRECTORY, FX_V3_QUERY_PATHS, fxProblem, renderFxV3Status, renderFxV3View, validateFxV3Query } from './fx-query.js';
 import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts';
 import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/health.mjs';
 
 /**
- * 安全標頭 Worker v7.3
+ * 安全標頭 Worker v7.4
  *
  * 處理 Cloudflare 無法以固定規則精準表達的安全邏輯。
  * 固定站點級政策由 Cloudflare Edge 管理，Worker 專注於路由分層 CSP、
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
+ * - v7.4: 匯率 API v3 入口與選價參數、版本一致性檢查及錯誤復原指引
  * - v7.3: 匯率 API v3 summary.json 精簡牌告表與 RFC 8631 探索 Link 標頭（alternate／service-desc／service-doc）
  * - v7.2: status.json 資料來源健康度（合併 fx-status 心跳與 release）與 pointer Last Known Good（X-FX-Last-Known-Good、no-store）
  * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）與 RFC 9457 problem+json 錯誤
@@ -60,7 +61,7 @@ import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/
  * - v3.6: 改用 HTMLRewriter 解析 inline script
  */
 
-const SECURITY_POLICY_VERSION = '7.3';
+const SECURITY_POLICY_VERSION = '7.4';
 const CSP_REPORT_MAX_BYTES = 16 * 1024;
 const HASHED_ASSET_PATH = /^\/(?:[^/]+\/)?assets\/[^/]+-[A-Za-z0-9_-]{6,12}\.(?:js|css|mjs)$/;
 
@@ -107,9 +108,9 @@ const PLAIN_TEXT_SEO_PATHS = new Set(['/robots.txt', '/ratewise/robots.txt', '/r
 
 // 匯率 API v3 canonical 交付：/ratewise/api/v3/ 代理 data 分支。
 // 上游回應一律先驗證（pointer 結構、內容定址物件 sha256）才寫入 edge 快取，避免快取汙染；
-// 只在 canonical host 生效，API 前綴內未列名路徑回 404，僅 contract.schema.json 交給 Pages。
+// 只在 canonical host 生效，API 前綴內未列名路徑回 404，契約與精簡 OpenAPI 交給 Pages。
 const FX_V3_PUBLIC_PREFIX = new URL(FX_V3_CANONICAL_BASE_URL).pathname;
-const FX_V3_PAGES_PATHS = new Set(['contract.schema.json']);
+const FX_V3_PAGES_PATHS = new Set(['contract.schema.json', 'openapi.json']);
 const FX_V3_OBJECT_PATH = /^(?:releases|objects)\/([a-f0-9]{64})\.json$/;
 const FX_V3_MAX_BYTES = 4 * 1024 * 1024;
 const FX_V3_FETCH_TIMEOUT_MS = 8000;
@@ -119,7 +120,7 @@ const FX_V3_CORS_HEADERS = {
 	'Access-Control-Allow-Origin': '*',
 	'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
 	'Access-Control-Allow-Headers': 'If-None-Match',
-	'Access-Control-Expose-Headers': 'ETag, Link, X-FX-Last-Known-Good',
+	'Access-Control-Expose-Headers': 'ETag, Link, X-FX-Last-Known-Good, Retry-After',
 	'Access-Control-Max-Age': '86400',
 };
 
@@ -185,11 +186,13 @@ Use this skill when an agent needs to discover public HaoRate exchange-rate reso
 - OpenAPI: https://app.haotool.org/ratewise/openapi.json
 - Documentation: https://app.haotool.org/ratewise/open-data/
 - Markdown mirror: https://app.haotool.org/ratewise/index.md
-- Health probe: https://app.haotool.org/ratewise/__network_probe__
+- FX health: https://app.haotool.org/ratewise/api/v3/status.json
+- FX agent operations: https://app.haotool.org/ratewise/api/v3/openapi.json
+- App connectivity: https://app.haotool.org/ratewise/__network_probe__
 
 ## Guidance
 
-Use the OpenAPI document before calling data endpoints. Treat all rates as reference values; actual transactions depend on the financial institution.
+Use rates to select a quote. Pass its convertParams with amount and mode to convert. Never guess a channel on 422. Refresh and reconfirm on 409. Treat all rates as reference values; actual transactions depend on the financial institution.
 `,
 	},
 ];
@@ -412,6 +415,7 @@ function createApiCatalogResponse(url, workerStart) {
 			{
 				anchor: ratewiseBase,
 				'service-desc': [
+					{ href: FX_DIRECTORY.links.agentOpenapi.href, type: 'application/vnd.oai.openapi+json' },
 					{
 						href: `${ratewiseBase}openapi.json`,
 						type: 'application/vnd.oai.openapi+json',
@@ -821,9 +825,12 @@ function stripOriginLeakHeaders(response) {
  */
 /** 解析 v3 公開路徑；null 表示不歸 v3 handler（非 canonical host、非 API 前綴或 Pages 資源）。 */
 function resolveFxV3Route(url) {
-	if (url.host !== APP_HOST || !url.pathname.startsWith(FX_V3_PUBLIC_PREFIX)) return null;
+	if (url.host !== APP_HOST) return null;
+	if (url.pathname === FX_V3_PUBLIC_PREFIX.slice(0, -1)) return { kind: 'directory', relativePath: '' };
+	if (!url.pathname.startsWith(FX_V3_PUBLIC_PREFIX)) return null;
 	const relativePath = url.pathname.slice(FX_V3_PUBLIC_PREFIX.length);
 	if (FX_V3_PAGES_PATHS.has(relativePath)) return null;
+	if (!relativePath) return { kind: 'directory', relativePath };
 	if (relativePath === 'current.json') return { kind: 'pointer', relativePath };
 	if (FX_V3_QUERY_PATHS.has(relativePath)) return { kind: 'query', relativePath };
 	const objectMatch = FX_V3_OBJECT_PATH.exec(relativePath);
@@ -836,6 +843,7 @@ function fxV3Response(body, status, headers, workerStart) {
 		status,
 		headers: {
 			...FX_V3_CORS_HEADERS,
+			Link: FX_V3_DISCOVERY_LINK,
 			'X-Content-Type-Options': 'nosniff',
 			'Cross-Origin-Resource-Policy': 'cross-origin',
 			'X-Security-Policy-Version': SECURITY_POLICY_VERSION,
@@ -919,6 +927,7 @@ const FX_V3_UPSTREAM_PROBLEMS = {
 function fxV3ProblemResponse({ status, body }, workerStart) {
 	const headers = { 'Content-Type': 'application/problem+json; charset=utf-8', 'Cache-Control': 'no-store' };
 	if (status === 503) headers['Retry-After'] = '60';
+	if (body.lastKnownGood) headers[FX_V3_LKG_HEADER] = 'true';
 	return fxV3Response(JSON.stringify(body), status, headers, workerStart);
 }
 
@@ -966,6 +975,7 @@ const FX_V3_LKG_CACHE_CONTROL = 'public, max-age=86400';
 const FX_V3_LKG_HEADER = 'X-FX-Last-Known-Good';
 /** RFC 8288／8631 探索連結：只讀標頭的 agent 也能找到精簡端點、規格與文件。 */
 const FX_V3_DISCOVERY_LINK = [
+	`<${FX_DIRECTORY.links.agentOpenapi.href}>; rel="service-desc"; type="application/vnd.oai.openapi+json"`,
 	`<${FX_PUBLISHER.termsUrl}>; rel="terms-of-service"`,
 	`<${FX_V3_DISCOVERY_LINKS.summary.href}>; rel="alternate"; type="application/json"; title="summary"`,
 	`<${FX_V3_DISCOVERY_LINKS.openapi.href}>; rel="service-desc"; type="application/openapi+json"`,
@@ -1062,10 +1072,12 @@ async function handleFxV3Query(request, url, route, workerStart, ctx) {
 	const loaded = await loadFxV3Release(url.origin, ctx);
 	if (!loaded.release) return fxV3ProblemResponse(upstreamProblem(loaded.status === 404 ? 502 : loaded.status), workerStart);
 	const view = renderFxV3View(route.relativePath, loaded.release, query);
+	const isQuoteQuery = route.relativePath === 'rates' || route.relativePath === 'convert';
+	if (isQuoteQuery) view.body.lastKnownGood = Boolean(loaded.lastKnownGood);
 	if (view.status !== 200) return fxV3ProblemResponse(view, workerStart);
 	const headers = {
 		'Content-Type': 'application/json; charset=utf-8',
-		'Cache-Control': loaded.lastKnownGood ? 'no-store' : FX_V3_POINTER_CACHE_CONTROL,
+		'Cache-Control': loaded.lastKnownGood || isQuoteQuery ? 'no-store' : FX_V3_POINTER_CACHE_CONTROL,
 		...(loaded.lastKnownGood ? { [FX_V3_LKG_HEADER]: 'true' } : {}),
 		Link: `${FX_V3_DISCOVERY_LINK}, <${view.body.manifest.url}>; rel="describedby"`,
 	};
@@ -1085,6 +1097,14 @@ async function handleFxV3Request(request, url, route, workerStart, ctx) {
 		const response = fxV3ProblemResponse(problem, workerStart);
 		response.headers.set('Allow', 'GET, HEAD, OPTIONS');
 		return response;
+	}
+	if (route.kind === 'directory') {
+		return fxV3Response(
+			request.method === 'HEAD' ? null : JSON.stringify(FX_DIRECTORY),
+			200,
+			{ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+			workerStart,
+		);
 	}
 	if (route.kind === 'not_found') {
 		return fxV3ProblemResponse(fxProblem('not-found', `未提供 ${route.relativePath}；可用端點見 OpenAPI。`), workerStart);
@@ -1265,7 +1285,8 @@ export default {
 
 		const fxV3Route = resolveFxV3Route(url);
 		if (fxV3Route !== null) {
-			return handleFxV3Request(request, url, fxV3Route, workerStart, ctx);
+			const response = await handleFxV3Request(request, url, fxV3Route, workerStart, ctx);
+			return request.method === 'HEAD' && response.body ? new Response(null, response) : response;
 		}
 
 		const fetchStart = performance.now();

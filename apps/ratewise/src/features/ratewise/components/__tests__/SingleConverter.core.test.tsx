@@ -109,44 +109,43 @@ describe('SingleConverter - 核心功能測試', () => {
   });
 
   describe('貨幣選擇', () => {
-    it('should call onFromCurrencyChange when from currency changes', () => {
-      render(<SingleConverter {...mockProps} />);
-
-      const fromSelect = screen.getByLabelText('選擇來源貨幣');
-      fireEvent.change(fromSelect, { target: { value: 'EUR' } });
-
-      expect(mockProps.onFromCurrencyChange).toHaveBeenCalledWith('EUR');
+    it.each([
+      ['選擇來源貨幣', 'EUR', mockProps.onFromCurrencyChange],
+      ['選擇目標貨幣', 'JPY', mockProps.onToCurrencyChange],
+    ] as const)('%s 可以從完整清單切換並把焦點還給觸發器', (label, next, callback) => {
+      render(<SingleConverter {...mockProps} favorites={['EUR', 'JPY']} />);
+      const trigger = screen.getByRole('combobox', { name: label });
+      fireEvent.click(trigger);
+      const modal = screen.getByRole('dialog', { name: label });
+      const codes = within(modal)
+        .getAllByRole('button')
+        .flatMap((button) => button.dataset['currency'] ?? []);
+      expect([...codes].sort()).toEqual(Object.keys(CURRENCY_DEFINITIONS).sort());
+      expect(codes.slice(0, 3)).toEqual(['TWD', 'EUR', 'JPY']);
+      fireEvent.click(within(modal).getByRole('button', { name: new RegExp(next) }));
+      expect(callback).toHaveBeenCalledExactlyOnceWith(next);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
     });
 
-    it('should call onToCurrencyChange when to currency changes', () => {
+    it('選到另一側幣別時交換方向，不會留下相同幣別', () => {
       render(<SingleConverter {...mockProps} />);
-
-      const toSelect = screen.getByLabelText('選擇目標貨幣');
-      fireEvent.change(toSelect, { target: { value: 'JPY' } });
-
-      expect(mockProps.onToCurrencyChange).toHaveBeenCalledWith('JPY');
+      fireEvent.click(screen.getByLabelText('選擇目標貨幣'));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /TWD/ }));
+      expect(mockProps.onSwapCurrencies).toHaveBeenCalledTimes(1);
+      expect(mockProps.onToCurrencyChange).not.toHaveBeenCalled();
     });
-
-    it('should render all currency options in both selects', { timeout: 15000 }, () => {
+    it('支援別名與全形代碼，不在輸入法組字期間確認', () => {
       render(<SingleConverter {...mockProps} />);
-
-      const fromSelect = screen.getByLabelText('選擇來源貨幣');
-      const toSelect = screen.getByLabelText('選擇目標貨幣');
-
-      const currencyCodes = Object.keys(CURRENCY_DEFINITIONS);
-
-      // 只取一次 options 以避免重複 DOM 查詢
-      const fromOptions = within(fromSelect as HTMLElement).getAllByRole('option');
-      const toOptions = within(toSelect as HTMLElement).getAllByRole('option');
-
-      const fromValues = fromOptions.map((opt) => (opt as HTMLOptionElement).value);
-      const toValues = toOptions.map((opt) => (opt as HTMLOptionElement).value);
-
-      // 驗證所有貨幣都存在
-      currencyCodes.forEach((code) => {
-        expect(fromValues).toContain(code);
-        expect(toValues).toContain(code);
-      });
+      fireEvent.click(screen.getByLabelText('選擇目標貨幣'));
+      const search = screen.getByRole('searchbox');
+      fireEvent.change(search, { target: { value: '日幣' } });
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: /JPY/ })).toBeVisible();
+      fireEvent.change(search, { target: { value: 'ｋｒｗ' } });
+      fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
+      expect(mockProps.onToCurrencyChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(search, { key: 'Enter' });
+      expect(mockProps.onToCurrencyChange).toHaveBeenCalledExactlyOnceWith('KRW');
     });
   });
 
@@ -202,7 +201,7 @@ describe('SingleConverter - 核心功能測試', () => {
       const quickTo = screen.getByTestId('quick-amounts-to');
       const swapButton = screen.getByTestId('swap-button');
 
-      // 隱藏優先順序：快速金額(來源) short → 快速金額(結果) tiny → 交換按鈕 micro
+      // 依序收合來源和結果快捷金額，最短高度仍能交換幣別。
       expect(quickFrom).toHaveClass(singleConverterLayoutTokens.quickAmounts.fromVisibility);
       expect(quickTo).toHaveClass(singleConverterLayoutTokens.quickAmounts.toVisibility);
       expect(swapButton).toHaveClass(singleConverterLayoutTokens.swap.visibility);

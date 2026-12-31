@@ -55,8 +55,8 @@ const Guide = () => {
         ogType="article"
       />
 
-      <div className="min-h-screen bg-page-gradient">
-        <div className="container mx-auto max-w-5xl px-4 py-8">
+      <div className="min-h-screen">
+        <div className="fx-reading container mx-auto max-w-5xl px-4 py-8">
           <PageNavHeader
             breadcrumbItems={[
               { label: t('nav.home'), href: '/' },
@@ -89,7 +89,7 @@ const Guide = () => {
           </div>
 
           <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-            <aside className="lg:sticky lg:top-6 lg:self-start">
+            <aside className="lg:sticky lg:top-20 lg:self-start">
               <div className="card p-4">
                 <h2 className="mb-3 text-lg font-semibold text-text">快速導航</h2>
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
@@ -97,7 +97,7 @@ const Guide = () => {
                     <a
                       key={step.position}
                       href={`#step-${step.position}`}
-                      className="text-sm text-primary hover:text-primary/80 hover:underline"
+                      className="fx-step-link text-sm text-primary hover:underline"
                     >
                       {step.position}. {step.name}
                     </a>

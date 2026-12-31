@@ -104,6 +104,15 @@ describe('SingleConverter - 趨勢圖載入測試', () => {
   });
 
   describe('歷史數據載入', () => {
+    it('走勢變化對應實際首尾日期，切換報價時不顯示舊序列數值', async () => {
+      const { rerender } = render(<SingleConverter {...mockProps} />);
+      await flush();
+      expect(screen.getByTestId('fx-trend-range')).toHaveTextContent('11/27');
+      expect(screen.getByTestId('fx-trend-range')).toHaveTextContent('11/28');
+      expect(screen.getByTestId('fx-trend-range')).toHaveTextContent('-0.32%');
+      rerender(<SingleConverter {...mockProps} rateMode="mid" />);
+      expect(screen.queryByTestId('fx-trend-range')).not.toBeInTheDocument();
+    });
     it('掛載後依報價序列與匯率模式載入歷史', async () => {
       render(<SingleConverter {...mockProps} rateMode="mid" />);
       await flush();

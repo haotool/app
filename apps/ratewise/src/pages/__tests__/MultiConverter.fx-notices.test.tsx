@@ -78,6 +78,8 @@ afterEach(() => vi.useRealTimers());
 
 it('refreshes the freshness notice as the clock crosses the stale threshold', () => {
   vi.useFakeTimers();
+  // 固定銀行營業日白天，避免跨過週末與非更新時段。
+  vi.setSystemTime('2027-01-06T12:00:00+08:00');
   const now = Date.now();
   fxState.quotes = normalizeQuote({
     providerId: 'bot',

@@ -2,7 +2,7 @@
  * Vite React SSG Entry Point
  *
  * 使用 ViteReactSSG() 進行 SSG 預渲染，保留所有初始化邏輯。
- * 抑制 React Hydration #418 預期錯誤（SSG + 動態內容固有差異）。
+ * 預渲染內容與路徑一致才交給 React 接手。
  */
 
 // IMPORTANT: This MUST be the first import to suppress hydration warnings
@@ -130,6 +130,15 @@ export const createRoot = ViteReactSSG(
   ({ isClient }) => {
     // Client-side initialization
     if (isClient) {
+      // SPA 主機或離線導覽可能把首頁 HTML 回給子路徑。此時由 SSG 改走
+      // client render，保留原畫面直到正確頁面就緒，不讓 React 拿首頁來 hydrate 子頁。
+      const basePath = new URL(import.meta.env.BASE_URL || '/', window.location.origin).pathname;
+      if (window.location.pathname.replace(/\/+$/, '') !== basePath.replace(/\/+$/, '')) {
+        document
+          .getElementById('homepage-seo-heading')
+          ?.closest('#root[data-server-rendered="true"]')
+          ?.removeAttribute('data-server-rendered');
+      }
       const theme = loadThemeConfig();
       if (theme.style === 'custom') {
         applyTheme(theme);

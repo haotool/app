@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error Worker 由 Cloudflare runtime 執行，這裡以整合測試方式直接匯入 JS 檔。
 import worker from '../../../../security-headers/src/worker.js';
@@ -101,6 +103,162 @@ describe('匯率 API v3 查詢層（latest／rates／convert）', () => {
   afterEach(() => {
     vi.useRealTimers();
     globalThis.fetch = originalFetch;
+  });
+
+  it('根目錄免上游即可找到規格與操作入口，HEAD 包含探索連結且沒有正文', async () => {
+    globalThis.fetch = vi.fn();
+    const response = await get('');
+    expect(response.status).toBe(200);
+    const directory = await response.json();
+    expect(directory.links.agentOpenapi.href).toBe(API + 'openapi.json');
+    const alias = await worker.fetch(new Request(API.slice(0, -1)));
+    expect(await alias.json()).toEqual(directory);
+    expect(directory.links.status.href).toBe(API + 'status.json');
+    expect(directory.operations.convert.required).toEqual(['from', 'to', 'amount']);
+    expect(directory.operations.rates.href).toBe(API + 'rates');
+    for (const path of ['', 'rates?from=JPY', 'unknown']) {
+      const head = await get(path, { method: 'HEAD' });
+      expect(head.status).toBe(path === '' ? 200 : path === 'unknown' ? 404 : 400);
+      expect(head.headers.get('link')).toContain('rel="service-desc"');
+      expect(await head.text()).toBe('');
+    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it('精簡版規格與完整規格、探索目錄一致，僅列可由代理使用的 v3 操作', async () => {
+    const directory = (await (await get('')).json()) as {
+      operations: Record<string, { parameters: string[]; required: string[] }>;
+    };
+    const load = (path: string) =>
+      JSON.parse(readFileSync(resolve(__dirname, '../../public', path), 'utf8'));
+    const spec = load('api/v3/openapi.json');
+    const full = load('openapi.json');
+    const prefix = '/ratewise/api/v3/';
+    expect(Object.keys(spec.paths as object).sort()).toEqual(
+      ['', ...Object.keys(directory.operations)].map((k) => prefix + k).sort(),
+    );
+    for (const [key, entry] of Object.entries(directory.operations)) {
+      const path = prefix + key;
+      expect(spec.paths[path]).toEqual(full.paths[path]);
+      const op = spec.paths[path].get;
+      const params: { name: string; required: boolean }[] = op.parameters ?? [];
+      expect(params.map((p) => p.name).sort()).toEqual([...entry.parameters].sort());
+      expect(
+        params
+          .filter((p) => p.required)
+          .map((p) => p.name)
+          .sort(),
+      ).toEqual([...entry.required].sort());
+      if (key === 'rates' || key === 'convert') expect(op.responses[409]).toBeDefined();
+    }
+    for (const ref of JSON.stringify(spec).matchAll(/"#\/components\/schemas\/([^"]+)"/g)) {
+      expect(spec.components.schemas[ref[1] ?? '']).toBeDefined();
+    }
+    expect(spec.components.schemas.QuoteCandidate.required).toContain('convertParams');
+    expect(spec.components.schemas.Problem.properties.code.enum).toContain('release-changed');
+    expect(spec.components.schemas.ConvertResult.required).toContain('priceSide');
+  });
+
+  it('rates 候選可原樣交給 convert，使用者選定業者、方向與同版牌告', async () => {
+    const { releaseId } = await buildRelease();
+    for (const [from, to, side] of [
+      ['TWD', 'JPY', 'providerSellPrice'],
+      ['JPY', 'TWD', 'providerBuyPrice'],
+    ] as const) {
+      const response = await get(`rates?from=${from}&to=${to}`);
+      const rates = await response.json();
+      expect(rates.candidates).toHaveLength(2);
+      expect(rates.lastKnownGood).toBe(false);
+      for (const candidate of rates.candidates) {
+        expect(candidate.convertParams).toMatchObject({
+          from,
+          to,
+          expectedReleaseId: releaseId,
+          provider: 'bot',
+          quoteId: candidate.quoteId,
+        });
+        expect(candidate.convertParams).not.toHaveProperty('branchId');
+        const query = new URLSearchParams({
+          ...(candidate.convertParams as Record<string, string>),
+          amount: '10000',
+          mode: 'EXACT_OUT',
+        });
+        const result = await get('convert?' + query.toString());
+        expect(result.status).toBe(200);
+        expect(result.headers.get('cache-control')).toBe('no-store');
+        expect(await result.json()).toMatchObject({
+          releaseId,
+          quoteId: candidate.quoteId,
+          toAmount: '10000',
+          mode: 'EXACT_OUT',
+          priceSide: side,
+          providerCheckStatus: 'ok',
+          freshness: 'fresh',
+          publisher: { termsUrl: expect.stringMatching(/api-terms/) },
+        });
+      }
+    }
+  });
+
+  it('同一組參數無法修復不適用的金額，只有多筆符合時才指引選價', async () => {
+    await buildRelease();
+    const response = await get(
+      'convert?from=TWD&to=JPY&deliveryMethod=cash&amount=9007199254740991',
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      code: 'quote-not-applicable',
+      nextAction: 'check_conditions',
+    });
+    const decimal = await get(
+      'convert?from=TWD&to=JPY&deliveryMethod=cash&amount=100.5&mode=EXACT_OUT',
+    );
+    expect(await decimal.json()).toMatchObject({ toAmount: '100.5', fromAmount: '20.99' });
+    expect((await get('status.json?v=1')).status).toBe(400);
+  });
+
+  it('422 候選保留金額與模式，版本改變時回 409，不能自動改價', async () => {
+    const { releaseId } = await buildRelease();
+    const problem = await (await get('convert?from=twd&to=jpy&amount=10000&mode=EXACT_OUT')).json();
+    expect(problem.nextAction).toBe('choose_quote');
+    const params = new URLSearchParams(
+      problem.candidates[0].convertParams as Record<string, string>,
+    );
+    expect(params.get('mode')).toBe('EXACT_OUT');
+    expect(params.get('amount')).toBe('10000');
+    expect((await get('convert?' + params.toString())).status).toBe(200);
+    params.set('expectedReleaseId', 'f'.repeat(64));
+    const conflict = await get('convert?' + params.toString());
+    expect(conflict.status).toBe(409);
+    expect(conflict.headers.get('cache-control')).toBe('no-store');
+    const detail = await conflict.json();
+    expect(detail).toMatchObject({
+      code: 'release-changed',
+      nextAction: 'refresh_rates',
+      expectedReleaseId: 'f'.repeat(64),
+      releaseId,
+    });
+    expect(detail).not.toHaveProperty('toAmount');
+    params.set('expectedReleaseId', releaseId);
+    params.set('provider', 'moneybox');
+    expect((await get('convert?' + params.toString())).status).toBe(404);
+  });
+
+  it('無效查詢在讀取上游前回報逐欄代碼，貨幣限 ASCII，0 是有效金額', async () => {
+    await buildRelease();
+    const response = await get(
+      'convert?from=ßa&to=JPY&amount=1e3&expectedReleaseId=x&to=JPY&junk=1',
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).invalidParams).toEqual([
+      expect.objectContaining({ name: 'from', code: 'invalid_value' }),
+      expect.objectContaining({ name: 'amount', code: 'invalid_value' }),
+      expect.objectContaining({ name: 'expectedReleaseId', code: 'invalid_value' }),
+      expect.objectContaining({ name: 'to', code: 'duplicate' }),
+      expect.objectContaining({ name: 'junk', code: 'unsupported' }),
+    ]);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect((await get('convert?from=TWD&to=JPY&deliveryMethod=cash&amount=0')).status).toBe(200);
   });
 
   it('latest.json 一次回傳同一 release 的全部報價，附 manifest 連結與 release ETag', async () => {
@@ -347,6 +505,19 @@ describe('匯率 API v3 查詢層（latest／rates／convert）', () => {
       const degraded = await get('status.json');
       expect(degraded.headers.get('x-fx-last-known-good')).toBe('true');
       expect(degraded.headers.get('cache-control')).toBe('no-store');
+      expect(await degraded.json()).toMatchObject({ lastKnownGood: true });
+      for (const method of ['GET', 'HEAD']) {
+        for (const [suffix, status] of [
+          ['', 422],
+          ['&expectedReleaseId=' + 'f'.repeat(64), 409],
+        ] as const) {
+          const error = await get('convert?from=TWD&to=JPY&amount=10' + suffix, { method });
+          expect(error.status).toBe(status);
+          expect(error.headers.get('x-fx-last-known-good')).toBe('true');
+          if (method === 'GET') expect(await error.json()).toMatchObject({ lastKnownGood: true });
+          else expect(await error.text()).toBe('');
+        }
+      }
     } finally {
       vi.unstubAllGlobals();
     }

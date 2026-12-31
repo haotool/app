@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { SingleConverter } from '../SingleConverter';
 import type { CurrencyCode } from '../../types';
@@ -65,12 +65,6 @@ vi.mock('lightweight-charts', () => ({
 }));
 
 describe('SingleConverter - 趨勢圖整合測試', () => {
-  const flushDeferredTrendLoad = async () => {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    });
-  };
-
   const twdUsdQuote = boardQuote('TWD', 'USD', '0.0322');
   const history = [
     { date: '2025-10-14', rate: '0.0322' },
@@ -109,7 +103,6 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
   describe('歷史匯率自動載入', () => {
     it('應在組件掛載時依報價序列載入已驗證歷史', async () => {
       render(<SingleConverter {...mockProps} />);
-      await flushDeferredTrendLoad();
 
       await waitFor(() => {
         expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledWith(
@@ -123,7 +116,6 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
       vi.mocked(fxSnapshotService.fetchFxHistory).mockRejectedValue(new Error('Network error'));
 
       expect(() => render(<SingleConverter {...mockProps} />)).not.toThrow();
-      await flushDeferredTrendLoad();
 
       await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalled());
       expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
@@ -136,17 +128,16 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
 
     it('無可用報價時不請求歷史', async () => {
       render(<SingleConverter {...mockProps} fxQuote={null} />);
-      await flushDeferredTrendLoad();
 
+      // 等待延後載入的分支已實際完成，再確認沒有送出歷史請求。
+      expect(await screen.findByText('尚無此方向的可驗證歷史。')).toBeInTheDocument();
       expect(fxSnapshotService.fetchFxHistory).not.toHaveBeenCalled();
-      expect(screen.getByText('尚無此方向的可驗證歷史。')).toBeInTheDocument();
     });
   });
 
   describe('趨勢圖呈現狀態', () => {
     it('在取得歷史數據後會渲染迷你趨勢圖', async () => {
       render(<SingleConverter {...mockProps} />);
-      await flushDeferredTrendLoad();
 
       await waitFor(() => expect(screen.getByTestId('mini-trend-chart')).toBeInTheDocument(), {
         timeout: 10000,
@@ -157,10 +148,9 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
       vi.mocked(fxSnapshotService.fetchFxHistory).mockResolvedValue([]);
 
       render(<SingleConverter {...mockProps} />);
-      await flushDeferredTrendLoad();
 
       await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalled());
-      expect(screen.getByText('尚無此方向的可驗證歷史。')).toBeInTheDocument();
+      expect(await screen.findByText('尚無此方向的可驗證歷史。')).toBeInTheDocument();
       expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
     });
 
@@ -171,7 +161,6 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
       ] as never);
 
       render(<SingleConverter {...mockProps} />);
-      await flushDeferredTrendLoad();
 
       await waitFor(() => expect(screen.getByText('歷史含缺值，暫不連線。')).toBeInTheDocument());
       expect(screen.queryByTestId('mini-trend-chart')).not.toBeInTheDocument();
@@ -184,7 +173,6 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
       const { rerender } = render(
         <SingleConverter {...mockProps} onSwapCurrencies={onSwapCurrencies} />,
       );
-      await flushDeferredTrendLoad();
       await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1));
 
       fireEvent.click(screen.getByLabelText('交換幣別'));
@@ -201,7 +189,6 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
           onSwapCurrencies={onSwapCurrencies}
         />,
       );
-      await flushDeferredTrendLoad();
 
       await waitFor(() => {
         expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(2);
@@ -214,7 +201,6 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
 
     it('應該在貨幣改變時顯示新的匯率並重新載入趨勢', async () => {
       const { rerender } = render(<SingleConverter {...mockProps} />);
-      await flushDeferredTrendLoad();
       await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1));
       expect(screen.getByText(/1 USD =/)).toBeInTheDocument();
 
@@ -226,17 +212,15 @@ describe('SingleConverter - 趨勢圖整合測試', () => {
           fxEstimate={boardEstimate('TWD', 'EUR', '0.0277')}
         />,
       );
-      await flushDeferredTrendLoad();
 
-      await waitFor(() => expect(screen.getByText(/1 EUR =/)).toBeInTheDocument());
-      expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(2));
+      expect(screen.getByText(/1 EUR =/)).toBeInTheDocument();
     });
   });
 
   describe('無需刷新頁面的自動更新機制', () => {
     it('試算匯率更新時即時顯示，同一報價序列不重新載入歷史', async () => {
       const { rerender } = render(<SingleConverter {...mockProps} />);
-      await flushDeferredTrendLoad();
       await waitFor(() => expect(fxSnapshotService.fetchFxHistory).toHaveBeenCalledTimes(1));
 
       rerender(

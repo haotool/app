@@ -370,7 +370,7 @@ function CopyButton({ text, className = '' }: { text: string; className?: string
       type="button"
       onClick={handleCopy}
       aria-label={copied ? '已複製' : '複製'}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
         copied
           ? 'bg-primary/10 text-primary-on-surface'
           : 'bg-surface text-text-muted hover:text-text'
@@ -390,7 +390,10 @@ function CopyButton({ text, className = '' }: { text: string; className?: string
 function UrlRow({ label, url }: { label: string; url: string }) {
   return (
     <div className="min-w-0">
-      <div className="mb-1 text-xs text-text-muted">{label}</div>
+      <div className="flex items-center justify-between gap-2 text-sm font-medium">
+        <span>{label}</span>
+        <CopyButton text={url} />
+      </div>
       <div className="flex min-w-0 items-center gap-2 rounded-xl bg-background px-3 py-2">
         <a
           href={url}
@@ -400,7 +403,6 @@ function UrlRow({ label, url }: { label: string; url: string }) {
         >
           {url}
         </a>
-        <CopyButton text={url} />
       </div>
     </div>
   );
@@ -424,7 +426,7 @@ function Disclosure({
         <span className="min-w-0 flex-1 break-words font-medium text-text">{title}</span>
         {meta && <span className="shrink-0 text-xs text-text-muted">{meta}</span>}
         <ChevronDown
-          className="h-4 w-4 shrink-0 text-text-muted transition-transform group-open:rotate-180"
+          className="h-4 w-4 shrink-0 text-text-muted transition-transform fx-disclosure-chevron"
           aria-hidden
         />
       </summary>
@@ -473,32 +475,53 @@ function TabbedCodeExamples() {
   const [activeId, setActiveId] = useState<string>(CODE_EXAMPLES[0].id);
   const active = CODE_EXAMPLES.find((example) => example.id === activeId) ?? CODE_EXAMPLES[0];
 
+  function switchTab(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = CODE_EXAMPLES.length;
+    const next = {
+      ArrowLeft: (index + count - 1) % count,
+      ArrowRight: (index + 1) % count,
+      Home: 0,
+      End: count - 1,
+    }[event.key];
+    if (next === undefined) return;
+    const example = CODE_EXAMPLES[next];
+    if (!example) return;
+    event.preventDefault();
+    setActiveId(example.id);
+    document.getElementById(`example-tab-${example.id}`)?.focus();
+  }
+
   return (
-    <div className="max-w-full overflow-hidden rounded-2xl bg-surface">
-      <div className="flex min-w-0 items-center gap-1 overflow-x-auto px-2 pt-2" role="tablist">
-        {CODE_EXAMPLES.map((ex) => (
+    <div className="fx-code-samples max-w-full overflow-hidden rounded-2xl bg-surface">
+      <div className="grid grid-cols-4 gap-1 p-2" role="tablist" aria-label="程式碼範例">
+        {CODE_EXAMPLES.map((ex, index) => (
           <button
             key={ex.id}
             type="button"
+            id={`example-tab-${ex.id}`}
             role="tab"
             aria-selected={activeId === ex.id}
+            aria-controls={`example-panel-${ex.id}`}
+            tabIndex={activeId === ex.id ? 0 : -1}
+            onKeyDown={(event) => switchTab(event, index)}
             onClick={() => setActiveId(ex.id)}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-              activeId === ex.id ? 'bg-background text-text' : 'text-text-muted hover:text-text'
-            }`}
+            className="min-h-11 rounded-lg text-sm font-semibold text-text-muted transition-colors hover:text-text aria-selected:bg-primary/10 aria-selected:text-primary"
           >
             {ex.label}
           </button>
         ))}
-        <span className="ml-auto pl-2">
-          <CopyButton text={active.code} className="bg-background" />
-        </span>
+      </div>
+      <div className="flex items-center justify-between gap-2 px-3">
+        <span className="font-mono text-xs text-text-muted">{active.label}</span>
+        <CopyButton key={active.id} text={active.code} className="bg-background" />
       </div>
       {/* 所有 code panel 保留在 DOM，讓 prerender HTML 與輔助工具可讀取完整內容。 */}
       {CODE_EXAMPLES.map((example) => (
         <pre
           key={example.id}
           role="region"
+          tabIndex={0}
+          id={`example-panel-${example.id}`}
           aria-label={`程式碼範例：${example.label}`}
           hidden={example.id !== activeId}
           className="m-2 max-w-full overflow-x-auto rounded-xl bg-background p-4 text-label leading-relaxed text-text"
@@ -612,7 +635,7 @@ const OpenData = () => {
       />
 
       <div className="min-h-screen bg-background">
-        <div className="container mx-auto max-w-3xl px-4 pt-8 pb-10">
+        <div className="fx-reading container mx-auto max-w-3xl px-4 pt-8 pb-10">
           {/* 頁面頂部導航：返回 + 麵包屑（PageNavHeader SSOT 模組）。 */}
           <PageNavHeader
             breadcrumbItems={[
@@ -629,7 +652,7 @@ const OpenData = () => {
               條款。
             </p>
             <p className="mt-3 text-sm font-medium text-text">
-              {SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD · 每 5 分鐘更新 · 免 API Key · CDN
+              {SUPPORTED_FOREIGN_CURRENCY_COUNT} 種外幣 + TWD · 台銀每 5 分鐘檢查 · 免 API Key · CDN
               加速
             </p>
           </header>
@@ -638,9 +661,19 @@ const OpenData = () => {
           <section className="mb-10">
             <SectionTitle desc={FX_V3_AVAILABILITY_NOTE}>快速開始</SectionTitle>
             <div className="mb-3 space-y-3 rounded-2xl bg-surface p-4">
+              <UrlRow label="API 入口" url={RATES_API.v3Directory} />
+              <UrlRow label="查價與試算規格（OpenAPI 3.1）" url={RATES_API.v3AgentOpenApi} />
+              <UrlRow label="列出候選報價（rates）" url={RATES_API.v3RatesExample} />
               <UrlRow label="一次試算（convert）" url={RATES_API.v3ConvertExample} />
               <UrlRow label="可驗證入口：v3 current（SHA-256）" url={RATES_API.v3Current} />
             </div>
+            <p className="mb-3 text-sm leading-relaxed text-text">
+              from 是支付幣別，to 是取得幣別。指定支付金額用 EXACT_IN，指定收款金額用 EXACT_OUT。
+              先向 rates 查價，再將所選報價的 convertParams 加上 amount 與 mode 送至 convert。
+              若收到 422 ambiguous-quote，請確認業者、地點與交付方式。若收到
+              409，請重新查價並確認新報價。 報價時間以 sourcePublishedAt 為準，排程檢查狀態請另查
+              status.json。
+            </p>
             <TabbedCodeExamples />
           </section>
 
@@ -818,7 +851,11 @@ const OpenData = () => {
                       <span>{snippet.label}</span>
                       <CopyButton text={snippet.code} className="bg-background" />
                     </div>
-                    <pre className="overflow-x-auto rounded-xl bg-background p-3 text-label text-text">
+                    <pre
+                      tabIndex={0}
+                      aria-label={snippet.label}
+                      className="overflow-x-auto rounded-xl bg-background p-3 text-label text-text"
+                    >
                       <code>{snippet.code}</code>
                     </pre>
                   </div>

@@ -130,3 +130,18 @@ describe('CurrencyLandingPage', () => {
     ).not.toThrow();
   });
 });
+
+it.each([
+  ['to-twd', 'KRW', 'TWD'],
+  ['twd-to-foreign', 'TWD', 'KRW'],
+] as const)('幣對頁入口依 %s 帶入實際換算方向', (direction, from, to) => {
+  render(
+    <MemoryRouter>
+      <CurrencyLandingPage {...BASE_PROPS} direction={direction} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('link', { name: /開始換算/ })).toHaveAttribute(
+    'href',
+    `/?from=${from}&to=${to}`,
+  );
+});

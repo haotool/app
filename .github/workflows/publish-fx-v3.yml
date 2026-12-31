@@ -17,6 +17,10 @@ on:
         description: 'v3 provider id（bot / moneybox）'
         required: true
         type: string
+      bank-observed-at:
+        description: '臺銀最近通過下載及比對的牌告時間（同價時仍記錄）'
+        type: string
+        required: false
       fetch-failed:
         description: '同一 run 的 v2 抓取是否失敗（記錄為 provider checkStatus）'
         required: true
@@ -122,6 +126,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           FX_PROVIDER: ${{ inputs.provider }}
+          BANK_OBSERVED_AT: ${{ inputs.bank-observed-at }}
           FX_CHECK_OK: ${{ !inputs.fetch-failed && steps.publish.outcome == 'success' && steps.verify.outcome == 'success' && steps.commit.outcome == 'success' }}
           GIT_PUSH_TOKEN: ${{ github.token }}
         run: node _fx-code/scripts/publish-fx-status.mjs

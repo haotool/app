@@ -91,7 +91,7 @@ describe('animations', () => {
     });
 
     it('should define inactive opacity', () => {
-      expect(segmentedSwitch.inactiveOpacity).toBe(0.6);
+      expect(segmentedSwitch.inactiveOpacity).toBe(0.85);
     });
 
     it('should define hover and tap micro-interactions', () => {
@@ -100,7 +100,9 @@ describe('animations', () => {
     });
 
     it('should define consistent container and indicator classes', () => {
-      expect(segmentedSwitch.containerClass).toContain('rounded-[20px]');
+      expect(segmentedSwitch.containerClass).toContain('rounded-2xl');
+      expect(segmentedSwitch.containerClass).toContain('fx-segments');
+      expect(segmentedSwitch.itemBaseClass).toContain('rounded-xl');
       expect(segmentedSwitch.indicatorClass).toContain('rounded-2xl');
       expect(segmentedSwitch.itemBaseClass).toContain('flex-1');
     });

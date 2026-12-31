@@ -452,3 +452,14 @@ describe('OfflineIndicator', () => {
     });
   });
 });
+
+it('換算器離線提示可由鍵盤關閉，使用精簡版面', async () => {
+  sessionStorage.clear();
+  resetSessionDismissed();
+  render(<OfflineIndicator forceOffline compact />);
+  const status = await screen.findByRole('status');
+  expect(status).toHaveClass('fx-offline-status');
+  expect(status).toHaveTextContent('離線模式');
+  fireEvent.click(screen.getByRole('button', { name: /關閉/ }));
+  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+});

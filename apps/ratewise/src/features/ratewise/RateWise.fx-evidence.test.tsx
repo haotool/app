@@ -1,7 +1,7 @@
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { formatIsoTimestamp } from '../../utils/timeFormatter';
 import { normalizeQuote } from '@app/shared/fx';
 import { useConverterStore } from '../../stores/converterStore';
@@ -55,6 +55,9 @@ const rows = [
     sourcePublishedAt: now,
   }),
 ];
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
   fxState.rows = null;
   fxState.error = null;
@@ -406,3 +409,177 @@ it('cash substitution is shown as cash while the requested account preference is
   expect(screen.getByTestId('fx-quote-details')).toHaveTextContent('JPY無即期報價，改以現鈔計算');
   expect(screen.queryByRole('status', { name: '報價來源狀態' })).not.toBeInTheDocument();
 });
+
+it.each([
+  ['TWD', 'USD', 'auto', '32'],
+  ['USD', 'TWD', 'auto', '30'],
+  ['USD', 'TWD', 'sell', '32'],
+  ['TWD', 'USD', 'mid', null],
+] as const)(
+  '牌告比較以 %s → %s 的 %s 模式標記採用價格',
+  (fromCurrency, toCurrency, rateMode, expected) => {
+    fxState.rows = normalizeQuote({ ...source, sourcePublishedAt: now });
+    useConverterStore.setState({ fromCurrency, toCurrency, rateMode });
+    render(
+      <MemoryRouter>
+        <HelmetProvider>
+          <RateWise />
+        </HelmetProvider>
+      </MemoryRouter>,
+    );
+    const disclosure = screen.getByTestId('fx-quote-details');
+    const summary = disclosure.querySelector('summary');
+    expect(summary).toHaveTextContent('台灣銀行');
+    fireEvent.click(within(disclosure).getByText('報價詳情'));
+    expect(disclosure).toHaveTextContent('1 USD');
+    expect(disclosure).toHaveTextContent('TWD');
+    const applied = disclosure.querySelectorAll('[data-applied="true"]');
+    expect(applied).toHaveLength(expected ? 1 : 0);
+    if (expected) {
+      expect(applied[0]).toHaveTextContent(expected);
+      expect(applied[0]).toHaveTextContent('本次採用');
+    } else {
+      expect(disclosure).toHaveTextContent('參考中間價');
+    }
+  },
+);
+
+it('指定要買的日圓金額時，以台幣付款，不會反向出售日圓', async () => {
+  render(
+    <MemoryRouter initialEntries={['/?amount=10000&from=TWD&to=JPY&amountMode=target']}>
+      <HelmetProvider>
+        <RateWise />
+      </HelmetProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(screen.getByTestId('amount-output')).toHaveTextContent('10,000'));
+  expect(screen.getByTestId('amount-input')).toHaveTextContent('2,500');
+});
+
+it.each([
+  ['failed', 'ok', true],
+  ['carried_forward', 'ok', true],
+  ['ok', 'failed', false],
+] as const)('刷卡估算只提示臺銀的檢查狀態 %s，其他來源 %s', (bank, shop, warned) => {
+  useConverterStore.setState({ fromCurrency: 'TWD', toCurrency: 'JPY' });
+  // 固定在銀行營業日，避免由執行測試的當地日期決定警示。
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime('2027-01-04T10:00:00+08:00');
+  fxState.rows = normalizeQuote({
+    ...source,
+    subjectCurrency: 'JPY',
+    sourcePublishedAt: '2027-01-04T01:30:00.000Z',
+  });
+  fxState.providerStatuses = new Map([
+    ['bot', bank],
+    ['moneybox', shop],
+  ]);
+  render(
+    <MemoryRouter>
+      <HelmetProvider>
+        <RateWise />
+      </HelmetProvider>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '刷卡估算' }));
+  expect(screen.queryByTestId('fx-quote-details')).not.toBeInTheDocument();
+  const status = screen.queryByRole('status', { name: '報價來源狀態' });
+  if (warned) expect(status).toHaveTextContent('沿用上次驗證的牌告');
+  else expect(status).not.toBeInTheDocument();
+});
+
+it.each([
+  ['2027-01-03T15:00:00+08:00', false],
+  ['2027-01-04T10:00:00+08:00', true],
+] as const)('刷卡以實際即期來源時間判斷離線舊牌告，即使上次成功也不漏報 %s', (at, warned) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(at);
+  fxState.rows = [
+    ...normalizeQuote({
+      ...source,
+      subjectCurrency: 'JPY',
+      sourcePublishedAt: new Date(at).toISOString(),
+    }),
+    ...normalizeQuote({
+      ...source,
+      subjectCurrency: 'JPY',
+      deliveryMethod: 'account',
+      channel: 'online',
+      sourcePublishedAt: '2026-12-31T13:46:00.000Z',
+    }),
+  ];
+  fxState.providerStatuses = new Map([['bot', 'ok']]);
+  fxState.error = 'network';
+  useConverterStore.setState({ fromCurrency: 'TWD', toCurrency: 'JPY' });
+  render(
+    <MemoryRouter>
+      <HelmetProvider>
+        <RateWise />
+      </HelmetProvider>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: '刷卡估算' }));
+  const status = screen.queryByRole('status', { name: '報價來源狀態' });
+  if (warned) expect(status).toHaveTextContent('已超過更新門檻');
+  else expect(status).not.toBeInTheDocument();
+  expect(document.querySelector('.fx-card-source')).toHaveTextContent('12/31 21:46');
+});
+
+it('從指定金額開啟換算器時，保留即期偏好和日圓目標', async () => {
+  fxState.rows = [
+    ...rows,
+    ...normalizeQuote({
+      ...source,
+      subjectCurrency: 'JPY',
+      sourcePublishedAt: now,
+      deliveryMethod: 'account',
+      channel: 'online',
+      providerBuyPrice: '0.18',
+      providerSellPrice: '0.22',
+    }),
+  ];
+  useConverterStore.setState({ fromCurrency: 'TWD', toCurrency: 'JPY', rateType: 'spot' });
+  render(
+    <MemoryRouter initialEntries={['/?amount=10000&from=TWD&to=JPY&amountMode=target']}>
+      <HelmetProvider>
+        <RateWise />
+      </HelmetProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(screen.getByTestId('amount-output')).toHaveTextContent('10,000'));
+  expect(screen.getByTestId('amount-input')).toHaveTextContent('2,200');
+  expect(screen.getByRole('button', { name: /切換到即期/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(useConverterStore.getState().rateType).toBe('spot');
+});
+
+it.each([null, 'network'])(
+  '元旦保留最後營業日的牌告時間，單幣及刷卡都不顯示抓取警告 %s',
+  (error) => {
+    fxState.error = error;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime('2027-01-01T00:25:00+08:00');
+    useConverterStore.setState({ fromCurrency: 'TWD', toCurrency: 'JPY' });
+    fxState.rows = normalizeQuote({
+      ...source,
+      subjectCurrency: 'JPY',
+      sourcePublishedAt: '2026-12-31T13:46:00Z',
+      providerBuyPrice: '0.19430',
+      providerSellPrice: '0.20710',
+    });
+    fxState.providerStatuses = new Map([['bot', 'failed']]);
+    render(
+      <MemoryRouter>
+        <HelmetProvider>
+          <RateWise />
+        </HelmetProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('ratewise-data-source')).toHaveTextContent('2026/12/31 21:46');
+    expect(screen.queryByRole('status', { name: '報價來源狀態' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '刷卡估算' }));
+    expect(screen.queryByRole('status', { name: '報價來源狀態' })).not.toBeInTheDocument();
+  },
+);

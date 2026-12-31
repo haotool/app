@@ -2,6 +2,7 @@ export type FxHealthState = 'healthy' | 'delayed' | 'degraded' | 'unavailable' |
 export interface FxHeartbeatEntry {
   providerId: string;
   lastAttemptAt: string;
+  lastObservedPublishedAt?: string;
   lastCheckStatus: 'ok' | 'failed';
   lastSuccessfulCheckAt: string | null;
 }
@@ -17,7 +18,7 @@ export declare const FX_HEALTH_STATES: readonly FxHealthState[];
 export declare function isValidHeartbeat(value: unknown): value is FxHeartbeat;
 export declare function nextHeartbeat(
   previous: unknown,
-  input: { providerId: string; now: string; ok: boolean },
+  input: { providerId: string; now: string; ok: boolean; observedAt?: string },
 ): FxHeartbeat;
 export declare function providerHealth(input: {
   providerId: string;

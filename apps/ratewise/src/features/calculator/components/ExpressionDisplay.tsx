@@ -13,6 +13,7 @@
  */
 
 import { motion, AnimatePresence } from 'motion/react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { transitions } from '../../../config/animations';
 import type { ExpressionDisplayProps } from '../types';
@@ -35,11 +36,21 @@ import { formatCalculatorNumber, formatExpression } from '../utils/formatCalcula
 export function ExpressionDisplay({ expression, result, error, preview }: ExpressionDisplayProps) {
   const { t } = useTranslation();
 
+  const expressionRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const line = expressionRef.current;
+    if (line) {
+      line.scrollLeft = line.scrollWidth;
+      line.scrollTop = line.scrollHeight;
+    }
+  }, [expression]);
+
   return (
-    <div className="mb-6 space-y-2">
+    <div className="fx-calc-display space-y-2">
       {/* 表達式顯示區（套用千位分隔符，提升 UX 可讀性） */}
       <div className="min-h-[3rem] rounded-xl bg-neutral-bg px-4 py-3 relative">
         <div
+          ref={expressionRef}
           className="text-right text-2xl text-neutral-text-secondary font-mono tabular-nums overflow-x-auto scrollbar-hide"
           role="status"
           aria-label={t('calculator.currentExpression')}
@@ -55,7 +66,7 @@ export function ExpressionDisplay({ expression, result, error, preview }: Expres
 
         {/* 即時預覽（Apple 風格：淡化文字，顯示於表達式下方，含千位分隔符） */}
         <AnimatePresence>
-          {preview !== null && preview !== undefined && !result && (
+          {preview != null && result === null && !error && / [+×÷-] /.test(expression) && (
             <motion.div
               initial={{ opacity: 0, y: -5 }}
               animate={{ opacity: 1, y: 0 }}

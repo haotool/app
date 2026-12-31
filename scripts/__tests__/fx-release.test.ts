@@ -169,6 +169,28 @@ describe('v3 publication', () => {
     }
   });
 
+  it('台銀較舊或缺少掛牌時間的資料不可取代已有掛牌時間的 v3 快照', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fx-rollback-'));
+    try {
+      const now = '2026-12-31T18:58:29.000Z';
+      const current = {
+        timestamp: now,
+        sourcePublishedAt: '2026-12-31T18:26:00.000Z',
+        details: { JPY: { cash: { buy: '0.194', sell: '0.2068' } } },
+      };
+      await publishRelease(dir, { bot: current }, now);
+      const pointer = readFileSync(join(dir, 'current.json'), 'utf8');
+      for (const sourcePublishedAt of ['2026-12-31T13:46:00.000Z', null]) {
+        await expect(
+          publishRelease(dir, { bot: { ...current, sourcePublishedAt } }, now),
+        ).rejects.toThrow(/publication time/i);
+        expect(readFileSync(join(dir, 'current.json'), 'utf8')).toBe(pointer);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('does not write a new release when content and provider status are unchanged', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'fx-release-churn-'));
     const time = '2026-09-21T01:00:00Z';

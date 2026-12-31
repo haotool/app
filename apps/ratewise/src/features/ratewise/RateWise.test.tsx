@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { HelmetProvider } from 'react-helmet-async';
@@ -224,7 +224,8 @@ describe('RateWise Component', () => {
       const selects = screen.getAllByRole('combobox');
       const fromSelect = selects[0]!;
 
-      fireEvent.change(fromSelect, { target: { value: 'USD' } });
+      fireEvent.click(fromSelect);
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /USD/ }));
 
       // 來源貨幣統一存放於 Zustand persist 的 'ratewise-converter' key
       await waitFor(() => {
@@ -240,7 +241,8 @@ describe('RateWise Component', () => {
       const selects = screen.getAllByRole('combobox');
       const toSelect = selects[1]!;
 
-      fireEvent.change(toSelect, { target: { value: 'EUR' } });
+      fireEvent.click(toSelect);
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /EUR/ }));
 
       // 目標貨幣統一存放於 Zustand persist 的 'ratewise-converter' key
       await waitFor(() => {
@@ -258,7 +260,8 @@ describe('RateWise Component', () => {
       const selects = screen.getAllByRole('combobox');
       const fromSelect = selects[0]!;
 
-      fireEvent.change(fromSelect, { target: { value: 'USD' } });
+      fireEvent.click(fromSelect);
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /USD/ }));
 
       await waitFor(() => {
         expect(fromSelect).toHaveValue('USD');
@@ -271,7 +274,8 @@ describe('RateWise Component', () => {
       const selects = screen.getAllByRole('combobox');
       const toSelect = selects[1]!;
 
-      fireEvent.change(toSelect, { target: { value: 'EUR' } });
+      fireEvent.click(toSelect);
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /EUR/ }));
 
       await waitFor(() => {
         expect(toSelect).toHaveValue('EUR');
@@ -367,7 +371,7 @@ describe('RateWise Component', () => {
     it('swaps selected currencies when swap button is clicked', async () => {
       renderWithProviders(<RateWise />);
 
-      const [fromSelect, toSelect] = screen.getAllByRole('combobox') as HTMLSelectElement[];
+      const [fromSelect, toSelect] = screen.getAllByRole('combobox') as HTMLInputElement[];
       expect(fromSelect).toHaveValue('TWD');
       expect(toSelect).toHaveValue('JPY'); // 預設目標貨幣已更新為日圓（台灣人最熱門旅遊目的地）
 
@@ -375,7 +379,7 @@ describe('RateWise Component', () => {
       fireEvent.click(swapButton);
 
       await waitFor(() => {
-        const [updatedFrom, updatedTo] = screen.getAllByRole('combobox') as HTMLSelectElement[];
+        const [updatedFrom, updatedTo] = screen.getAllByRole('combobox') as HTMLInputElement[];
         expect(updatedFrom).toHaveValue('JPY');
         expect(updatedTo).toHaveValue('TWD');
       });

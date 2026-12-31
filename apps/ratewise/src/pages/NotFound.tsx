@@ -20,7 +20,7 @@ import { SEOHelmet } from '../components/SEOHelmet';
 export default function NotFound() {
   const { t } = useTranslation();
   return (
-    <main className="min-h-screen flex items-center justify-center bg-page-gradient px-4">
+    <main className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
       {/* SEO Configuration: noindex to prevent 404 pages from being indexed */}
       <SEOHelmet
         title="404 - 找不到頁面"
@@ -29,11 +29,11 @@ export default function NotFound() {
         robots="noindex, follow"
       />
 
-      <div className="max-w-md w-full text-center">
+      <div className="card p-6 sm:p-9 max-w-md w-full text-center">
         {/* 404 Error Display */}
         <div className="mb-8">
           <h1
-            className="text-9xl font-bold text-primary mb-4"
+            className="text-7xl font-bold tracking-tight text-primary mb-5 tabular-nums"
             aria-label={t('notFound.errorAriaLabel')}
           >
             404
@@ -46,7 +46,7 @@ export default function NotFound() {
         <div className="mb-8">
           <Link
             to="/"
-            className="inline-flex items-center justify-center px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors"
+            className="inline-flex items-center justify-center px-6 py-3 bg-primary-strong text-white font-semibold rounded-xl hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors"
           >
             {t('notFound.goHome')}
           </Link>
@@ -58,13 +58,13 @@ export default function NotFound() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to="/faq/"
-              className="px-4 py-2 text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-colors font-medium"
+              className="px-4 py-3 text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-colors font-medium"
             >
               {t('settings.faq')}
             </Link>
             <Link
               to="/about/"
-              className="px-4 py-2 text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-colors font-medium"
+              className="px-4 py-3 text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-colors font-medium"
             >
               {t('settings.aboutUs')}
             </Link>

@@ -9,7 +9,9 @@
  * @version 3.0.0
  */
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { CurrencySearch } from '../features/ratewise/components/CurrencySearch';
+import { useCurrencySearch } from '../features/ratewise/useCurrencySearch';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,7 +25,7 @@ import {
   type DraggableStateSnapshot,
 } from '@hello-pangea/dnd';
 import { motion } from 'motion/react';
-import { AlertCircle, RefreshCw, Star, Clock, Trash2 } from 'lucide-react';
+import { AlertCircle, RefreshCw, Star, Clock, Trash2, GripVertical } from 'lucide-react';
 import { segmentedSwitch, transitions } from '../config/animations';
 import { ConversionHistory } from '../features/ratewise/components/ConversionHistory';
 import { SEOHelmet } from '../components/SEOHelmet';
@@ -41,6 +43,9 @@ export default function Favorites() {
   const navigate = useNavigate();
   const isTestEnv = import.meta.env.MODE === 'test';
   const [isHydrated, setIsHydrated] = useState(isTestEnv);
+  const { query, setQuery, matches, filtering } = useCurrencySearch();
+  const clearDialog = useRef<HTMLDialogElement>(null);
+  const emptyAction = useRef<HTMLButtonElement>(null);
   const [activeTab, setActiveTab] = useState<'favorites' | 'history'>('favorites');
 
   // rateType 共用 converterStore，避免本頁與 RateWise/MultiConverter 之間漂移。
@@ -55,6 +60,8 @@ export default function Favorites() {
 
   const {
     favorites,
+    fromCurrency,
+    toCurrency,
     history,
     toggleFavorite,
     reorderFavorites,
@@ -66,6 +73,10 @@ export default function Favorites() {
 
   /** 取得所有貨幣列表（已收藏 + 未收藏） */
   const allCurrencies = getAllCurrenciesSorted(favorites);
+  const results = allCurrencies.filter(matches);
+  const visibleHistory = filtering
+    ? history.filter((entry) => matches(entry.from) || matches(entry.to))
+    : history;
 
   /**
    * 處理拖曳結束事件
@@ -75,7 +86,7 @@ export default function Favorites() {
    */
   const handleDragEnd = useCallback(
     (result: DropResult) => {
-      if (!result.destination) return;
+      if (filtering || !result.destination) return;
       if (result.source.index === result.destination.index) return;
 
       const draggedCode = allCurrencies[result.source.index];
@@ -90,24 +101,26 @@ export default function Favorites() {
 
       reorderFavorites(newFavorites);
     },
-    [allCurrencies, favorites, reorderFavorites],
+    [allCurrencies, favorites, filtering, reorderFavorites],
   );
 
   const handleReconvert = useCallback(
     (entry: ConversionHistoryEntry) => {
       reconvertFromHistory(entry);
-      navigate('/');
+      navigate('/', { state: { historyTimestamp: entry.timestamp } });
     },
     [reconvertFromHistory, navigate],
   );
 
   const handleFavoriteClick = useCallback(
     (code: CurrencyCode) => {
-      setFromCurrency('TWD');
+      // 固定基準幣也可換算。選 TWD 時沿用上次外幣，避免形成 TWD → TWD。
+      const foreign = fromCurrency !== 'TWD' ? fromCurrency : toCurrency;
+      setFromCurrency(code === 'TWD' ? (foreign && foreign !== 'TWD' ? foreign : 'JPY') : 'TWD');
       setToCurrency(code);
       navigate('/');
     },
-    [setFromCurrency, setToCurrency, navigate],
+    [fromCurrency, toCurrency, setFromCurrency, setToCurrency, navigate],
   );
 
   // SSG Fix: SEOHelmet 必須在所有 early return 之前，確保 SSG 時能正確渲染 meta tags
@@ -167,9 +180,12 @@ export default function Favorites() {
     <div className="flex flex-col min-h-full">
       {seoHelmet}
       <h1 className="sr-only">{pageSeo.title}</h1>
-      <div className="flex-1 px-3 sm:px-5 py-6 max-w-md mx-auto w-full">
+      <div className="fx-library flex-1 px-3 sm:px-5 py-4 max-w-md mx-auto w-full">
+        <div className="fx-page-heading">
+          <h2>{t('nav.favoritesFull')}</h2>
+        </div>
         {/* Tab 切換區塊 - Segmented Switch SSOT 動畫 */}
-        <section className="mb-6">
+        <section className="fx-library-tools mb-5">
           <div className={segmentedSwitch.containerClass}>
             {(
               [
@@ -182,7 +198,10 @@ export default function Favorites() {
               return (
                 <motion.button
                   key={tab.value}
-                  onClick={() => setActiveTab(tab.value)}
+                  onClick={() => {
+                    if (activeTab !== tab.value) setQuery('');
+                    setActiveTab(tab.value);
+                  }}
                   whileHover={{ ...segmentedSwitch.item.whileHover, opacity: 1 }}
                   whileTap={segmentedSwitch.item.whileTap}
                   animate={{ opacity: isActive ? 1 : segmentedSwitch.inactiveOpacity }}
@@ -203,11 +222,12 @@ export default function Favorites() {
                   >
                     <TabIcon size={18} className={isActive ? 'text-primary' : ''} />
                   </motion.div>
-                  <span className="text-2xs font-bold">{tab.label}</span>
+                  <span className="text-sm font-semibold">{tab.label}</span>
                 </motion.button>
               );
             })}
           </div>
+          <CurrencySearch query={query} onChange={setQuery} />
         </section>
 
         {/* 所有貨幣區塊 - 收藏在上方，支援拖曳排序 */}
@@ -217,8 +237,8 @@ export default function Favorites() {
               <div className="flex items-center gap-2 text-text-muted">
                 <h3 className="text-label font-semibold">{t('favorites.allCurrencies')}</h3>
               </div>
-              {favorites.length > 0 && (
-                <span className="text-2xs opacity-40 font-medium">
+              {!filtering && favorites.length > 0 && (
+                <span className="text-xs text-text-muted font-medium">
                   {t('favorites.dragToReorder')}
                 </span>
               )}
@@ -231,15 +251,15 @@ export default function Favorites() {
                   <div
                     ref={provided.innerRef}
                     {...provided.droppableProps}
-                    className={`space-y-2 transition-colors duration-200 rounded-xl p-1 -m-1 ${
+                    className={`fx-favorites transition-colors duration-200 ${
                       snapshot.isDraggingOver ? 'bg-primary/5' : ''
                     }`}
                   >
-                    {allCurrencies.map((code, index) => {
+                    {results.map((code, index) => {
                       const isTWD = code === 'TWD';
                       const isFavorite = favorites.includes(code);
                       // 排序合約：只有收藏幣可拖曳；TWD 與非收藏幣一律停用拖曳。
-                      const canDrag = !isTWD && isFavorite;
+                      const canDrag = !filtering && !isTWD && isFavorite;
                       return (
                         <Draggable
                           key={code}
@@ -253,10 +273,10 @@ export default function Favorites() {
                               {...provided.draggableProps}
                               style={provided.draggableProps.style}
                               data-testid={`currency-row-${code}`}
-                              className={`card p-4 flex items-center gap-3 group ${
+                              className={`fx-favorite-row flex items-center gap-2 group ${
                                 snapshot.isDragging
                                   ? 'shadow-2xl scale-[1.02] bg-surface ring-2 ring-primary/40 z-50'
-                                  : 'hover:shadow-md'
+                                  : 'hover:bg-primary/5'
                               }`}
                             >
                               {/* 左側：星星欄位
@@ -266,7 +286,7 @@ export default function Favorites() {
                                */}
                               {isTWD ? (
                                 <div
-                                  className="w-7 flex-shrink-0 flex items-center justify-center"
+                                  className="size-11 flex-shrink-0 flex items-center justify-center"
                                   aria-hidden="true"
                                   data-testid="twd-star-fixed"
                                 >
@@ -274,20 +294,21 @@ export default function Favorites() {
                                 </div>
                               ) : (
                                 <button
-                                  className="w-7 flex-shrink-0 flex items-center justify-center p-0.5 hover:scale-110 transition"
+                                  className="size-11 flex-shrink-0 flex items-center justify-center cursor-pointer rounded-full motion-safe:active:scale-90 transition-transform"
                                   onClick={() => toggleFavorite(code)}
                                   aria-label={
                                     isFavorite
                                       ? `${t('favorites.removeFavorite')} ${code}`
                                       : `${t('favorites.addFavorite')} ${code}`
                                   }
+                                  aria-pressed={isFavorite}
                                   data-testid={`star-toggle-${code}`}
                                 >
                                   <Star
                                     className={
                                       isFavorite
                                         ? 'text-favorite'
-                                        : 'text-text-muted opacity-30 hover:opacity-60 hover:text-favorite transition'
+                                        : 'text-text-muted hover:text-favorite transition-colors'
                                     }
                                     size={18}
                                     fill={isFavorite ? 'currentColor' : 'none'}
@@ -309,14 +330,16 @@ export default function Favorites() {
                                */}
                               <div
                                 {...(canDrag ? provided.dragHandleProps : {})}
-                                className={`flex items-center gap-3 flex-1 min-w-0 ${
+                                className={`flex items-center gap-2 flex-1 min-w-0 min-h-11 ${
                                   canDrag
                                     ? 'cursor-grab active:cursor-grabbing touch-manipulation'
                                     : 'cursor-default'
                                 }`}
-                                aria-label={canDrag ? t('favorites.dragHandle') : undefined}
                                 data-testid={isTWD ? 'twd-info' : `drag-zone-${code}`}
                               >
+                                {canDrag && (
+                                  <span className="sr-only">{t('favorites.dragHandle')}</span>
+                                )}
                                 {/* 國旗 */}
                                 <span className="text-2xl w-8 text-center leading-none flex-shrink-0">
                                   {CURRENCY_DEFINITIONS[code]?.flag}
@@ -324,37 +347,43 @@ export default function Favorites() {
                                 {/* 幣別名稱 */}
                                 <div className="min-w-0">
                                   <div className="font-bold text-sm">{code}</div>
-                                  <div className="text-2xs opacity-60">
+                                  <div className="text-xs text-text-muted">
                                     {t(`currencies.${code}`) || CURRENCY_DEFINITIONS[code]?.name}
                                     {isTWD && (
-                                      <span className="ml-1 opacity-50">
+                                      <span className="ml-1">
                                         · {t('favorites.baseCurrency') || '基準幣'}
                                       </span>
                                     )}
                                   </div>
                                 </div>
+                                {canDrag && (
+                                  <GripVertical
+                                    aria-hidden="true"
+                                    size={16}
+                                    className="ml-auto shrink-0 text-text-muted"
+                                  />
+                                )}
                               </div>
 
                               {/* 右側：換算按鈕 → 進入單幣別換算頁 */}
-                              <div
-                                className="flex items-center gap-2 cursor-pointer px-2 py-1 -mr-2 rounded-lg hover:bg-primary/10 active:scale-[0.97] transition flex-shrink-0"
+                              <button
+                                type="button"
+                                className="fx-favorite-convert"
                                 onClick={() => !snapshot.isDragging && handleFavoriteClick(code)}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' || e.key === ' ') handleFavoriteClick(code);
-                                }}
                                 aria-label={`${t('favorites.goToConvert')} ${code}`}
                               >
-                                <span className="text-2xs font-bold opacity-60 group-hover:opacity-100 group-hover:text-primary transition">
-                                  {t('favorites.clickToConvert')}
-                                </span>
-                              </div>
+                                {t('favorites.clickToConvert')}
+                              </button>
                             </div>
                           )}
                         </Draggable>
                       );
                     })}
+                    {!results.length && (
+                      <p role="status" className="fx-no-match">
+                        {t('fxUi.noMatch')}
+                      </p>
+                    )}
                     {provided.placeholder}
                   </div>
                 )}
@@ -370,10 +399,12 @@ export default function Favorites() {
               <div className="flex items-center gap-2 text-text-muted">
                 <h3 className="text-label font-semibold">{t('favorites.history')}</h3>
               </div>
-              {history.length > 0 && (
+              {!filtering && history.length > 0 && (
                 <button
-                  onClick={clearAllHistory}
-                  className="flex items-center gap-1 text-2xs text-danger hover:bg-danger/10 px-2 py-1 rounded-lg transition font-bold"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => clearDialog.current?.showModal()}
+                  className="flex items-center gap-1 text-xs min-h-11 text-danger hover:bg-danger/10 px-2 py-1 rounded-lg transition font-bold"
                 >
                   <Trash2 size={12} />
                   {t('common.clearAll')}
@@ -381,26 +412,51 @@ export default function Favorites() {
               )}
             </div>
 
+            <dialog
+              ref={clearDialog}
+              className="fx-clear-dialog"
+              aria-labelledby="history-clear-title"
+              aria-describedby="history-clear-description"
+            >
+              <h2 id="history-clear-title">{t('favorites.clearAllHistory')}</h2>
+              <p id="history-clear-description">
+                {t('favorites.clearDescription', { count: history.length })}
+              </p>
+              <div>
+                <button type="button" onClick={() => clearDialog.current?.close()}>
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearDialog.current?.close();
+                    clearAllHistory();
+                    requestAnimationFrame(() => emptyAction.current?.focus());
+                  }}
+                >
+                  {t('common.clearAll')}
+                </button>
+              </div>
+            </dialog>
             {history.length === 0 ? (
               <div className="card p-8 text-center">
                 <Clock className="w-12 h-12 text-text-muted mx-auto mb-4 opacity-30" />
                 <h2 className="text-sm font-bold text-text mb-2">{t('favorites.noHistory')}</h2>
-                <p className="text-2xs text-text-muted mb-4 opacity-60">
-                  {t('favorites.noHistoryHint')}
-                </p>
+                <p className="text-sm text-text-muted mb-4">{t('favorites.noHistoryHint')}</p>
                 <button
+                  ref={emptyAction}
                   onClick={() => navigate('/')}
                   className="px-6 py-2.5 bg-primary text-white rounded-xl font-bold text-xs transition hover:bg-primary-hover active:scale-[0.98]"
                 >
                   {t('favorites.goToConvert')}
                 </button>
               </div>
+            ) : !visibleHistory.length ? (
+              <p role="status" className="fx-no-match">
+                {t('fxUi.noMatch')}
+              </p>
             ) : (
-              <ConversionHistory
-                history={history}
-                onReconvert={handleReconvert}
-                onClearAll={clearAllHistory}
-              />
+              <ConversionHistory history={visibleHistory} onReconvert={handleReconvert} />
             )}
           </section>
         )}

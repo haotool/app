@@ -302,7 +302,7 @@ export default function SeoTech() {
   const pageSeo = APP_ONLY_PAGE_SEO.seoTech;
 
   return (
-    <div className="min-h-screen bg-[rgb(var(--color-background))] text-[rgb(var(--color-text))]">
+    <div className="fx-tech min-h-screen bg-[rgb(var(--color-background))] text-[rgb(var(--color-text))]">
       <SEOHelmet
         title={pageSeo.title}
         description={pageSeo.description}
@@ -328,7 +328,7 @@ export default function SeoTech() {
           >
             <Link
               to="/settings/"
-              className="inline-flex items-center gap-1.5 text-sm text-[rgb(var(--color-text-muted))] hover:text-[rgb(var(--color-text))] transition-colors mb-6"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[rgb(var(--color-text-muted))] hover:text-[rgb(var(--color-text))] transition-colors mb-6"
               aria-label="回到設定"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -363,7 +363,7 @@ export default function SeoTech() {
             variants={staggerContainerVariants}
             initial="hidden"
             animate="visible"
-            className="grid grid-cols-2 gap-3"
+            className="grid grid-cols-2 md:grid-cols-4 gap-3"
           >
             {STATS.map((stat) => {
               const Icon = stat.icon;
@@ -385,10 +385,8 @@ export default function SeoTech() {
                     </span>
                     <span className={`text-sm font-medium ${stat.color}`}>{stat.unit}</span>
                   </div>
-                  <p className="text-xs font-semibold text-[rgb(var(--color-text))]">
-                    {stat.label}
-                  </p>
-                  <p className="text-xs text-[rgb(var(--color-text-muted))] mt-0.5">{stat.sub}</p>
+                  <p className="text-xs font-semibold text-slate-900">{stat.label}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{stat.sub}</p>
                 </motion.div>
               );
             })}

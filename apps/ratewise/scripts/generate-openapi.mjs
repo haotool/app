@@ -549,22 +549,30 @@ const FX_V3_CANONICAL_SERVER = {
 /** RFC 9457 Problem Details：v3 所有錯誤回應共用；type 指向開放資料頁錯誤碼說明。 */
 const problemSchema = {
   type: 'object',
-  required: ['type', 'title', 'status', 'code'],
+  required: ['type', 'title', 'status', 'code', 'detail', 'nextAction'],
   properties: {
     type: { type: 'string', format: 'uri' },
     title: { type: 'string' },
     status: { type: 'integer' },
     detail: { type: 'string' },
     code: { type: 'string', enum: FX_API_PROBLEMS.map((problem) => problem.code) },
+    nextAction: { type: 'string', enum: FX_API_PROBLEMS.map((problem) => problem.nextAction) },
+    expectedReleaseId: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+    releaseId: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+    lastKnownGood: { type: 'boolean' },
     invalidParams: {
       type: 'array',
       items: {
         type: 'object',
-        required: ['name', 'reason'],
-        properties: { name: { type: 'string' }, reason: { type: 'string' } },
+        required: ['name', 'reason', 'code'],
+        properties: {
+          name: { type: 'string' },
+          code: { type: 'string', enum: ['unsupported', 'duplicate', 'invalid_value', 'required'] },
+          reason: { type: 'string' },
+        },
       },
     },
-    candidates: { type: 'array', items: { $ref: '#/components/schemas/QuoteSeriesSummary' } },
+    candidates: { type: 'array', items: { $ref: '#/components/schemas/QuoteCandidate' } },
   },
 };
 
@@ -607,21 +615,80 @@ const currencyParam = (name, description) => ({
   description,
   schema: { type: 'string', pattern: '^[A-Za-z]{3}$', example: name === 'from' ? 'TWD' : 'JPY' },
 });
+const amountSchema = {
+  type: 'string',
+  maxLength: 25,
+  pattern: '^(0|[1-9]\\d*)(\\.\\d{1,8})?$',
+  description: '非負十進位字串，上限 9007199254740991，最多 8 位小數。',
+  example: '10000',
+};
+const modeSchema = { type: 'string', enum: ['EXACT_IN', 'EXACT_OUT'], default: 'EXACT_IN' };
 const filterParams = [
+  {
+    name: 'quoteId',
+    description: 'rates 或 422 候選的完整報價識別值，交由 URLSearchParams 編碼。',
+    schema: { type: 'string', maxLength: 256 },
+  },
+  {
+    name: 'expectedReleaseId',
+    description: '請沿用 convertParams 的版本。409 時重新查 rates 並確認新價。',
+    schema: releaseLinkProperties.releaseId,
+  },
   { name: 'provider', description: '來源，例如 bot（臺灣銀行）、moneybox', example: 'bot' },
   { name: 'deliveryMethod', description: 'cash（現鈔）或 account（帳戶／即期）', example: 'cash' },
   { name: 'channel', description: 'branch、online、atm、unknown', example: 'branch' },
   { name: 'country', description: '服務國家 ISO 3166-1 alpha-2', example: 'TW' },
   { name: 'branchId', description: '分店 ID（換錢所）', example: 'myeongdong-main' },
-].map(({ name, description, example }) => ({
+].map(({ name, description, example, schema }) => ({
   name,
   in: 'query',
   required: false,
   description,
-  schema: { type: 'string', example },
+  schema: schema ?? {
+    type: 'string',
+    example,
+    ...(['channel', 'deliveryMethod'].includes(name)
+      ? { enum: quoteSeriesSummarySchema.properties[name].enum }
+      : { pattern: name === 'country' ? '^[a-zA-Z]{2}$' : '^[a-z0-9-]{1,64}$' }),
+  },
 }));
 
+const candidateFields = {
+  ...quoteSeriesSummarySchema.properties,
+  quoteId: { type: 'string' },
+  priceSide: {
+    type: 'string',
+    enum: ['providerBuyPrice', 'providerSellPrice'],
+    description: '以業者為視角。支付外幣時業者買入，取得外幣時業者賣出。',
+  },
+  rate: { type: 'string', description: '每支付 1 單位 from 可取得的 to 數量。' },
+  feeStatus: { type: 'string', enum: ['unknown', 'no_additional_fee', 'unsupported'] },
+  sourcePublishedAt: { type: ['string', 'null'], format: 'date-time' },
+  freshness: { type: 'string', enum: ['fresh', 'stale', 'unknown'] },
+  providerCheckStatus: {
+    type: 'string',
+    enum: ['ok', 'failed', 'carried_forward', 'unknown'],
+    description: '此版本封存時的來源檢查結果。最新排程狀態請讀 status.json。',
+  },
+};
+const lastKnownGoodSchema = {
+  type: 'boolean',
+  description: 'true 表示使用上次已驗證的版本。不可描述為即時報價。',
+};
 const FX_V3_QUERY_PATHS = {
+  '/ratewise/api/v3/': {
+    get: {
+      summary: '探索查價、試算、資料來源健康度與機器可讀規格',
+      operationId: 'getFxV3Directory',
+      tags: ['FX API v3'],
+      responses: {
+        200: {
+          description: '端點目錄。無需連線到匯率來源。',
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/FxDirectory' } } },
+        },
+      },
+    },
+  },
   '/ratewise/api/v3/latest.json': {
     get: {
       summary: '一次取得最新 release 的全部報價',
@@ -662,10 +729,11 @@ const FX_V3_QUERY_PATHS = {
     get: {
       summary: '資料來源健康度',
       description:
-        '合併最新 release 與每次排程檢查的心跳：state 回答「系統是否仍在正常檢查上游」，與報價本身的 freshness（依來源發布時間）分開判斷。release 未變但持續檢查成功為 healthy；最近成功檢查超過 delayedAfterMinutes 為 delayed；最近一次檢查失敗而仍提供最後有效資料為 degraded；release 中沒有該來源為 unavailable；沒有心跳可判斷為 unknown。一律回 200，以 state 表達。',
+        '合併最新 release 與每次排程檢查的心跳：state 回答「系統是否仍在正常檢查上游」，與報價本身的 freshness（依來源發布時間）分開判斷。release 未變但持續檢查成功為 healthy；最近成功檢查超過 delayedAfterMinutes 為 delayed；最近一次檢查失敗而仍提供最後有效資料為 degraded；release 中沒有該來源為 unavailable；沒有心跳可判斷為 unknown。合法查詢回 200，以 state 表達。lastKnownGood 為 true 時整體狀態至少為 degraded。',
       operationId: 'getFxV3Status',
       tags: ['FX API v3'],
       responses: {
+        400: fxProblemResponse('此端點不接受查詢參數'),
         200: {
           description: '各來源健康度與整體狀態（取最嚴重者）',
           content: {
@@ -678,7 +746,8 @@ const FX_V3_QUERY_PATHS = {
   '/ratewise/api/v3/rates': {
     get: {
       summary: '依幣別與條件查詢報價',
-      description: '回傳符合篩選條件的 QuoteSnapshot（含不可用報價，status 會標示）。',
+      description:
+        'quotes 包含所有符合條件的牌告。candidates 只列可報價項目，可能為空。請確認地點、業者與交付方式後，將所選 convertParams 加入 amount 和 mode 交給 convert，仍需檢查金額適用性。',
       operationId: 'getFxV3Rates',
       tags: ['FX API v3'],
       parameters: [
@@ -692,6 +761,8 @@ const FX_V3_QUERY_PATHS = {
           content: { 'application/json': { schema: { $ref: '#/components/schemas/RatesView' } } },
         },
         400: fxProblemResponse('參數錯誤（invalidParams 逐項列出）'),
+        409: fxProblemResponse('牌告版本已改變，重新查價並確認'),
+        502: fxProblemResponse('上游資料驗證失敗'),
         503: fxProblemResponse('上游暫時無法取得'),
       },
     },
@@ -700,7 +771,7 @@ const FX_V3_QUERY_PATHS = {
     get: {
       summary: '以唯一報價試算金額',
       description:
-        '篩選後必須剛好一筆可用報價；多筆回 422 ambiguous-quote 並列出 candidates，本服務不代為挑價。試算由 FX Core estimate() 執行，與 App 結果一致。結果為牌告試算，feeStatus=unknown 表示是否含手續費未確認，不是換匯實付金額。',
+        '指定支付金額用 EXACT_IN，指定收款金額用 EXACT_OUT，均不對調 from 和 to。多筆時回 422 ambiguous-quote，確認需求後沿用所選 convertParams。409 時重新查價，不可移除 expectedReleaseId 自動重試。API 保留指定端的輸入精度。EXACT_OUT 所需付款額依幣別最小單位向上取整。App 會先依幣別小數位整理輸入，兩者須使用相同的標準化金額、牌告與計價方式才能比較。結果為牌告試算，feeStatus=unknown 表示是否含手續費未確認，不是換匯實付金額。',
       operationId: 'convertFxV3',
       tags: ['FX API v3'],
       parameters: [
@@ -711,13 +782,13 @@ const FX_V3_QUERY_PATHS = {
           in: 'query',
           required: true,
           description: '十進位字串；EXACT_IN 為支付金額、EXACT_OUT 為欲取得金額',
-          schema: { type: 'string', example: '10000' },
+          schema: amountSchema,
         },
         {
           name: 'mode',
           in: 'query',
           required: false,
-          schema: { type: 'string', enum: ['EXACT_IN', 'EXACT_OUT'], default: 'EXACT_IN' },
+          schema: modeSchema,
         },
         ...filterParams,
       ],
@@ -733,6 +804,8 @@ const FX_V3_QUERY_PATHS = {
         422: fxProblemResponse(
           '報價不唯一（ambiguous-quote）或不適用此金額（quote-not-applicable）',
         ),
+        409: fxProblemResponse('牌告版本已改變，重新查價並確認'),
+        502: fxProblemResponse('上游資料驗證失敗'),
         503: fxProblemResponse('上游暫時無法取得'),
       },
     },
@@ -745,10 +818,19 @@ const nullableDateTime = { type: ['string', 'null'], format: 'date-time' };
 const FX_V3_VIEW_SCHEMAS = {
   HealthStatus: {
     type: 'object',
-    required: ['schemaVersion', 'state', 'servedAt', 'heartbeatAvailable', 'release', 'providers'],
+    required: [
+      'schemaVersion',
+      'state',
+      'servedAt',
+      'heartbeatAvailable',
+      'release',
+      'providers',
+      'lastKnownGood',
+    ],
     properties: {
       schemaVersion: { const: '1' },
       state: healthStateSchema,
+      lastKnownGood: lastKnownGoodSchema,
       servedAt: { type: 'string', format: 'date-time' },
       heartbeatAvailable: { type: 'boolean' },
       release: {
@@ -780,6 +862,54 @@ const FX_V3_VIEW_SCHEMAS = {
     },
   },
   Problem: problemSchema,
+  FxDirectory: {
+    type: 'object',
+    required: ['schemaVersion', 'baseUrl', 'links', 'operations', 'guidance'],
+    properties: {
+      schemaVersion: { const: '3.0' },
+      baseUrl: { type: 'string', format: 'uri' },
+      links: {
+        type: 'object',
+        additionalProperties: {
+          type: 'object',
+          properties: { href: { type: 'string', format: 'uri' }, purpose: { type: 'string' } },
+        },
+      },
+      operations: {
+        type: 'object',
+        additionalProperties: {
+          type: 'object',
+          properties: {
+            method: { const: 'GET' },
+            href: { type: 'string', format: 'uri' },
+            required: { type: 'array', items: { type: 'string' } },
+            parameters: { type: 'array', items: { type: 'string' } },
+          },
+        },
+      },
+      guidance: { type: 'array', items: { type: 'string' } },
+    },
+  },
+  QuoteCandidate: {
+    type: 'object',
+    required: [...Object.keys(candidateFields), 'convertParams'],
+    properties: {
+      ...candidateFields,
+      convertParams: {
+        type: 'object',
+        required: ['from', 'to', 'quoteId', 'expectedReleaseId'],
+        description:
+          'rates 回傳的參數需補 amount。只有 422 ambiguous-quote 可在確認選擇後沿用金額與模式重送。quote-not-applicable 須先調整金額或條件。',
+        properties: {
+          from: currencyParam('from').schema,
+          to: currencyParam('to').schema,
+          amount: amountSchema,
+          mode: modeSchema,
+          ...Object.fromEntries(filterParams.map((p) => [p.name, p.schema])),
+        },
+      },
+    },
+  },
   QuoteSeriesSummary: quoteSeriesSummarySchema,
   LatestView: {
     type: 'object',
@@ -854,11 +984,21 @@ const FX_V3_VIEW_SCHEMAS = {
   },
   RatesView: {
     type: 'object',
-    required: ['schemaVersion', 'releaseId', 'manifest', 'quotes'],
+    required: [
+      'schemaVersion',
+      'releaseId',
+      'manifest',
+      'quotes',
+      'candidates',
+      'lastKnownGood',
+      'query',
+    ],
     properties: {
       schemaVersion: { const: '3.0' },
       ...releaseLinkProperties,
       query: { type: 'object' },
+      lastKnownGood: lastKnownGoodSchema,
+      candidates: { type: 'array', items: { $ref: '#/components/schemas/QuoteCandidate' } },
       quotes: { type: 'array', items: { $ref: '#/components/schemas/QuoteSnapshot' } },
     },
   },
@@ -869,10 +1009,10 @@ const FX_V3_VIEW_SCHEMAS = {
       'toCurrency',
       'fromAmount',
       'toAmount',
-      'rate',
       'mode',
-      'feeStatus',
-      'quoteId',
+      ...Object.keys(candidateFields),
+      'lastKnownGood',
+      'quoteAvailability',
       'releaseId',
     ],
     properties: {
@@ -881,15 +1021,10 @@ const FX_V3_VIEW_SCHEMAS = {
       toCurrency: { type: 'string' },
       fromAmount: { type: 'string' },
       toAmount: { type: 'string' },
-      rate: { type: 'string' },
-      mode: { type: 'string', enum: ['EXACT_IN', 'EXACT_OUT'] },
-      feeStatus: { type: 'string', enum: ['unknown', 'no_additional_fee', 'unsupported'] },
+      ...candidateFields,
+      lastKnownGood: lastKnownGoodSchema,
+      mode: modeSchema,
       quoteAvailability: { const: 'indicative_not_transaction_guarantee' },
-      freshness: { type: 'string', enum: ['fresh', 'stale', 'unknown'] },
-      providerCheckStatus: { type: 'string', enum: ['ok', 'failed', 'carried_forward', 'unknown'] },
-      quoteId: { type: 'string' },
-      ...quoteSeriesSummarySchema.properties,
-      sourcePublishedAt: { type: ['string', 'null'], format: 'date-time' },
       fetchedAt: { type: 'string', format: 'date-time' },
       calculationRule: { type: 'string' },
       ...releaseLinkProperties,
@@ -1393,4 +1528,38 @@ const openapiOutputPath = resolve(ROOT, 'public/openapi.json');
 writeFileSync(openapiOutputPath, JSON.stringify(openApiSpec, null, 2) + '\n');
 console.log(
   `✅ openapi.json generated: API v${API_VERSION} (app v${APP_VERSION}), OpenAPI 3.1, ${SUPPORTED_CURRENCIES.length} currencies`,
+);
+
+// 精簡規格只納入查詢端點實際引用的 schema，沿用完整規格，不複製第二套合約。
+const agentSchemas = {};
+function includeReferences(value) {
+  if (!value || typeof value !== 'object') return;
+  if (typeof value.$ref === 'string' && value.$ref.startsWith('#/components/schemas/')) {
+    const name = value.$ref.slice('#/components/schemas/'.length);
+    if (Object.hasOwn(agentSchemas, name)) return;
+    const schema = openApiSpec.components.schemas[name];
+    if (!schema) throw new Error('Missing OpenAPI component: ' + name);
+    agentSchemas[name] = schema;
+    includeReferences(schema);
+  }
+  for (const child of Object.values(value)) includeReferences(child);
+}
+includeReferences(FX_V3_QUERY_PATHS);
+const agentSpec = {
+  openapi: openApiSpec.openapi,
+  jsonSchemaDialect: openApiSpec.jsonSchemaDialect,
+  info: {
+    title: openApiSpec.info.title,
+    version: API_VERSION,
+    description:
+      'Public read-only indicative FX quotes. Use rates before convert. Never choose by array index. Confirm a new price on 409. Read status.json separately for source health.',
+    termsOfService: FX_PUBLISHER.termsUrl,
+  },
+  servers: [FX_V3_CANONICAL_SERVER],
+  paths: FX_V3_QUERY_PATHS,
+  components: { schemas: agentSchemas },
+};
+writeFileSync(
+  resolve(ROOT, 'public/api/v3/openapi.json'),
+  JSON.stringify(agentSpec, null, 2) + '\n',
 );

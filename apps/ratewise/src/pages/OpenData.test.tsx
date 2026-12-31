@@ -221,3 +221,26 @@ describe('OpenData Page', () => {
     });
   });
 });
+
+it('程式碼頁籤支援方向鍵、Home、End，且焦點和顯示範例一致', () => {
+  renderOpenData();
+  const first = screen.getByRole('tab', { name: 'cURL' });
+  first.focus();
+  for (const [key, name] of [
+    ['ArrowLeft', 'Deep Link'],
+    ['ArrowRight', 'cURL'],
+    ['ArrowRight', 'JavaScript'],
+    ['End', 'Deep Link'],
+    ['Home', 'cURL'],
+  ] as const) {
+    fireEvent.keyDown(document.activeElement ?? first, { key });
+    const selected = screen.getByRole('tab', { name });
+    expect(selected).toHaveFocus();
+    expect(selected).toHaveAttribute('aria-selected', 'true');
+    expect(selected).toHaveAttribute('tabindex', '0');
+    const panel = document.getElementById(selected.getAttribute('aria-controls') ?? '');
+    expect(panel).toBeVisible();
+    expect(panel).toHaveTextContent(/\S/);
+    expect(screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0)).toHaveLength(1);
+  }
+});

@@ -63,6 +63,7 @@ function buildCommit(status, providerId, now) {
 export function publishFxStatus({
   providerId,
   ok,
+  observedAt,
   now = new Date().toISOString(),
   remote = 'origin',
 }) {
@@ -71,7 +72,7 @@ export function publishFxStatus({
   // 每次重試都重讀遠端並以 lease 推送：並行的其他 provider 先寫入時重新合併，不互相覆寫。
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const { oid, previous } = readPrevious(remote);
-    const status = nextHeartbeat(previous, { providerId, now, ok });
+    const status = nextHeartbeat(previous, { providerId, now, ok, observedAt });
     if (!isValidHeartbeat(status)) throw new Error('Invalid heartbeat');
     const commit = buildCommit(status, providerId, now);
     const ref = `refs/heads/${FX_STATUS_BRANCH}`;
@@ -91,6 +92,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const status = publishFxStatus({
     providerId: process.env.FX_PROVIDER,
     ok: process.env.FX_CHECK_OK === 'true',
+    observedAt: process.env.BANK_OBSERVED_AT,
   });
   console.log(`✅ fx-status heartbeat: ${JSON.stringify(status)}`);
 }

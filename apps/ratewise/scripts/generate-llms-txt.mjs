@@ -228,6 +228,11 @@ ${API_ATTRIBUTION.terms.join('\n')}
 ## API Endpoints
 
 ### 匯率資料端點（v3 為 canonical，legacy 為相容投影）
+- API 入口 ${RATES_API.v3Directory} · 查價與試算規格 ${RATES_API.v3AgentOpenApi}
+- from 支付，to 取得。EXACT_IN 指定支付額，EXACT_OUT 指定收款額，amount 使用非負十進位字串。
+- 先查 rates，確認業者、地點與交付方式後，把所選 candidates 的 convertParams 加上 amount、mode 傳給 convert。不要依陣列順序選價。
+- 422 ambiguous-quote 須確認選項，409 release-changed 須重新查價並確認，勿移除 expectedReleaseId 重試。其他錯誤請讀 code、nextAction 與 invalidParams。
+- 請分開說明來源發布時間 sourcePublishedAt、freshness、該版本的 providerCheckStatus、是否備援 lastKnownGood 與 feeStatus。手續費未知時不可保證實付金額。
 - v3 summary.json（一般讀取首選，全部幣別買入／賣出牌告精簡表）: ${RATES_API.v3Summary}
 - v3 convert（一次試算）: ${RATES_API.v3ConvertExample}
 - v3 rates（依條件查詢）: ${RATES_API.v3RatesExample}
@@ -399,9 +404,10 @@ GET https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json
 - **Auth**: 無需（公開 API）
 - **Rate limit**: 遵循 jsDelivr CDN 政策（每月數十億次請求）
 
-新整合請改讀 v3 current pointer：
+新整合先使用精簡版 OpenAPI。需要獨立驗證時再查 v3 current pointer。
 
 \`\`\`
+GET ${RATES_API.v3AgentOpenApi}
 GET ${RATES_API.v3Current}
 GET ${BASE_URL}api/v3/contract.schema.json
 \`\`\`

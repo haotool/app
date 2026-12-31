@@ -170,8 +170,7 @@ export const pageLayoutTokens = {
  * 1. 快速金額（來源）  - short (≤700px) 隱藏
  * 2. 快速金額（結果）  - tiny (≤650px) 隱藏
  * 3. 交換按鈕光暈      - short (≤700px) 隱藏
- * 4. 交換按鈕          - micro (≤600px) 隱藏
- * 5. 資料來源          - nano (≤560px) 隱藏（最後）
+ * 4. 資料來源          - nano (≤560px) 隱藏（最後）
  *
  * @see https://web.dev/articles/min-max-clamp - CSS clamp() 最佳實踐
  * @see https://tailwindcss.com/docs/responsive-design - Tailwind RWD
@@ -248,7 +247,7 @@ export const multiConverterLayoutTokens = {
     titleRow: 'flex items-center gap-2 px-1 mb-2 text-text-muted',
     titleText: 'text-label font-semibold',
     card: 'card p-4',
-    text: 'text-2xs text-center opacity-60 font-medium',
+    text: 'text-xs leading-relaxed text-text-muted',
   },
 } as const;
 
@@ -307,11 +306,10 @@ export const singleConverterLayoutTokens = {
 
     /** 匯率資訊區內距 - micro/nano 頂部 ≥40px，避免 RateSelector 與匯率文字重疊 */
     infoPadding:
-      'pt-12 pb-6 compact:pt-10 compact:pb-5 short:pt-8 short:pb-4 tiny:pt-6 tiny:pb-3 micro:pt-10 micro:pb-2.5 nano:pt-10 nano:pb-2',
+      'pt-12 pb-1.5 compact:pt-11 compact:pb-1 short:pt-10 tiny:pt-10 micro:pt-10 nano:pt-10',
 
     /** 匯率類型按鈕容器定位 */
-    rateTypeContainer:
-      'absolute top-3 left-1/2 -translate-x-1/2 compact:top-2.5 short:top-2 tiny:top-2 micro:top-1.5 nano:top-1.5',
+    rateTypeContainer: 'absolute top-0 left-1/2 -translate-x-1/2',
 
     /** 匯率類型按鈕尺寸 */
     rateTypeButton:
@@ -327,23 +325,17 @@ export const singleConverterLayoutTokens = {
     /** 次要匯率文字 */
     rateSubText: 'text-sm short:text-xs tiny:text-xs micro:text-2xs nano:text-2xs',
 
-    /** 匯率文字區塊最小高度（含計價基準 pill 槽位，避免 async 載入位移） */
-    rateTextBlock:
-      'min-h-[5rem] compact:min-h-[4.5rem] short:min-h-[4rem] tiny:min-h-[3.75rem] micro:min-h-[3.5rem] nano:min-h-[3.25rem]',
+    /** 匯率兩行文字的最小高度，避免非同步更新時位移 */
+    rateTextBlock: 'min-h-14 compact:min-h-12 short:min-h-10 micro:min-h-9',
 
-    /** 計價基準 pill 槽位（無 pill 時仍保留高度） */
-    rateBasisSlot: 'mt-1.5 flex min-h-6 items-center justify-center',
+    /** 僅參考價模式需顯示計價基準 */
+    rateBasisSlot: 'mt-1 flex min-h-6 items-center justify-center empty:hidden',
 
     /** 匯率卡片本體最小高度（資訊區 + 圖表） */
-    cardMinHeight:
-      'min-h-[10.5rem] compact:min-h-[9.5rem] short:min-h-[8.75rem] tiny:min-h-[8rem] micro:min-h-[7.25rem] nano:min-h-[6.75rem]',
+    cardMinHeight: 'min-h-40 compact:min-h-36 short:min-h-32 micro:min-h-28',
 
     /** 趨勢圖高度 - 線性遞減 */
     chartHeight: 'h-20 compact:h-16 short:h-14 tiny:h-12 micro:h-10 nano:h-8',
-
-    /** 趨勢圖懸停高度 */
-    chartHoverHeight:
-      'group-hover:h-24 compact:group-hover:h-20 short:group-hover:h-16 tiny:group-hover:h-14 micro:group-hover:h-12 nano:group-hover:h-10',
 
     /** 換錢所來源 badge 容器（換錢所選中時顯示） */
     exchangeShopBadge:
@@ -388,20 +380,20 @@ export const singleConverterLayoutTokens = {
   /**
    * 交換按鈕
    *
-   * 光暈效果 short 隱藏，按鈕本體 micro 隱藏
+   * 螢幕較矮時只收合快捷金額，保留交換操作。
    */
   swap: {
     /** 按鈕包裝器 */
     wrapper: 'relative group/swap',
 
-    /** 按鈕可見性：micro (≤600px) 隱藏 */
-    visibility: 'micro:hidden',
+    /** 超短螢幕也保留交換按鈕。 */
+    visibility: 'micro:block',
   },
 
   /** 加入歷史按鈕 - micro/nano 維持 WCAG 44px 最小觸控高度 */
   addToHistory: {
     className:
-      'py-3.5 compact:py-3 short:py-2.5 tiny:py-2 micro:min-h-11 micro:py-2 nano:min-h-11 nano:py-2',
+      'py-3 compact:py-2.5 short:py-2.5 tiny:py-2 micro:min-h-11 micro:py-2 nano:min-h-11 nano:py-2',
   },
 } as const;
 

@@ -21,8 +21,16 @@ export function useFxQuotes(enabled = true) {
     }
     let isCurrent = true;
     let pending = false;
-    const refresh = async () => {
-      if (pending) return;
+    let reconnectRetry: number | undefined;
+    const refresh = async (retryOnFailure = false) => {
+      if (!isCurrent || pending) return;
+      window.clearTimeout(reconnectRetry);
+      // 裝置明確離線時保留已驗證快照，不重試兩個遠端來源。上線事件會重新整理。
+      if (navigator.onLine === false) {
+        setError('offline');
+        setLoading(false);
+        return;
+      }
       pending = true;
       try {
         const next = await refreshActiveRelease();
@@ -32,11 +40,17 @@ export function useFxQuotes(enabled = true) {
           setLastFetchedAt(new Date().toISOString());
         }
       } catch (cause) {
-        if (isCurrent) setError(cause instanceof Error ? cause.message : '匯率暫時無法更新');
+        if (!isCurrent) return;
+        setError(cause instanceof Error ? cause.message : '匯率暫時無法更新');
+        // online 可能比實際連通早到。只在剛恢復的第一次請求失敗後補試一次。
+        if (retryOnFailure) reconnectRetry = window.setTimeout(foreground, 1500);
       } finally {
         pending = false;
         if (isCurrent) setLoading(false);
       }
+    };
+    const reconnect = () => {
+      if (document.visibilityState === 'visible') void refresh(true);
     };
     const foreground = () => {
       if (document.visibilityState === 'visible') void refresh();
@@ -47,12 +61,13 @@ export function useFxQuotes(enabled = true) {
     });
     const timer = setInterval(() => void refresh(), 5 * 60_000);
     document.addEventListener('visibilitychange', foreground);
-    window.addEventListener('online', foreground);
+    window.addEventListener('online', reconnect);
     return () => {
       isCurrent = false;
       clearInterval(timer);
+      window.clearTimeout(reconnectRetry);
       document.removeEventListener('visibilitychange', foreground);
-      window.removeEventListener('online', foreground);
+      window.removeEventListener('online', reconnect);
     };
   }, [active]);
   const visibleRelease = active ? release : null;

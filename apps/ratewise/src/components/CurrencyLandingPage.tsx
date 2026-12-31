@@ -123,13 +123,14 @@ export function CurrencyLandingPage({
     cashSell,
   });
 
-  // 換算器 CTA 深連結格式：/?amount=X&from=CODE&to=TWD（或反向）。
+  // 幣對入口沿用顯示方向。買指定外幣金額時，外幣是收款端，應反推所需台幣。
+  const pair = isTwdToForeign ? `from=TWD&to=${currencyCode}` : `from=${currencyCode}&to=TWD`;
   const converterHref =
-    amount !== null
-      ? isTwdToForeign
-        ? `/?amount=${amount}&from=TWD&to=${currencyCode}`
-        : `/?amount=${amount}&from=${currencyCode}&to=TWD`
-      : '/';
+    amount === null
+      ? `/?${pair}`
+      : amountInsight?.direction === 'to-twd'
+        ? `/?amount=${amount}&from=TWD&to=${currencyCode}&amountMode=target`
+        : `/?amount=${amount}&${pair}`;
 
   // 金額頁以金額專用 ExchangeRateSpecification 取代幣對頁基礎匯率 schema，避免同頁重複同型節點。
   const resolvedJsonLd = (() => {
@@ -209,7 +210,7 @@ export function CurrencyLandingPage({
 
       {/* Main container - PWA optimized with safe area handling */}
       <div className="min-h-full">
-        <div className="px-4 sm:px-6 pt-8 pb-6 max-w-4xl mx-auto">
+        <div className="fx-reading fx-currency-page px-4 sm:px-6 pt-8 pb-6 max-w-4xl mx-auto">
           {/* 頁面頂部導航：返回 + 麵包屑（PageNavHeader SSOT 模組）。 */}
           <PageNavHeader
             breadcrumbItems={[
@@ -224,7 +225,9 @@ export function CurrencyLandingPage({
           {/* Header Section */}
           <header className="mb-6 sm:mb-8">
             <div className="flex items-start gap-3 sm:gap-4">
-              <span className="text-4xl sm:text-5xl">{currencyFlag}</span>
+              <span aria-hidden="true" className="fx-flag text-4xl sm:text-5xl">
+                {currencyFlag}
+              </span>
               <div className="flex-1 min-w-0">
                 <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-text leading-tight">
                   {isTwdToForeign
@@ -235,8 +238,8 @@ export function CurrencyLandingPage({
                   {description}
                 </p>
                 {/* 更新時間戳：Perplexity 新鮮度信號，AI 引擎優先引用有明確更新時間的頁面。 */}
-                <p className="text-text-muted text-xs mt-2 flex items-center gap-1.5">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-success" />
+                <p className="text-text-muted text-xs mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary" />
                   {/* 來源缺發布時間時顯示的是本站檢查時間，標籤須如實區分。 */}
                   {SEO_RATE_EXAMPLES_SOURCE_PUBLISHED_AT ? '臺灣銀行牌告：' : '本站檢查：'}
                   <time dateTime={SEO_RATE_EXAMPLES_UPDATE_TIME_ISO}>
@@ -247,9 +250,6 @@ export function CurrencyLandingPage({
               </div>
             </div>
           </header>
-
-          {/* AEO/GEO 快速答案：AI 引擎直接引用的問答對，顯示在頁面頂部提升引用率。 */}
-          <AnswerCapsule items={answerCapsule} />
 
           {/* 金額頁專屬試算：實付、與中間價差額、換回金額與來回損失。 */}
           {amountInsight && cashSell !== null && (
@@ -262,6 +262,24 @@ export function CurrencyLandingPage({
               converterHref={converterHref}
             />
           )}
+
+          {!(amountInsight && cashSell !== null) && (
+            <div className="fx-start-conversion mb-6">
+              <h2 className="sr-only">立即換算</h2>
+              <Link
+                to={converterHref}
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-3 bg-primary-strong text-white rounded-xl font-semibold text-sm transition-transform motion-safe:active:scale-[0.98]"
+              >
+                {isTwdToForeign
+                  ? `開始換算 TWD → ${currencyCode}`
+                  : `開始換算 ${currencyCode} → TWD`}
+                <ArrowLeft className="w-4 h-4 rotate-180" />
+              </Link>
+            </div>
+          )}
+
+          {/* AEO/GEO 快速答案：AI 引擎直接引用的問答對，顯示在頁面頂部提升引用率。 */}
+          <AnswerCapsule items={answerCapsule} />
 
           {/* 精準換匯：為什麼看賣出價 */}
           <section className="mb-6 sm:mb-8">
@@ -292,22 +310,6 @@ export function CurrencyLandingPage({
               <p className="text-text-muted text-xs leading-relaxed">{rateDifferenceSentence}</p>
             </div>
           </section>
-
-          {/* Quick Action Card */}
-          <div className="card p-4 sm:p-5 mb-6 bg-primary-strong text-white">
-            <h2 className="text-base font-bold mb-1">立即換算</h2>
-            <p className="text-sm mb-4 opacity-90">
-              立即查看{currencyName}
-              賣出價——台銀實際牌告，非中間價，讓你換匯前就知道真正要付多少台幣。
-            </p>
-            <Link
-              to={converterHref}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-primary-strong rounded-xl font-semibold text-sm transition-transform active:scale-[0.98]"
-            >
-              {isTwdToForeign ? `開始換算 TWD → ${currencyCode}` : `開始換算 ${currencyCode} → TWD`}
-              <ArrowLeft className="w-4 h-4 rotate-180" />
-            </Link>
-          </div>
 
           {/* Highlights Section */}
           <section className="mb-6 sm:mb-8">
@@ -487,7 +489,7 @@ export function CurrencyLandingPage({
                         {faq.question}
                       </h3>
                     </div>
-                    <span className="text-text-muted group-open:rotate-180 transition-transform duration-200 flex-shrink-0">
+                    <span className="text-text-muted fx-disclosure-chevron transition-transform duration-200 flex-shrink-0">
                       ▼
                     </span>
                   </summary>

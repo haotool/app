@@ -7,7 +7,7 @@
  *
  * 位置策略（響應式設計）：
  * - 桌面端：右上角（不干擾主要內容區域）
- * - 行動端：右上角（避免遮擋底部「加入歷史記錄」按鈕）
+ * - 行動端：上方置中，避開分頁與底部換算按鈕
  *
  * 寬度策略：
  * - 使用 w-fit 自動適應內容寬度
@@ -41,8 +41,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Toast 容器 - 右上角定位，安全區域內縮 */}
-      <div className="fixed top-16 right-4 z-[60] flex flex-col items-end gap-2 pointer-events-none">
+      {/* 短暫訊息不攔截點擊，避免連續操作時擋住頁面切換。 */}
+      <div className="fx-toasts fixed z-[60] flex flex-col gap-2 pointer-events-none">
         {toasts.map((toast) => (
           <Toast key={toast.id} {...toast} onClose={() => removeToast(toast.id)} />
         ))}
@@ -87,6 +87,7 @@ function Toast({ id: _id, message, type, onClose }: ToastMessage & { onClose: ()
   const isCopyMessage =
     message.includes('複製') ||
     message.includes('Copied') ||
+    message.includes('복사') ||
     message.includes('コピー') ||
     message.includes('已複製');
 
@@ -140,18 +141,19 @@ function Toast({ id: _id, message, type, onClose }: ToastMessage & { onClose: ()
       role="alert"
       aria-live="polite"
       data-testid="toast"
+      data-tone={type}
       className={`
-        pointer-events-auto
+        pointer-events-none
         w-fit max-w-[min(30ch,90vw)]
         overflow-hidden rounded-xl
         ${styles.bg}
         shadow-md
         backdrop-blur-xl
-        transform transition-all duration-300 ease-out
+        transform motion-safe:transition-all duration-200 ease-out
         ${
           isVisible && !isExiting
-            ? 'translate-x-0 opacity-100 scale-100'
-            : 'translate-x-4 opacity-0 scale-95'
+            ? 'translate-y-0 opacity-100 scale-100'
+            : '-translate-y-1 opacity-0 scale-95'
         }
       `}
     >

@@ -1,27 +1,35 @@
+import i18n, { t } from 'i18next';
 import { getRateProvider } from '../../config/rateProviders';
+import { providerLabel } from './providerLabel';
 import type { FxContextSubstitution } from './fxEffectiveContext';
 
-const regions = new Intl.DisplayNames(['zh-TW'], { type: 'region' });
-
 const MAX_LISTED_CURRENCIES = 3;
-
-/** 幣別較多時只列前幾項並標示總數，避免多幣別頁一句話塞滿整個版面。 */
-const formatCurrencies = (currencies: readonly string[]) =>
-  currencies.length <= MAX_LISTED_CURRENCIES
-    ? currencies.join('、')
-    : `${currencies.slice(0, MAX_LISTED_CURRENCIES).join('、')} 等 ${currencies.length} 種幣別`;
 
 export function formatFxSubstitution(
   substitution: FxContextSubstitution,
   currencies: readonly string[] = [substitution.toCurrency],
 ): string {
-  const subject = formatCurrencies(currencies);
-  if (substitution.kind === 'deliveryMethod')
-    return `${subject}無${substitution.from === 'account' ? '即期' : '現鈔'}報價，改以${substitution.to === 'cash' ? '現鈔' : '即期'}計算。`;
-  const providers = [...new Set(substitution.providerIds)]
-    .map((id) => getRateProvider(id)?.label ?? id)
-    .join('、');
-  const region = substitution.country ? regions.of(substitution.country) : null;
+  const locale = i18n.resolvedLanguage ?? 'zh-TW';
+  const cjk = /^(zh|ja)/.test(locale);
+  const separator = cjk ? '、' : ', ';
+  const list = currencies.slice(0, MAX_LISTED_CURRENCIES).join(separator);
+  const subject =
+    currencies.length > MAX_LISTED_CURRENCIES
+      ? t('fxUi.currencyRange', { list, count: currencies.length })
+      : list;
+  if (substitution.kind === 'deliveryMethod') {
+    const method = (name: string) =>
+      t(name === 'account' ? 'singleConverter.spotRate' : 'fxUi.cashQuote');
+    return t('fxUi.deliverySubstitution', {
+      subject,
+      from: method(substitution.from),
+      to: method(substitution.to),
+    });
+  }
+  const providers = [...new Set(substitution.providerIds)].map(providerLabel).join(separator);
+  const region = substitution.country
+    ? new Intl.DisplayNames([locale], { type: 'region' }).of(substitution.country)
+    : undefined;
   const branchId = substitution.branchId;
   const branchLabel =
     substitution.branchLabel ??
@@ -30,12 +38,13 @@ export function formatFxSubstitution(
           ?.map((id) => getRateProvider(id)?.branchLabels?.[branchId])
           .find(Boolean)
       : undefined);
-  const branch = branchLabel
-    ? `（${branchLabel}）`
-    : substitution.branchId
-      ? `（${substitution.branchId}）`
-      : '';
-  return `${subject}：${providers}僅提供${region ?? '該地點'}${branch}據點報價，已以該地點計算。`;
+  const branch = branchLabel ?? branchId;
+  const suffix = branch ? (cjk ? `（${branch}）` : ` (${branch})`) : '';
+  return t('fxUi.locationSubstitution', {
+    subject,
+    providers,
+    place: (region ?? t('fxUi.fallbackLocation')) + suffix,
+  });
 }
 
 /**

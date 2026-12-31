@@ -6,7 +6,10 @@
  */
 
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, useDragControls, useReducedMotion } from 'motion/react';
+import { useLayoutEffect, useRef } from 'react';
+import { X } from 'lucide-react';
+import '../styles/calculator-dialog.css';
 import { useTranslation } from 'react-i18next';
 import { transitions } from '../../../config/animations';
 import type { CalculatorKeyboardProps, KeyDefinition } from '../types';
@@ -91,13 +94,34 @@ const KEYBOARD_LAYOUT: KeyDefinition[][] = [
  * }
  * ```
  */
-export function CalculatorKeyboard({
+export function CalculatorKeyboard(props: CalculatorKeyboardProps) {
+  // 重新開啟時重建暫存算式，即使上次取消與這次的金額都是零。
+  if (!props.isOpen || typeof document === 'undefined') return null;
+  return createPortal(<CalculatorDialog {...props} />, document.body);
+}
+
+function CalculatorDialog({
   isOpen,
+  currency,
   onClose,
   onConfirm,
   initialValue,
 }: CalculatorKeyboardProps) {
   const { t } = useTranslation();
+
+  const panel = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const controls = useDragControls();
+  const reduceMotion = useReducedMotion();
+
+  useLayoutEffect(() => {
+    const dialog = panel.current;
+    if (!dialog) return;
+    if (dialog.showModal) dialog.showModal();
+    else dialog.open = true;
+    heading.current?.focus({ preventScroll: true });
+    return () => dialog.close?.();
+  }, []);
 
   // 🔧 Phase 2: 背景滾動鎖定（iOS/Android 兼容）
   // @see docs/dev/012_calculator_modal_sync_enhancement.md Feature 2
@@ -168,124 +192,86 @@ export function CalculatorKeyboard({
     onClose,
   });
 
-  /**
-   * 點擊背景關閉計算機
-   */
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  };
-
-  /**
-   * 處理向下滑動關閉
-   * 🔧 Phase 3: 向下滑動關閉動畫 (>100px threshold)
-   * @see docs/dev/012_calculator_modal_sync_enhancement.md Feature 3
-   */
-  const handleDragEnd = (
-    _event: MouseEvent | TouchEvent | PointerEvent,
-    info: { offset: { y: number } },
-  ) => {
-    // 向下滑動超過 100px 則關閉
-    if (info.offset.y > 100) {
-      onClose();
-    }
-  };
-
-  // Portal render to document.body with SSR guard
-  if (typeof document === 'undefined') {
-    return null; // Skip rendering during SSR
-  }
-
-  return createPortal(
-    <>
-      <AnimatePresence>
-        {isOpen && (
-          <>
-            {/* 背景遮罩 */}
-            <motion.div
-              className="fixed inset-0 bg-black/40 z-40"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleBackdropClick}
-              aria-hidden="true"
+  return (
+    <dialog
+      ref={panel}
+      className="fx-calculator"
+      aria-modal="true"
+      aria-label={t('calculator.title')}
+      onKeyDown={(event) => {
+        // 用 Tab 選鍵後接著打字，Enter 應套用整個算式。
+        if (!event.altKey && !event.metaKey && !event.ctrlKey && /^[0-9.+*/-]$/.test(event.key)) {
+          heading.current?.focus({ preventScroll: true });
+        }
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <motion.div
+        className="fx-calc-panel"
+        initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={transitions.keyboardSheet}
+        drag="y"
+        dragControls={controls}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={0.2}
+        onDragEnd={(_, info) => {
+          if (info.offset.y > 100) onClose();
+        }}
+      >
+        <div className="fx-calc-info">
+          <div
+            className="fx-calc-grip"
+            aria-hidden="true"
+            onPointerDown={(event) => controls.start(event)}
+          />
+          <div className="fx-calc-head">
+            <h2 ref={heading} tabIndex={-1}>
+              {t('calculator.title')}
+            </h2>
+            {currency && <span>{currency}</span>}
+            <button type="button" onClick={onClose} aria-label={t('calculator.close')}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          <ExpressionDisplay
+            expression={expression}
+            result={result}
+            error={
+              error
+                ? t(
+                    error === '除以零錯誤'
+                      ? 'calculator.divideByZero'
+                      : 'calculator.invalidExpression',
+                  )
+                : null
+            }
+            preview={preview}
+          />
+        </div>
+        <div className="fx-calc-keys">
+          {KEYBOARD_LAYOUT.flat().map((keyDef) => (
+            <CalculatorKey
+              key={keyDef.value}
+              keyDef={{
+                ...keyDef,
+                ariaLabel:
+                  keyDef.value === 'clear'
+                    ? `AC ${t(keyDef.ariaLabel)}`
+                    : t(keyDef.ariaLabel, { digit: keyDef.label }),
+              }}
+              onClick={handleKeyClick}
             />
-
-            {/* Bottom Sheet 容器 */}
-            <motion.div
-              className="fixed inset-x-0 bottom-0 z-50 bg-surface rounded-t-3xl shadow-2xl max-h-[80vh] overflow-hidden"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={transitions.keyboardSheet}
-              drag="y"
-              dragConstraints={{ top: 0, bottom: 0 }}
-              dragElastic={0.2}
-              onDragEnd={handleDragEnd}
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('calculator.title')}
-            >
-              {/* 拖曳指示器 */}
-              <div className="flex justify-center py-3">
-                <div className="w-12 h-1 bg-neutral-darker rounded-full" />
-              </div>
-
-              {/* 內容區域 */}
-              <div className="px-6 pb-8">
-                {/* 標題和關閉按鈕 */}
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-semibold text-neutral-text">
-                    {t('calculator.title')}
-                  </h2>
-                  <button
-                    onClick={onClose}
-                    className="text-neutral-text-muted hover:text-neutral-text-secondary transition-colors"
-                    aria-label={t('calculator.close')}
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M6 18L18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* 表達式顯示區 */}
-                <ExpressionDisplay
-                  expression={expression}
-                  result={result}
-                  error={error}
-                  preview={preview}
-                />
-
-                {/* 鍵盤佈局（iOS 標準 5×4 網格，20 按鈕均勻分佈） */}
-                <div className="space-y-3">
-                  {KEYBOARD_LAYOUT.map((row, rowIndex) => (
-                    <div key={rowIndex} className="grid grid-cols-4 gap-3">
-                      {row.map((keyDef) => (
-                        <CalculatorKey
-                          key={keyDef.value}
-                          keyDef={{
-                            ...keyDef,
-                            ariaLabel: t(keyDef.ariaLabel, { digit: keyDef.label }),
-                          }}
-                          onClick={handleKeyClick}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </>,
-    document.body,
+          ))}
+        </div>
+      </motion.div>
+    </dialog>
   );
 }

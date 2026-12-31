@@ -18,7 +18,8 @@ export function buildFxRelease(
   {
     checkStatus = 'ok',
     withHistory = false,
-  }: { checkStatus?: 'ok' | 'failed'; withHistory?: boolean } = {},
+    lastSuccessfulAt,
+  }: { checkStatus?: 'ok' | 'failed'; withHistory?: boolean; lastSuccessfulAt?: string } = {},
 ) {
   const responses = new Map<string, string>();
   function addSnapshot(timestamp: string) {
@@ -36,7 +37,9 @@ export function buildFxRelease(
 
   // 檢查失敗時仍提供上次成功的快照，不能把失敗時間當成成功時間。
   const checkedAt =
-    checkStatus === 'ok' ? date : new Date(Date.parse(date) - 300_000).toISOString();
+    checkStatus === 'ok'
+      ? date
+      : (lastSuccessfulAt ?? new Date(Date.parse(date) - 300_000).toISOString());
   const snapshotRef = addSnapshot(checkedAt);
   const history = withHistory
     ? [2, 1].map((daysAgo) => {

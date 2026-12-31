@@ -33,6 +33,22 @@ describe('fx-status 心跳分支', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('台銀同價更新的觀測時間在失敗與較舊的檢查完成後仍保留', () => {
+    const observedAt = '2026-12-31T14:06:00.000Z';
+    let attempt = Date.parse('2026-12-31T14:15:00.000Z');
+    const publish = (ok: boolean, observedAt?: string) =>
+      publishFxStatus({
+        providerId: 'bot',
+        remote,
+        ok,
+        observedAt,
+        now: new Date((attempt += 300000)).toISOString(),
+      }).providers[0]?.lastObservedPublishedAt;
+    expect(publish(true, observedAt)).toBe(observedAt);
+    expect(publish(false, '2026-12-31T14:10:00.000Z')).toBe(observedAt);
+    expect(publish(true, '2026-12-31T13:56:00.000Z')).toBe(observedAt);
+  });
+
   it('每次以無 parent 的單一 commit 取代分支，並合併各 provider 心跳', () => {
     publishFxStatus({ providerId: 'moneybox', ok: true, now: '2026-12-09T00:00:00Z', remote });
     publishFxStatus({ providerId: 'bot', ok: true, now: '2026-12-09T00:05:00Z', remote });

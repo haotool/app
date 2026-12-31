@@ -66,3 +66,8 @@ describe('formatExpression', () => {
     expect(formatExpression('+ - ×')).toBe('+ - ×');
   });
 });
+
+it('輸入過程保留小數點、末尾零與完整精度', () => {
+  expect(formatExpression('-1234. + 1234.00600')).toBe('-1,234. + 1,234.00600');
+  expect(formatExpression('999999999.12345678')).toBe('999,999,999.12345678');
+});

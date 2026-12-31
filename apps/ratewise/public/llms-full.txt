@@ -144,9 +144,10 @@ GET https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json
 - **Auth**: 無需（公開 API）
 - **Rate limit**: 遵循 jsDelivr CDN 政策（每月數十億次請求）
 
-新整合請改讀 v3 current pointer：
+新整合先使用精簡版 OpenAPI。需要獨立驗證時再查 v3 current pointer。
 
 ```
+GET https://app.haotool.org/ratewise/api/v3/openapi.json
 GET https://app.haotool.org/ratewise/api/v3/current.json
 GET https://app.haotool.org/ratewise/api/v3/contract.schema.json
 ```

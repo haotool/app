@@ -155,7 +155,7 @@ export function formatDisplayTime(lastUpdate: string | null, lastFetchedAt: stri
  * getRelativeTimeString(now - 24 * 60 * 60 * 1000) // "昨天 09:15"
  * getRelativeTimeString(now - 3 * 24 * 60 * 60 * 1000) // "12/24 16:20"
  */
-export function getRelativeTimeString(timestamp: number): string {
+export function getRelativeTimeString(timestamp: number, locale = 'zh-TW'): string {
   // 依日曆日判斷今天／昨天（非距今 24 小時），昨晚的紀錄不會被標成「今天」。
   const startOfToday = new Date().setHours(0, 0, 0, 0);
   const startOfYesterday = new Date(startOfToday).setDate(new Date(startOfToday).getDate() - 1);
@@ -168,12 +168,14 @@ export function getRelativeTimeString(timestamp: number): string {
     hourCycle: 'h23',
   });
 
-  if (timestamp >= startOfToday) {
-    return `今天 ${timeStr}`;
-  } else if (timestamp >= startOfYesterday) {
-    return `昨天 ${timeStr}`;
+  if (timestamp >= startOfYesterday) {
+    const day = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
+      timestamp >= startOfToday ? 0 : -1,
+      'day',
+    );
+    return `${day.charAt(0).toLocaleUpperCase(locale)}${day.slice(1)} ${timeStr}`;
   } else {
-    const dateStr = date.toLocaleDateString('zh-TW', {
+    const dateStr = date.toLocaleDateString(locale, {
       month: '2-digit',
       day: '2-digit',
     });

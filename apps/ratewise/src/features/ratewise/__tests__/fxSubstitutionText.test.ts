@@ -59,3 +59,19 @@ describe('fxSubstitutionText', () => {
     ]);
   });
 });
+
+it('使用英文顯示多幣別報價替換，不混入中文', async () => {
+  const { default: i18n } = await import('i18next');
+  const { default: en } = await import('../../../i18n/locales/en');
+  const original = i18n.language;
+  i18n.addResourceBundle('en', 'translation', en);
+  try {
+    await i18n.changeLanguage('en');
+    expect(summarizeFxSubstitutions(['JPY', 'VND', 'USD', 'TWD'].map(delivery))).toEqual([
+      '4 currencies including JPY, VND, USD · Spot rates unavailable. Using Cash rates.',
+    ]);
+  } finally {
+    await i18n.changeLanguage(original);
+    i18n.removeResourceBundle('en', 'translation');
+  }
+});

@@ -3,45 +3,58 @@
  *
  * 顯示使用者收藏的貨幣匯率，使用 SSOT design token
  */
-import { Star } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CURRENCY_DEFINITIONS } from '../constants';
 import type { CurrencyCode } from '../types';
 import { formatExchangeRate } from '../../../utils/currencyFormatter';
 
 interface FavoritesListProps {
+  active: CurrencyCode;
+  onChoose: (code: CurrencyCode) => void;
   favorites: CurrencyCode[];
   exchangeRates: Record<CurrencyCode, number | null>;
 }
 
-export const FavoritesList = ({ favorites, exchangeRates }: FavoritesListProps) => {
+export const FavoritesList = ({
+  favorites,
+  exchangeRates,
+  active,
+  onChoose,
+}: FavoritesListProps) => {
   const { t } = useTranslation();
 
   return (
-    <div className="bg-surface rounded-3xl shadow-xl p-6 border border-border/30">
-      <div className="flex items-center gap-2 mb-4">
-        <Star className="text-favorite" size={20} fill="currentColor" />
+    <div className="fx-shortcuts bg-surface rounded-3xl p-5 border border-border/60">
+      <div className="flex items-center gap-2">
+        <Star className="text-favorite" size={17} fill="currentColor" aria-hidden="true" />
         <h2 className="text-xl font-bold text-text">{t('currencyList.favoriteCurrencies')}</h2>
+        <Link className="fx-manage" to="/favorites/" aria-label={t('fxUi.manage')}>
+          {t('fxUi.manage')} <ChevronRight size={14} aria-hidden="true" />
+        </Link>
       </div>
-      <div className="space-y-2">
+      <p className="fx-unit-note">{t('fxUi.watchBasis')}</p>
+      <div>
         {favorites.map((code) => (
-          <div
-            key={`fav-${code}`}
-            className="flex items-center justify-between p-3 bg-gradient-to-r from-primary-bg/50 to-primary-light/30 rounded-xl border border-primary/10"
+          <button
+            key={code}
+            type="button"
+            className="fx-choose"
+            onClick={() => onChoose(code)}
+            title={t('fxUi.convertTo', { code })}
+            aria-pressed={active === code}
           >
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">{CURRENCY_DEFINITIONS[code].flag}</span>
-              <div>
-                <div className="font-semibold text-text">{code}</div>
-                <div className="text-xs text-text-muted">{t(`currencies.${code}`)}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-text">
-                {exchangeRates[code] == null ? '—' : formatExchangeRate(exchangeRates[code])}
-              </span>
-            </div>
-          </div>
+            <span className="fx-flag-chip" aria-hidden="true">
+              {CURRENCY_DEFINITIONS[code].flag}
+            </span>
+            <span className="font-semibold">{code}</span>
+            <span className="fx-watch-name">{t(`currencies.${code}`)}</span>
+            <span className="font-semibold tabular-nums">
+              {exchangeRates[code] == null ? '—' : formatExchangeRate(exchangeRates[code])}
+            </span>
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
         ))}
       </div>
     </div>

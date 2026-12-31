@@ -26,7 +26,10 @@ export interface TaiwanBankFetchResult extends TaiwanBankParseResult {
 }
 
 export function fetchTaiwanBankRates(): Promise<TaiwanBankFetchResult>;
-export function parseTaiwanBankCSV(csvText: string): TaiwanBankParseResult;
+export function parseTaiwanBankCSV(
+  csvText: string,
+  options?: { strict?: boolean },
+): TaiwanBankParseResult;
 export function assertRatesIntegrity(
   newRates: TaiwanBankRates | null | undefined,
   previousRates: TaiwanBankRates | null | undefined,
@@ -38,3 +41,10 @@ export function parseBoardPublishedAt(
   contentDisposition: string | null | undefined,
   now?: Date,
 ): string | null;
+
+type TaiwanBankBoard = Pick<TaiwanBankFetchResult, 'details' | 'sourcePublishedAt'>;
+export function assertBoardIntegrity(
+  next: TaiwanBankBoard,
+  previous: TaiwanBankBoard | null,
+  observedAt?: string,
+): void;

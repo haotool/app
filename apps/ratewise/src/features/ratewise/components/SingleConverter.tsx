@@ -15,14 +15,18 @@ import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 // RefreshCw 已替換為自定義雙箭頭 SVG
 import { useTranslation } from 'react-i18next';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowDownUp, Copy, Check, Plus } from 'lucide-react';
+import { useToast } from '../../../components/Toast';
+import { copyToClipboard } from '../../../utils/clipboard';
+import { formatIsoTimestamp } from '../../../utils/timeFormatter';
+import { providerLabel } from '../providerLabel';
 import {
   CURRENCY_DEFINITIONS,
   CURRENCY_QUICK_AMOUNTS,
   DEFAULT_RATE_MODE,
   DEFAULT_RATE_SOURCE,
 } from '../constants';
-import type { CurrencyCode, RateMode, RateSource, RateType } from '../types';
+import type { AmountField, CurrencyCode, RateMode, RateSource, RateType } from '../types';
 // lazy import：ErrorBoundary 已涵蓋載入失敗；chunk 已在 PWA precache manifest 內，離線可用
 const MiniTrendChart = lazy(() =>
   import('./MiniTrendChart').then((m) => ({ default: m.MiniTrendChart })),
@@ -38,10 +42,64 @@ import type { RateTypeAvailability } from '../fxRateAvailability';
 import { useCalculatorModal } from '../hooks/useCalculatorModal';
 import { TREND_CHART_DEFER_MS, TREND_CHART_IDLE_TIMEOUT_MS } from '../../../config/performance';
 import { RateSelector } from './RateSelector';
+import { CurrencyPicker } from './CurrencyPicker';
 import { CardEstimateInfo } from './CardEstimateInfo';
 import type { CardEstimate } from '../cardEstimate';
 
-const CURRENCY_CODES = Object.keys(CURRENCY_DEFINITIONS) as CurrencyCode[];
+function amountLength(value: string) {
+  if (value.length > 13) return 'long';
+  return value.length > 9 ? 'medium' : undefined;
+}
+
+function CopyAmount({
+  amount,
+  estimateCurrency,
+}: {
+  amount: string | null;
+  estimateCurrency?: CurrencyCode;
+}) {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const [feedback, setFeedback] = useState<{ amount: string; success: boolean } | null>(null);
+  const state = feedback?.amount === amount ? (feedback.success ? 'copied' : 'failed') : 'idle';
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+  const action = estimateCurrency
+    ? `${t('fxUi.copyEstimate')} ${estimateCurrency}`
+    : t('fxUi.copyAmount');
+  const label =
+    state === 'copied'
+      ? t('common.copied')
+      : state === 'failed'
+        ? t('conversionHistory.copyFailed')
+        : t('common.copy');
+  return (
+    <button
+      type="button"
+      className="fx-copy"
+      disabled={!amount}
+      aria-label={action}
+      title={action}
+      onClick={() => {
+        if (amount)
+          void copyToClipboard(amount).then((success) => {
+            setFeedback({ amount, success });
+            if (!success && estimateCurrency) showToast(t('conversionHistory.copyFailed'), 'error');
+          });
+      }}
+    >
+      {state === 'copied' ? (
+        <Check size={17} aria-hidden="true" />
+      ) : (
+        <Copy size={16} aria-hidden="true" />
+      )}
+      <span aria-live="polite">{label}</span>
+    </button>
+  );
+}
 
 function getLocalDateKey(date = new Date()): string {
   const year = date.getFullYear();
@@ -51,12 +109,14 @@ function getLocalDateKey(date = new Date()): string {
 }
 
 interface SingleConverterProps {
+  favorites?: CurrencyCode[];
   fxEstimate?: EstimateResult;
   fxQuote?: QuoteSnapshot | null;
   fxNotices?: string[];
   hasExchangeShop?: boolean;
   card?: {
     estimate: CardEstimate | null | undefined;
+    lastEdited: AmountField;
     feePercent: number;
     sourcePublishedAt: string | null;
     usesFallback: boolean;
@@ -83,6 +143,7 @@ interface SingleConverterProps {
 }
 
 export const SingleConverter = ({
+  favorites = [],
   fxEstimate,
   fxQuote,
   fxNotices = [],
@@ -110,7 +171,8 @@ export const SingleConverter = ({
   const [trendData, setTrendData] = useState<MiniTrendDataPoint[]>([]);
   const [historyGap, setHistoryGap] = useState(false);
   const [trendFailed, setTrendFailed] = useState(false);
-  const [_loadingTrend, setLoadingTrend] = useState(false);
+  const [loadedSeries, setLoadedSeries] = useState('');
+  const seriesKey = JSON.stringify([fxQuote?.quoteSeriesId, rateMode, fromCurrency, toCurrency]);
   const [isSwapping, setIsSwapping] = useState(false);
   const [trendDateKey, setTrendDateKey] = useState(() => getLocalDateKey());
   const swapButtonRef = useRef<HTMLButtonElement>(null);
@@ -146,9 +208,24 @@ export const SingleConverter = ({
   // 非成交基準（中間價、全程賣出價）必須揭露；auto 為方向性成交價，不需標示。
   // 只標示參考中間價；賣出價模式不另加標籤。
   const showRateBasis = !cardSelected && !rateUnavailable && rateMode === 'mid';
-  const emptyAmount = cardSelected ? '—' : '0.00';
+  const emptyAmount = cardSelected || rateUnavailable ? '—' : '0.00';
+  const canUseTwd = cardSelected && fromCurrency !== 'TWD' && toCurrency !== 'TWD';
+  const cardReady = cardSelected && !rateUnavailable;
+  // 任一側都能反向輸入。名稱、標色、朗讀與複製必須指向相同的試算結果。
+  const calculatedField = cardReady && card.lastEdited === 'to' ? 'from' : 'to';
+  const amountLabel = (field: AmountField, currency: CurrencyCode) => {
+    if (!cardReady)
+      return t(field === 'from' ? 'singleConverter.fromAmount' : 'singleConverter.toAmount');
+    if (currency !== 'TWD') return t('fxUi.foreignAmount');
+    return t(calculatedField === field ? 'fxUi.twdBill' : 'fxUi.twdBudget');
+  };
+  const fromLabel = amountLabel('from', fromCurrency);
+  const toLabel = amountLabel('to', toCurrency);
   const displayedFromAmount = formatAmountDisplay(fromAmount, fromCurrency) || emptyAmount;
   const displayedToAmount = formatAmountDisplay(toAmount, toCurrency) || emptyAmount;
+  const cardOutput = calculatedField === 'from' ? displayedFromAmount : displayedToAmount;
+  const outputCode = calculatedField === 'from' ? fromCurrency : toCurrency;
+  const canCopyCard = cardReady && cardOutput !== '—';
 
   // 處理交換按鈕點擊
   const handleSwap = () => {
@@ -206,7 +283,7 @@ export const SingleConverter = ({
     async function loadTrend() {
       try {
         if (!isMounted) return;
-        setLoadingTrend(true);
+        setHistoryGap(false);
         setTrendFailed(false);
         if (!fxQuote) {
           setTrendData([]);
@@ -228,7 +305,7 @@ export const SingleConverter = ({
         setTrendData([]);
       } finally {
         if (isMounted) {
-          setLoadingTrend(false);
+          setLoadedSeries(seriesKey);
         }
       }
     }
@@ -280,7 +357,7 @@ export const SingleConverter = ({
         clearTimeout(idleHandle as ReturnType<typeof setTimeout>);
       }
     };
-  }, [fromCurrency, toCurrency, trendDateKey, fxQuote, rateMode, cardSelected]);
+  }, [fromCurrency, toCurrency, trendDateKey, fxQuote, rateMode, cardSelected, seriesKey]);
 
   // 開發工具：強制觸發骨架屏效果（僅開發模式）
   /* v8 ignore next 22 */
@@ -309,33 +386,56 @@ export const SingleConverter = ({
     };
   }, [trendData]);
 
+  const currentTrend = loadedSeries === seriesKey ? trendData : [];
+  const first = currentTrend.at(0);
+  const last = currentTrend.at(-1);
+  const change =
+    first && last && first.rate > 0 && currentTrend.length >= 2
+      ? (last.rate / first.rate - 1) * 100
+      : null;
+  const rateResult =
+    !rateUnavailable && exchangeRate > 0 && toAmount && displayedToAmount !== '—'
+      ? displayedToAmount.replaceAll(',', '')
+      : null;
   return (
     <>
-      <div className={singleConverterLayoutTokens.section.className}>
+      <div className={`fx-money-field fx-pay ${singleConverterLayoutTokens.section.className}`}>
         <label
           className={`block text-sm font-medium text-neutral-text-secondary ${singleConverterLayoutTokens.label.className}`}
         >
-          {t('singleConverter.fromAmount')}
+          {fromLabel}
+          {!cardSelected &&
+            fxQuote?.sourceQuote.dataKind === 'published_board' &&
+            fxQuote.sourceQuote.sourcePublishedAt &&
+            !fxNotices.length && (
+              <time className="fx-published" dateTime={fxQuote.sourceQuote.sourcePublishedAt}>
+                {t('fxUi.rateTime', {
+                  provider: providerLabel(fxQuote.providerId),
+                  time: formatIsoTimestamp(fxQuote.sourceQuote.sourcePublishedAt, {
+                    includeYear: true,
+                  }),
+                })}
+              </time>
+            )}
         </label>
         <div className="relative">
-          <select
+          <CurrencyPicker
+            label={t('singleConverter.selectFromCurrency')}
             value={fromCurrency}
-            onChange={(e) => onFromCurrencyChange(e.target.value as CurrencyCode)}
-            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-xl bg-surface px-2.5 py-1.5 text-base font-semibold text-text shadow-[0_1px_2px_rgb(0_0_0/0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            aria-label={t('singleConverter.selectFromCurrency')}
-          >
-            {CURRENCY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {CURRENCY_DEFINITIONS[code].flag} {code}
-              </option>
-            ))}
-          </select>
+            opposite={toCurrency}
+            favorites={favorites}
+            onChange={onFromCurrencyChange}
+            onSwap={handleSwap}
+          />
           {/* 金額輸入框 - 點擊開啟計算機鍵盤 */}
           <div
             ref={fromInputRef}
+            aria-haspopup="dialog"
+            data-length={amountLength(displayedFromAmount)}
             role="button"
             tabIndex={0}
             data-testid="amount-input"
+            data-result={calculatedField === 'from'}
             onClick={() => calculator.openCalculator('from')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -343,34 +443,16 @@ export const SingleConverter = ({
                 calculator.openCalculator('from');
               }
             }}
-            className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface-elevated border-2 border-transparent rounded-2xl cursor-pointer tabular-nums hover:border-border focus:outline-none focus-visible:border-primary transition-colors duration-150`}
-            aria-label={`${t('singleConverter.fromAmountLabel', { code: fromCurrency })}: ${displayedFromAmount}`}
+            className={`fx-amount w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface-elevated border-2 border-transparent rounded-2xl cursor-pointer tabular-nums hover:border-border focus:outline-none focus-visible:border-primary transition-colors duration-150`}
+            aria-label={`${cardSelected ? fromLabel + ' (' + fromCurrency + ')' : t('singleConverter.fromAmountLabel', { code: fromCurrency })}: ${displayedFromAmount}`}
           >
             {displayedFromAmount}
           </div>
         </div>
-        {/* 快速金額按鈕 - 來源貨幣
-         *
-         * SSOT 設計規範：中性變體（所有轉換器一致）
-         * @see design-tokens.ts - quickAmountButtonTokens
-         *
-         * 響應式設計（行動端單行水平滾動）：
-         * - overflow-x-auto：內容溢出時啟用水平滾動
-         * - scrollbar-hide：隱藏滾動條保持簡潔美觀
-         * - flex-nowrap：防止按鈕換行
-         * - -webkit-overflow-scrolling: touch：iOS 慣性滾動
-         *
-         * 互動狀態：
-         * - 預設：抬升表面背景 + 柔和文字
-         * - 懸停：主色調淡化 + 主色文字 + 微幅放大
-         * - 按壓：主色調加深 + 縮放回饋
-         *
-         * min-w-0：允許 flex 子元素收縮，避免擠壓父容器
-         * @reference [context7:/websites/tailwindcss:overflow-wrap:min-width:2026-01-27]
-         */}
+        {/* 快捷金額在窄螢幕保留原生橫向捲動。 */}
         <div
           data-testid="quick-amounts-from"
-          className={`${singleConverterLayoutTokens.quickAmounts.container} ${singleConverterLayoutTokens.quickAmounts.fromVisibility}`}
+          className={`fx-presets ${singleConverterLayoutTokens.quickAmounts.container} ${singleConverterLayoutTokens.quickAmounts.fromVisibility}`}
         >
           {(CURRENCY_QUICK_AMOUNTS[fromCurrency] || CURRENCY_QUICK_AMOUNTS.TWD).map((amount) => (
             <button
@@ -383,15 +465,8 @@ export const SingleConverter = ({
                   navigator.vibrate(30);
                 }
               }}
-              className="
-                flex-shrink-0 px-3 py-1.5 rounded-xl text-sm font-semibold
-                bg-surface-elevated text-text/70
-                hover:bg-primary/10 hover:text-primary
-                active:bg-primary/20 active:text-primary
-                transition-all duration-200 ease-out
-                hover:scale-[1.03] active:scale-[0.97]
-                hover:shadow-md active:shadow-sm
-              "
+              aria-pressed={Number(fromAmount) === amount}
+              className="fx-preset"
             >
               {amount.toLocaleString()}
             </button>
@@ -399,32 +474,34 @@ export const SingleConverter = ({
         </div>
       </div>
 
-      <div className={singleConverterLayoutTokens.rateCard.section}>
+      <RateSelector
+        rateType={rateType}
+        rateSource={rateSource}
+        rateTypeAvailability={rateTypeAvailability}
+        hasExchangeShop={hasExchangeShop}
+        cardSelected={cardSelected}
+        onCardSelect={card?.onSelect}
+        onRateTypeChange={onRateTypeChange}
+        onRateSourceChange={onRateSourceChange ?? (() => undefined)}
+      />
+
+      <div className={`fx-rate-area ${singleConverterLayoutTokens.rateCard.section}`}>
         {/* 匯率卡片 - 一體化設計，無切分感 */}
         <div
-          className={`relative rounded-xl w-full group cursor-pointer ${singleConverterLayoutTokens.rateCard.cardSpacing} ${singleConverterLayoutTokens.rateCard.cardMinHeight}`}
+          data-card={cardSelected}
+          data-can-copy={canCopyCard}
+          className={`fx-rate-block relative rounded-xl w-full group ${singleConverterLayoutTokens.rateCard.cardSpacing} ${singleConverterLayoutTokens.rateCard.cardMinHeight}`}
         >
-          {/* 匯率資訊區塊 - 透明背景繼承父元素漸層。
-           * 不設 overflow-hidden：RateTypeTooltip 以 bottom-full 向上彈出，
-           * 剪裁會讓「即期不可用」說明只露出數 px；微光疊層已由上方獨立容器自行剪裁。 */}
+          {/* 單位匯率、反向匯率及當前報價序列的區間變化。 */}
           <div
-            className={`relative text-center px-4 flex flex-col items-center justify-center rounded-t-xl ${singleConverterLayoutTokens.rateCard.infoPadding}`}
+            className={`fx-rate-surface relative text-center px-1 flex flex-col items-center justify-center rounded-t-xl ${singleConverterLayoutTokens.rateCard.infoPadding}`}
           >
-            <RateSelector
-              rateType={rateType}
-              rateSource={rateSource}
-              rateTypeAvailability={rateTypeAvailability}
-              hasExchangeShop={hasExchangeShop}
-              cardSelected={cardSelected}
-              onCardSelect={card?.onSelect}
-              onRateTypeChange={onRateTypeChange}
-              onRateSourceChange={onRateSourceChange ?? (() => undefined)}
-            />
-
             {/* 匯率顯示 - 使用 SSOT text 色；固定高度避免計價基準 pill / live 匯率載入 CLS */}
-            <div className={`w-full ${singleConverterLayoutTokens.rateCard.rateTextBlock}`}>
+            <div
+              className={`fx-quote-value w-full ${singleConverterLayoutTokens.rateCard.rateTextBlock}`}
+            >
               <div
-                className={`${singleConverterLayoutTokens.rateCard.rateText} font-bold tabular-nums text-text mb-1 transition-transform duration-300 group-hover:scale-105`}
+                className={`${singleConverterLayoutTokens.rateCard.rateText} font-bold tabular-nums text-text mb-0.5 tracking-tight`}
               >
                 {rateUnavailable ? (
                   cardSelected ? (
@@ -447,40 +524,74 @@ export const SingleConverter = ({
                   </>
                 )}
               </div>
-              <div className={singleConverterLayoutTokens.rateCard.rateBasisSlot}>
-                {showRateBasis ? (
+              {showRateBasis && (
+                <div className={singleConverterLayoutTokens.rateCard.rateBasisSlot}>
                   <span
                     data-testid="rate-basis"
                     className="rounded-full border border-border px-2 py-0.5 text-xs text-text-muted"
                   >
                     {t('rateBasis.mid')}
                   </span>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="invisible rounded-full border border-transparent px-2 py-0.5 text-xs"
-                  >
-                    &#8203;
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
 
+          {canCopyCard && (
+            <div className="fx-actions fx-card-actions">
+              <CopyAmount
+                key={`${fromCurrency}-${toCurrency}-${card.lastEdited}`}
+                amount={cardOutput.replaceAll(',', '')}
+                estimateCurrency={outputCode}
+              />
+            </div>
+          )}
+          {!cardSelected && (
+            <div className="fx-range-slot">
+              {first && last && change !== null && Number.isFinite(change) && (
+                <div data-testid="fx-trend-range" className="fx-trend-range">
+                  <span>
+                    <time dateTime={first.date}>{first.date.slice(5).replace('-', '/')}</time> –{' '}
+                    <time dateTime={last.date}>{last.date.slice(5).replace('-', '/')}</time>
+                  </span>
+                  <strong>
+                    {change > 0 ? '+' : ''}
+                    {change.toFixed(2)}%
+                  </strong>
+                </div>
+              )}
+            </div>
+          )}
           {cardSelected ? (
-            <CardEstimateInfo
-              basis={card.estimate?.basis}
-              feePercent={card.feePercent}
-              sourcePublishedAt={card.sourcePublishedAt}
-              usesFallback={card.usesFallback}
-              onFeeChange={card.onFeeChange}
-            />
+            canUseTwd ? (
+              <button
+                className="fx-card-repair"
+                type="button"
+                onClick={() => {
+                  if (card.lastEdited === 'to') onFromCurrencyChange('TWD');
+                  else onToCurrencyChange('TWD');
+                  const output = card.lastEdited === 'to' ? fromInputRef : toInputRef;
+                  output.current?.focus({ preventScroll: true });
+                }}
+              >
+                {t('fxUi.useTwd')} ·{' '}
+                {card.lastEdited === 'to' ? `TWD → ${toCurrency}` : `${fromCurrency} → TWD`}
+              </button>
+            ) : (
+              <CardEstimateInfo
+                basis={card.estimate?.basis}
+                feePercent={card.feePercent}
+                sourcePublishedAt={card.sourcePublishedAt}
+                usesFallback={card.usesFallback}
+                onFeeChange={card.onFeeChange}
+              />
+            )
           ) : (
             <div
               data-testid="trend-chart"
-              className={`relative w-full ${singleConverterLayoutTokens.rateCard.chartHeight} ${singleConverterLayoutTokens.rateCard.chartHoverHeight} overflow-hidden rounded-b-xl`}
+              className={`relative w-full ${singleConverterLayoutTokens.rateCard.chartHeight} overflow-hidden rounded-b-xl`}
             >
-              <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+              <div className="absolute inset-0">
                 <ErrorBoundary
                   fallback={
                     <div className="flex items-center justify-center h-full text-xs text-danger">
@@ -494,9 +605,9 @@ export const SingleConverter = ({
                     );
                   }}
                 >
-                  {trendData.length === 0 ? (
-                    fxQuote !== undefined ? (
-                      <p className="p-4 text-sm">
+                  {currentTrend.length < 2 ? (
+                    fxQuote !== undefined && loadedSeries === seriesKey ? (
+                      <p className="fx-trend-note">
                         {trendFailed
                           ? t('trend.historyUnavailable')
                           : historyGap
@@ -508,10 +619,9 @@ export const SingleConverter = ({
                     )
                   ) : (
                     <Suspense fallback={<TrendChartSkeleton />}>
-                      {/* 銀行歷史趨勢固定為現金賣出基準（與卡片即期價可能不同），須誠實標註；
-                       * 換錢所趨勢與卡片同基準，不另標。基準對齊 rateType 屬資料管線 backlog。 */}
+                      {/* 趨勢與換算共用同一個報價序列與計價模式。 */}
                       <MiniTrendChart
-                        data={trendData}
+                        data={currentTrend}
                         currencyCode={toCurrency}
                         basisLabel={`${fromCurrency} → ${toCurrency}`}
                       />
@@ -519,82 +629,54 @@ export const SingleConverter = ({
                   )}
                 </ErrorBoundary>
               </div>
-              {/* 互動提示 - 與整體漸層融合 */}
-              <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface-elevated/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-1 pointer-events-none">
-                <span className="text-2xs font-semibold text-text-muted">
-                  {t('singleConverter.viewTrendChart')}
-                </span>
-              </div>
             </div>
           )}
         </div>
-
-        {/* 轉換按鈕 - 現代化微互動設計
-         *
-         * 設計規範：
-         * - 雙箭頭圖示 (ArrowUpDown) 取代旋轉圖示
-         * - 漸層光環效果 (gradient glow)
-         * - 懸停放大 + 陰影加深
-         * - 點擊縮放 + Y軸旋轉動畫
-         */}
-        <div
-          data-testid="swap-button"
-          className={`${singleConverterLayoutTokens.swap.wrapper} ${singleConverterLayoutTokens.swap.visibility}`}
-        >
-          {/* 交換按鈕 - 玻璃擬態設計 */}
-          <button
-            ref={swapButtonRef}
-            onClick={handleSwap}
-            className="relative rounded-full bg-primary p-3.5 text-white shadow-sm transition-transform duration-150 ease-out hover:bg-primary-hover active:scale-[0.94]"
-            aria-label={t('singleConverter.swapCurrencies')}
-            title={t('singleConverter.swapCurrencies')}
-            disabled={isSwapping}
-          >
-            {/* 雙箭頭圖示 - Y軸旋轉動畫 */}
-            <svg
-              className={`relative z-10 w-5 h-5 transition-transform duration-300 ease-out ${
-                isSwapping ? 'rotate-180' : ''
-              }`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 16V4m0 0L3 8m4-4l4 4" />
-              <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
-            </svg>
-          </button>
-        </div>
       </div>
-
-      <div className={singleConverterLayoutTokens.section.className}>
+      <div
+        data-testid="swap-button"
+        className={`fx-swap ${singleConverterLayoutTokens.swap.wrapper} ${singleConverterLayoutTokens.swap.visibility}`}
+      >
+        <button
+          ref={swapButtonRef}
+          onClick={handleSwap}
+          className="relative rounded-full bg-primary-strong p-3 text-white transition-transform duration-150 ease-out hover:bg-primary-hover motion-safe:active:scale-[0.94]"
+          aria-label={t('singleConverter.swapCurrencies')}
+          title={t('singleConverter.swapCurrencies')}
+          disabled={isSwapping}
+        >
+          <ArrowDownUp
+            size={19}
+            strokeWidth={2.3}
+            aria-hidden="true"
+            className={isSwapping ? 'rotate-180' : ''}
+          />
+        </button>
+      </div>
+      <div className={`fx-money-field fx-receive ${singleConverterLayoutTokens.section.className}`}>
         <label
           className={`block text-sm font-medium text-neutral-text-secondary ${singleConverterLayoutTokens.label.className}`}
         >
-          {t('singleConverter.toAmount')}
+          {toLabel}
         </label>
         <div className="relative">
-          <select
+          <CurrencyPicker
+            label={t('singleConverter.selectToCurrency')}
             value={toCurrency}
-            onChange={(e) => onToCurrencyChange(e.target.value as CurrencyCode)}
-            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-xl bg-surface px-2.5 py-1.5 text-base font-semibold text-text shadow-[0_1px_2px_rgb(0_0_0/0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            aria-label={t('singleConverter.selectToCurrency')}
-          >
-            {CURRENCY_CODES.map((code) => (
-              <option key={code} value={code}>
-                {CURRENCY_DEFINITIONS[code].flag} {code}
-              </option>
-            ))}
-          </select>
+            opposite={fromCurrency}
+            favorites={favorites}
+            onChange={onToCurrencyChange}
+            onSwap={handleSwap}
+          />
           {/* 金額輸入框 - 點擊開啟計算機鍵盤 */}
           <div
             ref={toInputRef}
+            aria-haspopup="dialog"
+            data-length={amountLength(displayedToAmount)}
             role="button"
             tabIndex={0}
             data-testid="amount-output"
+            data-result={calculatedField === 'to'}
             onClick={() => calculator.openCalculator('to')}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -602,29 +684,16 @@ export const SingleConverter = ({
                 calculator.openCalculator('to');
               }
             }}
-            className={`w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface-elevated border-2 border-transparent rounded-2xl cursor-pointer tabular-nums hover:border-border focus:outline-none focus-visible:border-primary transition-colors duration-150`}
-            aria-label={`${t('singleConverter.toAmountLabel', { code: toCurrency })}: ${displayedToAmount}`}
+            className={`fx-amount w-full pl-32 pr-4 ${singleConverterLayoutTokens.amountInput.className} font-bold text-right bg-surface-elevated border-2 border-transparent rounded-2xl cursor-pointer tabular-nums hover:border-border focus:outline-none focus-visible:border-primary transition-colors duration-150`}
+            aria-label={`${cardSelected ? toLabel + ' (' + toCurrency + ')' : t('singleConverter.toAmountLabel', { code: toCurrency })}: ${displayedToAmount}`}
           >
             {displayedToAmount}
           </div>
         </div>
-        {/* 快速金額按鈕 - 目標貨幣
-         *
-         * SSOT 設計規範：中性變體（所有轉換器一致）
-         * @see design-tokens.ts - quickAmountButtonTokens
-         *
-         * 響應式設計（行動端單行水平滾動）：
-         * - overflow-x-auto：內容溢出時啟用水平滾動
-         * - scrollbar-hide：隱藏滾動條保持簡潔美觀
-         * - flex-nowrap：防止按鈕換行
-         * - -webkit-overflow-scrolling: touch：iOS 慣性滾動
-         *
-         * min-w-0：允許 flex 子元素收縮，避免擠壓父容器
-         * @reference [context7:/websites/tailwindcss:overflow-wrap:min-width:2026-01-27]
-         */}
+        {/* 快捷金額在窄螢幕保留原生橫向捲動。 */}
         <div
           data-testid="quick-amounts-to"
-          className={`${singleConverterLayoutTokens.quickAmounts.container} ${singleConverterLayoutTokens.quickAmounts.toVisibility}`}
+          className={`fx-presets ${singleConverterLayoutTokens.quickAmounts.container} ${singleConverterLayoutTokens.quickAmounts.toVisibility}`}
         >
           {quickAmounts.map((amount) => (
             <button
@@ -636,15 +705,8 @@ export const SingleConverter = ({
                   navigator.vibrate(30);
                 }
               }}
-              className="
-                flex-shrink-0 px-3 py-1.5 rounded-xl text-sm font-semibold
-                bg-surface-elevated text-text/70
-                hover:bg-primary/10 hover:text-primary
-                active:bg-primary/20 active:text-primary
-                transition-all duration-200 ease-out
-                hover:scale-[1.03] active:scale-[0.97]
-                hover:shadow-md active:shadow-sm
-              "
+              aria-pressed={Number(toAmount) === amount}
+              className="fx-preset"
             >
               {amount.toLocaleString()}
             </button>
@@ -657,10 +719,23 @@ export const SingleConverter = ({
         <div
           role="status"
           aria-label={t('fxUi.quoteStatus')}
-          className="mb-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs leading-5 text-warning-text"
+          className="fx-warning mb-3 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2 text-xs leading-5 text-warning-text"
         >
           <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div>
+            {fxQuote?.sourceQuote.sourcePublishedAt &&
+              fxQuote.sourceQuote.dataKind !== 'fixed_fallback' && (
+                <p className="font-semibold tabular-nums">
+                  {t('fxUi.rateTime', {
+                    provider: providerLabel(fxQuote.providerId),
+                    time: formatIsoTimestamp(fxQuote.sourceQuote.sourcePublishedAt, {
+                      includeYear:
+                        new Date(fxQuote.sourceQuote.sourcePublishedAt).getFullYear() !==
+                        new Date().getFullYear(),
+                    }),
+                  })}
+                </p>
+              )}
             {fxNotices.map((notice) => (
               <p key={notice}>{notice}</p>
             ))}
@@ -668,39 +743,25 @@ export const SingleConverter = ({
         </div>
       )}
 
-      {/* 加入歷史記錄按鈕 - 現代化微互動設計
-       *
-       * 設計規範：
-       * - 主色調漸層背景 (primary → primary-hover)
-       * - 玻璃擬態陰影效果 (shadow-xl shadow-primary/25)
-       * - 微互動：hover scale + 漣漪光暈
-       * - 點擊縮放回饋 (active:scale-[0.98])
-       */}
       {!cardSelected && (
-        <button
-          disabled={fxEstimate?.status === 'unavailable'}
-          onClick={onAddToHistory}
-          className={`relative w-full ${singleConverterLayoutTokens.addToHistory.className} rounded-2xl bg-primary-strong font-semibold text-white transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98] disabled:opacity-40`}
-        >
-          <span className="relative z-10 flex items-center justify-center gap-2">
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              strokeWidth={2.5}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
+        <div className="fx-actions">
+          <button
+            type="button"
+            disabled={fxEstimate?.status === 'unavailable'}
+            onClick={onAddToHistory}
+            className={`fx-history-button ${singleConverterLayoutTokens.addToHistory.className} bg-primary-strong text-white`}
+          >
+            <Plus size={18} aria-hidden="true" />
             {t('singleConverter.addToHistory')}
-          </span>
-        </button>
+          </button>
+          <CopyAmount key={toCurrency} amount={rateResult} />
+        </div>
       )}
-
       {/* 計算機鍵盤 Bottom Sheet */}
       <Suspense fallback={null}>
         <CalculatorKeyboard
           isOpen={calculator.isOpen}
+          currency={calculator.activeField === 'from' ? fromCurrency : toCurrency}
           onClose={calculator.closeCalculator}
           onConfirm={calculator.handleConfirm}
           initialValue={calculator.initialValue}

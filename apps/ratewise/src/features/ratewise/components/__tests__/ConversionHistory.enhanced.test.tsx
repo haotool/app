@@ -235,7 +235,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} />);
 
       // 新 UI v4.0：點擊轉換詳情區域（中間按鈕）複製
-      const copyButtons = screen.getAllByLabelText('複製轉換結果');
+      const copyButtons = screen.getAllByRole('button', { name: /複製$/ });
       fireEvent.click(copyButtons[0]!);
 
       expect(clipboardMock.writeText).toHaveBeenCalledWith('1,000.00 USD = 30,900.00 TWD');
@@ -257,12 +257,14 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       render(<ConversionHistory history={mockHistory} onReconvert={onReconvert} />);
 
       // 點擊複製按鈕（中間區域）
-      const copyButtons = screen.getAllByLabelText('複製轉換結果');
+      const copyButtons = screen.getAllByRole('button', { name: /複製$/ });
       fireEvent.click(copyButtons[0]!);
 
       // 點擊複製按鈕不應該觸發 onReconvert（只複製）
       expect(onReconvert).not.toHaveBeenCalled();
-      expect(clipboardMock.writeText).toHaveBeenCalled();
+      expect(clipboardMock.writeText).toHaveBeenCalledTimes(1);
+      fireEvent.doubleClick(copyButtons[0]!);
+      expect(onReconvert).not.toHaveBeenCalled();
     });
 
     it('應該處理剪貼簿 API 錯誤', async () => {
@@ -272,7 +274,7 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
       const mockHistory = createMockHistory();
       render(<ConversionHistory history={mockHistory} />);
 
-      const copyButtons = screen.getAllByLabelText('複製轉換結果');
+      const copyButtons = screen.getAllByRole('button', { name: /複製$/ });
       fireEvent.click(copyButtons[0]!);
 
       // 等待異步操作
@@ -425,13 +427,14 @@ describe('🔴 RED: ConversionHistory 增強功能', () => {
   });
 
   describe('無障礙性', () => {
-    it('應該有正確的 aria-label（複製按鈕）', () => {
+    it('複製按鈕的可及名稱包含畫面金額與操作', () => {
       const mockHistory = createMockHistory();
       render(<ConversionHistory history={mockHistory} />);
 
-      // v4.0：複製按鈕有 aria-label
-      const copyButtons = screen.getAllByLabelText('複製轉換結果');
+      // 每一筆都有完整的可及名稱，可用金額辨別。
+      const copyButtons = screen.getAllByRole('button', { name: /複製$/ });
       expect(copyButtons.length).toBe(3);
+      expect(copyButtons[0]).toHaveAccessibleName(/1,000.00 USD.*30,900.00 TWD.*複製$/);
     });
 
     it('應該支援鍵盤操作（Enter 鍵複製）', () => {

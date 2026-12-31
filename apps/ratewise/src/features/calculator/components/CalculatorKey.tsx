@@ -7,7 +7,7 @@
  */
 
 import { motion } from 'motion/react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { CalculatorKeyProps } from '../types';
 import { lightHaptic, mediumHaptic } from '../utils/haptics';
 import { getCalculatorKeyClasses } from '@app/ratewise/utils/classnames';
@@ -29,11 +29,6 @@ import '../styles/calculator-animations.css';
 export function CalculatorKey({ keyDef, onClick, disabled = false }: CalculatorKeyProps) {
   const { label, value, type, ariaLabel } = keyDef;
 
-  /**
-   * 長按計時器參考（僅用於 backspace）
-   * 🔧 修復 2025-11-20：使用 Motion.js 手勢 API 替代原生事件，避免移動裝置動畫失效
-   * 🔧 修復 2025-11-20 #122：添加長按狀態追蹤，防止長按後立即抬起導致雙重刪除
-   */
   const longPressTimerRef = useRef<number | null>(null);
   const longPressIntervalRef = useRef<number | null>(null);
   const isLongPressActiveRef = useRef(false); // 追蹤是否已進入長按模式
@@ -99,114 +94,56 @@ export function CalculatorKey({ keyDef, onClick, disabled = false }: CalculatorK
     return 'calculator-key relative h-16 rounded-xl font-semibold select-none overflow-hidden';
   };
 
-  /**
-   * 清除所有長按計時器和狀態
-   * 🔧 修復 2025-11-20 #122：同時重置長按狀態標記
-   */
-  const clearLongPressTimers = () => {
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-    if (longPressIntervalRef.current) {
-      clearInterval(longPressIntervalRef.current);
-      longPressIntervalRef.current = null;
-    }
-    isLongPressActiveRef.current = false; // 重置長按狀態
+  // 原生 click 是唯一的單次啟用路徑，鍵盤、觸控與輔助技術共用。
+  // 長按刪除只在按住期間重複，放開後忽略緊接著的指標 click。
+  const stopRepeat = () => {
+    if (longPressTimerRef.current !== null) clearTimeout(longPressTimerRef.current);
+    if (longPressIntervalRef.current !== null) clearInterval(longPressIntervalRef.current);
+    longPressTimerRef.current = null;
+    longPressIntervalRef.current = null;
   };
+  useEffect(() => stopRepeat, []);
 
-  /**
-   * 處理長按開始（使用 Motion.js onTapStart）
-   * 🔧 修復 2025-11-20：使用 Motion 手勢 API，確保移動裝置 whileTap 動畫正常
-   * 🔧 修復 2025-11-20 #122：重置長按狀態，防止舊狀態干擾
-   */
-  const handleLongPressStart = () => {
-    if (disabled || value !== 'backspace') return;
-
-    // 重置長按狀態（每次新的按下都重置）
+  const startRepeat = () => {
+    stopRepeat();
     isLongPressActiveRef.current = false;
-
-    // 啟動長按計時器：500ms 後開始連續刪除
-    longPressTimerRef.current = window.setTimeout(() => {
-      // 標記進入長按模式
-      isLongPressActiveRef.current = true;
-
-      // 第一次觸發
+    const remove = () => {
       lightHaptic();
       onClick(value);
-
-      // 啟動連續刪除：每 150ms 觸發一次
-      longPressIntervalRef.current = window.setInterval(() => {
-        lightHaptic();
-        onClick(value);
-      }, 150);
+    };
+    longPressTimerRef.current = window.setTimeout(() => {
+      isLongPressActiveRef.current = true;
+      remove();
+      longPressIntervalRef.current = window.setInterval(remove, 150);
     }, 500);
   };
-
-  /**
-   * 處理 Tap 手勢（使用 Motion.js onTap）
-   * 🔧 修復 2025-11-20：使用 Motion 手勢 API，確保移動裝置 whileTap 動畫正常
-   * 🔧 修復 2025-11-20 #122：檢查長按狀態，防止長按後立即抬起導致雙重刪除
-   */
-  const handleTap = () => {
-    if (disabled) return;
-
-    // 檢查是否在長按模式（長按已觸發後抬起）
-    const wasLongPress = isLongPressActiveRef.current;
-
-    // 清除長按計時器和狀態
-    clearLongPressTimers();
-
-    // 如果是長按後抬起，不執行點擊（避免雙重刪除）
-    if (wasLongPress) {
-      return; // 長按已處理刪除，直接返回
-    }
-
-    // 短按才執行以下邏輯
-    // 觸覺回饋（iOS 風格）
-    if (value === 'calculate' || value === 'clear') {
-      mediumHaptic(); // 重要操作使用中度震動
-    } else {
-      lightHaptic(); // 一般操作使用輕量震動
-    }
-
-    // 觸發點擊
-    onClick(value);
-  };
-
-  /**
-   * 處理 Tap 取消（使用 Motion.js onTapCancel）
-   * 🔧 修復 2025-11-20：使用 Motion 手勢 API，確保移動裝置 whileTap 動畫正常
-   * 🔧 修復 2025-11-20 #122：清除計時器和狀態（由 clearLongPressTimers 統一處理）
-   */
-  const handleTapCancel = () => {
-    clearLongPressTimers(); // 清除計時器並重置 isLongPressActiveRef
-  };
-
-  /**
-   * Backspace 鍵需要特殊處理（長按 + 短按）
-   * 其他按鍵只需要短按
-   */
   const isBackspace = value === 'backspace';
 
   return (
     <motion.button
+      type="button"
       className={getKeyStyles()}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        if (event.pointerType === 'mouse') event.preventDefault();
+        if (isBackspace) startRepeat();
+      }}
+      onPointerUp={isBackspace ? stopRepeat : undefined}
+      onPointerLeave={isBackspace ? stopRepeat : undefined}
+      onPointerCancel={isBackspace ? stopRepeat : undefined}
+      onClick={(event) => {
+        if (event.detail > 0 && isLongPressActiveRef.current) return;
+        if (value === 'calculate' || value === 'clear') mediumHaptic();
+        else lightHaptic();
+        onClick(value);
+      }}
       disabled={disabled}
       aria-label={ariaLabel}
       whileTap={calculatorKeyVariants.tap}
       whileHover={calculatorKeyVariants.hover}
       transition={transitions.spring}
-      // 🔧 修復 2025-11-20：使用 Motion.js 手勢 API 替代原生 touch 事件
-      // 這確保移動裝置上 whileTap 動畫正常工作（不會被 onTouchStart/onTouchEnd 干擾）
-      onTapStart={isBackspace ? handleLongPressStart : undefined}
-      onTap={handleTap}
-      onTapCancel={isBackspace ? handleTapCancel : undefined}
     >
-      {/* 🔧 移除 Ripple 效果註解（CSS 動畫已移除，避免與 Motion 衝突） */}
       <span className="relative z-10">{label}</span>
-
-      {/* 禁用狀態遮罩 */}
       {disabled && <div className="absolute inset-0 bg-neutral-darker/50 cursor-not-allowed" />}
     </motion.button>
   );

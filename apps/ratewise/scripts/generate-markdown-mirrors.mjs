@@ -386,6 +386,8 @@ function buildOpenDataMd() {
 
 | 類型 | URL |
 |------|-----|
+| v3 查價與試算入口 | \`${RATES_API.v3Directory}\` |
+| v3 查價與試算規格 | \`${RATES_API.v3AgentOpenApi}\` |
 | v3 summary.json（一般讀取首選，精簡牌告表） | \`${RATES_API.v3Summary}\` |
 | v3 convert（一次試算） | \`${RATES_API.v3ConvertExample}\` |
 | v3 rates（依條件查詢） | \`${RATES_API.v3RatesExample}\` |
@@ -396,6 +398,10 @@ function buildOpenDataMd() {
 | legacy 最新匯率（已棄用，jsDelivr CDN） | \`${RATES_API.latestCdn}\` |
 | legacy 歷史匯率（已棄用） | \`${CDN_DATA_BASE}/public/rates/history/{YYYY-MM-DD}.json\` |
 | OpenAPI 規格 | ${BASE_URL}openapi.json |
+
+先選擇 rates 回傳的候選，將 convertParams 加上 amount 和 mode 傳給 convert。EXACT_IN 指定支付額，EXACT_OUT 指定收款額，兩者都以 from 支付、to 收款。
+遇到 422 ambiguous-quote 時，確認業者、地點與交付方式後再選擇。遇到 409 release-changed 時，重新查價並確認，請勿移除 expectedReleaseId 直接重試。
+sourcePublishedAt 是來源發布時間。providerCheckStatus 屬於該版本，最新健康度請查 status.json。lastKnownGood 為 true 時使用備援版本。
 
 <a id="api-terms"></a>
 ## API 使用條款／標示要求

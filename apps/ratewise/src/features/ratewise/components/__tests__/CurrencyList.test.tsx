@@ -45,6 +45,8 @@ describe('CurrencyList Component', () => {
       IDR: 0.002,
     } as Record<CurrencyCode, number | null>,
     onToggleFavorite: vi.fn(),
+    active: 'JPY' as const,
+    onChoose: vi.fn(),
     onRefreshTrends: vi.fn(),
   };
 
@@ -92,16 +94,19 @@ describe('CurrencyList Component', () => {
     expect(screen.getByText('0.2100')).toBeInTheDocument();
   });
 
-  it('calls onToggleFavorite when currency row is clicked', () => {
+  it('選幣與收藏是獨立操作', () => {
     render(<CurrencyList {...defaultProps} />);
 
-    // 點擊 EUR 行
-    const eurRow = screen.getByText('EUR').closest('div[class*="group"]');
-    if (eurRow) {
-      fireEvent.click(eurRow);
-    }
+    const choose = screen.getByRole('button', { name: /EUR.*歐元/ });
+    fireEvent.click(choose);
+    expect(defaultProps.onChoose).toHaveBeenCalledExactlyOnceWith('EUR');
+    expect(defaultProps.onToggleFavorite).not.toHaveBeenCalled();
+    const eurRow = screen.getByRole('button', { name: /加入常用貨幣 EUR/ });
+    expect(eurRow).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(eurRow);
 
-    expect(defaultProps.onToggleFavorite).toHaveBeenCalledWith('EUR');
+    expect(defaultProps.onToggleFavorite).toHaveBeenCalledExactlyOnceWith('EUR');
+    expect(defaultProps.onChoose).toHaveBeenCalledTimes(1);
   });
 
   it('shows filled star for favorite currencies', () => {
@@ -155,7 +160,7 @@ describe('CurrencyList Component', () => {
   it('applies hover styles on currency row', () => {
     render(<CurrencyList {...defaultProps} />);
 
-    const currencyRow = screen.getByText('USD').closest('div[class*="group"]');
+    const currencyRow = screen.getByRole('button', { name: /USD.*美元/ });
     // 使用 SSOT design token: hover:bg-primary/5
     expect(currencyRow).toHaveClass('hover:bg-primary/5');
   });
@@ -185,7 +190,18 @@ describe('CurrencyList Accessibility', () => {
       IDR: 0.002,
     } as Record<CurrencyCode, number | null>,
     onToggleFavorite: vi.fn(),
+    active: 'JPY' as const,
+    onChoose: vi.fn(),
   };
+
+  it('基準幣固定顯示，沒有無效的收藏操作', () => {
+    render(<CurrencyList {...defaultProps} />);
+    expect(screen.queryByRole('button', { name: /常用貨幣 TWD/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('TWD'));
+    expect(defaultProps.onChoose).toHaveBeenCalledExactlyOnceWith('TWD');
+    expect(defaultProps.onToggleFavorite).not.toHaveBeenCalled();
+    expect(screen.getByText('基準幣')).toBeInTheDocument();
+  });
 
   it('currency list region is focusable', () => {
     render(<CurrencyList {...defaultProps} />);

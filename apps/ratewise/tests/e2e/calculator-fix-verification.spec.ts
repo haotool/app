@@ -298,7 +298,7 @@ test.describe.fixme('Calculator Fix Verification - E2E Tests', () => {
     await expect(page.getByRole('button', { name: '刪除' })).toHaveAttribute('aria-label', '刪除');
     await expect(page.getByRole('button', { name: '清除全部' })).toHaveAttribute(
       'aria-label',
-      '清除全部',
+      'AC 清除全部',
     );
     await expect(page.getByRole('button', { name: '計算結果' })).toHaveAttribute(
       'aria-label',

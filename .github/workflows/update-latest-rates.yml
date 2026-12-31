@@ -1,7 +1,7 @@
 # 即時匯率更新（每 5 分鐘同步臺灣銀行牌告）
 #
 # 職責：定期更新 latest.json
-# 容錯：外部 API 故障時優雅降級，指數退避重試（最多 3 次）
+# 容錯：官網未提供有效 CSV 時保留舊資料、如實記錄失敗，不在同輪反覆要求下載。
 # 成本：開源專案 GitHub Actions 免費
 
 name: Update Latest Exchange Rates
@@ -19,19 +19,48 @@ on:
       - main
     paths:
       - 'scripts/fetch-taiwan-bank-rates.js'
+      - 'scripts/fetch-taiwan-bank-rates-browser.mjs'
+      - 'scripts/fetch-bank-board.sh'
+      - 'scripts/bank-outage-age.mjs'
       - '.github/workflows/update-latest-rates.yml'
 
+# 跨業者的資料鎖只覆蓋各自的寫入工作。台銀另須等前一輪成功或失敗心跳落盤，才能讀取最新觀測時間。
+concurrency:
+  group: fx-taiwan-bank-cycle-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  # v2 管線：fetch → commit → purge。刻意不安裝依賴、不跑 generate:fx、不發布 v3，
-  # 讓 v3 發布或依賴安裝失敗永遠不會阻斷既有公開資料更新。
+  # 非 main 的手動執行只能在唯讀工作區驗證同一份下載器，不可改寫 data 或 fx-status。
+  check-download:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Validate the official board without publishing
+        env:
+          FX_DATA_ROOT: ${{ runner.temp }}/check-rates
+        run: xvfb-run -a bash scripts/fetch-bank-board.sh
+
+  # 下載工具只裝在 runner 暫存目錄；v2 不需安裝 monorepo 或執行 v3 publisher。
   update-latest:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
       group: data-branch-push
       cancel-in-progress: false
     outputs:
-      fetch_ok: ${{ steps.fetch-status.outputs.ok }}
+      # 有新牌告時，只有推送成功才可通知 v3 使用新資料。無變化仍算成功檢查。
+      bank_observed_at: ${{ steps.fetch-status.outputs.observed }}
+      fetch_ok: ${{ steps.fetch-status.outputs.ok == 'true' && steps.git-check.outcome == 'success' && (steps.git-check.outputs.changed != 'true' || steps.persist.outcome == 'success') }}
 
     permissions:
       contents: write
@@ -46,22 +75,6 @@ jobs:
           ref: data
           fetch-depth: 0
           persist-credentials: false
-        continue-on-error: true
-
-      - name: Create data branch if not exists
-        if: failure()
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          git_push() {
-            local auth
-            auth=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
-            echo "::add-mask::${auth}"
-            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" push "$@"
-          }
-          git checkout -b data main
-          git_push -u origin data
-          git checkout data
 
       - name: Checkout fetch scripts at the triggering code SHA
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -90,50 +103,33 @@ jobs:
           echo "🕒 Workflow run attempt: ${WORKFLOW_RUN_ATTEMPT}"
           echo "🕒 Runner time UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 
-      - name: Fetch Taiwan Bank exchange rates
-        id: fetch-rates
-        continue-on-error: true
-        run: |
-          echo "🔄 Fetching latest exchange rates from Taiwan Bank..."
-          FX_DATA_ROOT="$GITHUB_WORKSPACE/public/rates" node _fx-code/scripts/fetch-taiwan-bank-rates.js
-
-      # 台銀 bot challenge fallback：純 fetch 被擋時改用真瀏覽器（xvfb headed Chrome）
-      # 於頁面內完成 JS 驗證後下載 CSV，再以 CSV_INPUT_FILE 模式解析寫檔。
-      - name: Fetch via browser fallback (bot challenge)
-        id: fetch-browser
-        if: steps.fetch-rates.outcome == 'failure'
-        continue-on-error: true
-        run: |
-          echo "🤖 Direct fetch blocked — falling back to real browser..."
-          FALLBACK_DIR="$RUNNER_TEMP/twbank-browser"
-          mkdir -p "$FALLBACK_DIR"
-          cp _fx-code/scripts/fetch-taiwan-bank-rates-browser.mjs "$FALLBACK_DIR/"
-          pushd "$FALLBACK_DIR" > /dev/null
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund --silent @playwright/test@1.61.1
-          CSV_FILE="$FALLBACK_DIR/taiwan-bank.csv"
-          xvfb-run -a node fetch-taiwan-bank-rates-browser.mjs "$CSV_FILE"
-          popd > /dev/null
-          CSV_INPUT_FILE="$CSV_FILE" FX_DATA_ROOT="$GITHUB_WORKSPACE/public/rates" node _fx-code/scripts/fetch-taiwan-bank-rates.js
-
-      - name: Resolve fetch status
+      - name: Download and validate the official Taiwan Bank board
         id: fetch-status
+        continue-on-error: true
         run: |
-          if [ "${{ steps.fetch-rates.outcome }}" = "success" ] || [ "${{ steps.fetch-browser.outcome }}" = "success" ]; then
-            echo "ok=true" >> $GITHUB_OUTPUT
-            echo "✅ Rates fetched (direct: ${{ steps.fetch-rates.outcome }}, browser: ${{ steps.fetch-browser.outcome }})"
-          else
-            echo "ok=false" >> $GITHUB_OUTPUT
-            echo "❌ Both direct and browser fetch failed"
-          fi
+          git fetch --no-tags --depth=1 origin refs/heads/fx-status
+          git show FETCH_HEAD:status.json > "$RUNNER_TEMP/previous-fx-status.json"
+          BANK_LAST_OBSERVED_AT=$(node _fx-code/scripts/bank-outage-age.mjs "$RUNNER_TEMP/previous-fx-status.json" --observed)
+          export BANK_LAST_OBSERVED_AT
+          export BANK_TIME_FILE="$RUNNER_TEMP/bank-published.txt"
+          FX_DATA_ROOT="$GITHUB_WORKSPACE/public/rates" xvfb-run -a bash _fx-code/scripts/fetch-bank-board.sh
+          test -s "$BANK_TIME_FILE"
+          echo "observed=$(cat "$BANK_TIME_FILE")" >> "$GITHUB_OUTPUT"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - name: Check for changes in latest.json
         id: git-check
         if: steps.fetch-status.outputs.ok == 'true'
         run: |
-          git diff --quiet public/rates/latest.json || echo "changed=true" >> $GITHUB_OUTPUT
+          if git diff --quiet -- public/rates/latest.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            test "$?" = 1
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit and push changes
+        id: persist
         env:
           GITHUB_TOKEN: ${{ github.token }}
         if: steps.fetch-status.outputs.ok == 'true' && steps.git-check.outputs.changed == 'true'
@@ -156,7 +152,7 @@ jobs:
           git commit -m "chore(rates): update latest rates - ${UPDATE_TIME}" \
             -m "Updated ${CURRENCY_COUNT} currencies from Taiwan Bank" \
             -m "🤖 Auto-updated every 5 minutes" \
-            -m "Source: https://rate.bot.com.tw/xrt/flcsv/0/day"
+            -m "Source: https://rate.bot.com.tw/xrt (official CSV download)"
 
           for i in 1 2 3; do
             echo "🔄 Pulling latest changes before push (try $i/3)..."
@@ -227,47 +223,53 @@ jobs:
       - name: Update workflow summary (success)
         if: steps.fetch-status.outputs.ok == 'true' && steps.git-check.outputs.changed == 'true'
         run: |
-          echo "# ✅ Latest exchange rates updated" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## 📊 Update Information" >> $GITHUB_STEP_SUMMARY
-          echo "- **Branch:** \`data\` (isolated from main)" >> $GITHUB_STEP_SUMMARY
-          echo "- **Workflow event:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Workflow schedule:** ${{ github.event.schedule || 'manual/push' }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Runner time (UTC):** $(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_STEP_SUMMARY
-          echo "- **Currencies Updated:** $(node -p "Object.keys(JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates).length")" >> $GITHUB_STEP_SUMMARY
-          echo "- **Update Time:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).updateTime")" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## 🔗 CDN URL" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          echo "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json" >> $GITHUB_STEP_SUMMARY
-          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## ⚡ CDN Purge" >> $GITHUB_STEP_SUMMARY
-          echo "jsDelivr cache purged — latest.json available on CDN within seconds." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## 📈 Sample Rates (TWD)" >> $GITHUB_STEP_SUMMARY
-          echo "- **USD:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.USD")" >> $GITHUB_STEP_SUMMARY
-          echo "- **EUR:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.EUR")" >> $GITHUB_STEP_SUMMARY
-          echo "- **JPY:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.JPY")" >> $GITHUB_STEP_SUMMARY
-          echo "- **CNY:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.CNY")" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "# ✅ Latest exchange rates updated"
+            echo ""
+            echo "## 📊 Update Information"
+            echo "- **Branch:** \`data\` (isolated from main)"
+            echo "- **Workflow event:** ${{ github.event_name }}"
+            echo "- **Workflow schedule:** ${{ github.event.schedule || 'manual/push' }}"
+            echo "- **Runner time (UTC):** $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "- **Currencies Updated:** $(node -p "Object.keys(JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates).length")"
+            echo "- **Update Time:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).updateTime")"
+            echo ""
+            echo "## 🔗 CDN URL"
+            echo "\`\`\`"
+            echo "https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json"
+            echo "\`\`\`"
+            echo ""
+            echo "## ⚡ CDN Purge"
+            echo "See the purge step for the actual CDN result."
+            echo ""
+            echo "## 📈 Sample Rates (TWD)"
+            echo "- **USD:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.USD")"
+            echo "- **EUR:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.EUR")"
+            echo "- **JPY:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.JPY")"
+            echo "- **CNY:** $(node -p "JSON.parse(require('fs').readFileSync('public/rates/latest.json')).rates.CNY")"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update workflow summary (remote refresh warning)
         if: steps.fetch-status.outputs.ok == 'true' && steps.git-check.outputs.changed == 'true' && steps.refresh-remote.outcome == 'failure'
         run: |
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## ⚠️ Post-push verification warning" >> $GITHUB_STEP_SUMMARY
-          echo "- Data branch push succeeded, but GitHub returned a transient error during post-push refresh." >> $GITHUB_STEP_SUMMARY
-          echo "- The workflow kept the successful update and will verify again on the next scheduled run or manual rerun." >> $GITHUB_STEP_SUMMARY
+          {
+            echo ""
+            echo "## ⚠️ Post-push verification warning"
+            echo "- Data branch push succeeded, but GitHub returned a transient error during post-push refresh."
+            echo "- The workflow kept the successful update and will verify again on the next scheduled run or manual rerun."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: No changes detected
         if: steps.fetch-status.outputs.ok == 'true' && steps.git-check.outputs.changed != 'true'
         run: |
-          echo "# ℹ️ No rate changes detected" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "The exchange rates have not changed since the last update." >> $GITHUB_STEP_SUMMARY
-          echo "Next check: 5 minutes from now" >> $GITHUB_STEP_SUMMARY
+          {
+            echo "# ℹ️ No rate changes detected"
+            echo ""
+            echo "The exchange rates have not changed since the last update."
+            echo "Next check: 5 minutes from now"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      # 資料新鮮度守門：抓取全數失敗時，若 committed latest.json 已超過門檻
+      # 資料新鮮度守門：本輪下載失敗且上次成功檢查已超過門檻
       # 未更新，必須讓 workflow 失敗曝光事故——禁止用綠燈掩蓋持續性故障
       #（2026-06/29~07/03 台銀 bot challenge 造成 4 天停更即因舊版無此守門而未被發現）。
       # 耦合防護：本 gate 的紅燈同時是 update-historical-rates.yml liveness 守門的訊號來源
@@ -277,42 +279,24 @@ jobs:
         env:
           STALENESS_THRESHOLD_HOURS: '6'
         run: |
-          AGE_HOURS=$(node -e "
-            const { readFileSync } = require('fs');
-            try {
-              const data = JSON.parse(readFileSync('public/rates/latest.json', 'utf8'));
-              const ageMs = Date.now() - new Date(data.timestamp).getTime();
-              console.log(Math.floor(ageMs / 3600000));
-            } catch { console.log(999); }
-          ")
-          echo "📅 latest.json age: ${AGE_HOURS}h (threshold: ${STALENESS_THRESHOLD_HOURS}h)"
-
-          echo "# ⚠️ Taiwan Bank rate fetch failed (direct + browser fallback)" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- Direct fetch outcome: ${{ steps.fetch-rates.outcome }}" >> $GITHUB_STEP_SUMMARY
-          echo "- Browser fallback outcome: ${{ steps.fetch-browser.outcome }}" >> $GITHUB_STEP_SUMMARY
-          echo "- Committed latest.json age: ${AGE_HOURS}h" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-
+          # 故障時間取成功心跳，牌價未變的休假日不會重寫 latest.json。
+          AGE_HOURS=$(node _fx-code/scripts/bank-outage-age.mjs "$RUNNER_TEMP/previous-fx-status.json")
+          echo "::warning::Taiwan Bank board unavailable. Last successful check: ${AGE_HOURS}h ago"
+          echo "Taiwan Bank download failed. Last successful check: ${AGE_HOURS}h ago." >> "$GITHUB_STEP_SUMMARY"
           if [ "$AGE_HOURS" -ge "$STALENESS_THRESHOLD_HOURS" ]; then
-            echo "## ❌ Persistent outage detected" >> $GITHUB_STEP_SUMMARY
-            echo "Rates have been stale for over ${STALENESS_THRESHOLD_HOURS}h — manual investigation required." >> $GITHUB_STEP_SUMMARY
-            echo "Check whether Taiwan Bank changed its bot challenge or CSV endpoint." >> $GITHUB_STEP_SUMMARY
-            echo "::error::Exchange rates stale for ${AGE_HOURS}h and all fetch paths failed"
+            echo "::error::Taiwan Bank unavailable for at least ${STALENESS_THRESHOLD_HOURS} hours."
             exit 1
           fi
-
-          echo "## Transient failure tolerated" >> $GITHUB_STEP_SUMMARY
-          echo "Data is still fresh (<${STALENESS_THRESHOLD_HOURS}h); next scheduled run retries in 5 minutes." >> $GITHUB_STEP_SUMMARY
 
   # v3 發布：reusable workflow（publish-fx-v3.yml），於 v2 job 之後執行（v2 失敗時仍記錄 provider 檢查結果）。
   # 失敗時該 job 標紅，不使用 continue-on-error；v2 資料已於前一個 job 完成 commit／purge。
   publish-v3:
     needs: update-latest
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
     uses: ./.github/workflows/publish-fx-v3.yml
     with:
       provider: bot
+      bank-observed-at: ${{ needs.update-latest.outputs.bank_observed_at }}
       fetch-failed: ${{ needs.update-latest.outputs.fetch_ok != 'true' }}

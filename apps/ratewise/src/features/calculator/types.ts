@@ -93,6 +93,8 @@ export interface UseCalculatorReturn {
  * @description CalculatorKeyboard 元件的屬性介面
  */
 export interface CalculatorKeyboardProps {
+  /** 顯示正在編輯的幣別。 */
+  currency?: string;
   /** 是否顯示計算機（Bottom Sheet 控制） */
   isOpen: boolean;
   /** 關閉計算機的回調函數 */

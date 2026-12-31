@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { WifiOff } from 'lucide-react';
+import { WifiOff, X } from 'lucide-react';
 import { notificationTokens } from '../config/design-tokens';
 import { notificationAnimations, safeTransition } from '../config/animations';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -10,6 +10,7 @@ import { logger } from '../utils/logger';
 import { isOnline } from '../utils/networkStatus';
 
 interface OfflineIndicatorProps {
+  compact?: boolean;
   /** 強制離線狀態（測試用） */
   forceOffline?: boolean;
   /** 自訂定位（預覽用） */
@@ -17,9 +18,9 @@ interface OfflineIndicatorProps {
 }
 
 /** SSR 安全入口 */
-export function OfflineIndicator({ forceOffline }: OfflineIndicatorProps) {
+export function OfflineIndicator(props: OfflineIndicatorProps) {
   if (typeof window === 'undefined') return null;
-  return <OfflineIndicatorClient forceOffline={forceOffline} />;
+  return <OfflineIndicatorClient {...props} />;
 }
 
 const AUTO_DISMISS_MS = 10_000;
@@ -56,7 +57,11 @@ export function resetSessionDismissed() {
   sessionDismissed = false;
 }
 
-function OfflineIndicatorClient({ forceOffline, positionClassName }: OfflineIndicatorProps) {
+function OfflineIndicatorClient({
+  forceOffline,
+  positionClassName,
+  compact,
+}: OfflineIndicatorProps) {
   const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const [isOffline, setIsOffline] = useState(false);
@@ -155,6 +160,23 @@ function OfflineIndicatorClient({ forceOffline, positionClassName }: OfflineIndi
   };
 
   const shouldRender = isOffline && !isDismissed;
+  if (compact) {
+    if (!shouldRender) return null;
+    const label = t('fxUi.offlineShort', '離線模式');
+    return (
+      <div role="status" aria-live="polite" aria-atomic="true" className="fx-offline-status">
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label={`${t('common.close', '關閉')} · ${label}`}
+        >
+          <WifiOff size={15} aria-hidden="true" />
+          <span>{label}</span>
+          <X size={14} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
   const positionClass = positionClassName ?? notificationTokens.positionTop;
 
   return (

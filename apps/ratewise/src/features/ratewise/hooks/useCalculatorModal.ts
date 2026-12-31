@@ -82,18 +82,17 @@ export interface UseCalculatorModalReturn<T extends string> {
 export function useCalculatorModal<T extends string>(
   options: UseCalculatorModalOptions<T>,
 ): UseCalculatorModalReturn<T> {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeField, setActiveField] = useState<T | null>(null);
-
-  const openCalculator = useCallback((field: T) => {
-    setActiveField(field);
-    setIsOpen(true);
-  }, []);
-
-  const closeCalculator = useCallback(() => {
-    setIsOpen(false);
-    setActiveField(null);
-  }, []);
+  // 本次編輯只取開啟瞬間的金額，背景更新不能洗掉尚未確認的算式。
+  const [draft, setDraft] = useState<{ field: T; initialValue: number } | null>(null);
+  const activeField = draft?.field ?? null;
+  const { getInitialValue } = options;
+  const openCalculator = useCallback(
+    (field: T) => {
+      setDraft({ field, initialValue: getInitialValue(field) });
+    },
+    [getInitialValue],
+  );
+  const closeCalculator = useCallback(() => setDraft(null), []);
 
   const handleConfirm = useCallback(
     (result: number) => {
@@ -105,12 +104,10 @@ export function useCalculatorModal<T extends string>(
     [activeField, options, closeCalculator],
   );
 
-  const initialValue = activeField ? options.getInitialValue(activeField) : 0;
-
   return {
-    isOpen,
+    isOpen: draft !== null,
     activeField,
-    initialValue,
+    initialValue: draft?.initialValue ?? 0,
     openCalculator,
     closeCalculator,
     handleConfirm,

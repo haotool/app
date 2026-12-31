@@ -36,7 +36,7 @@ export const RateSelector = ({
   onRateTypeChange,
   onRateSourceChange,
 }: RateSelectorProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const optionCountClass = onCardSelect
     ? hasExchangeShop
       ? 'grid-cols-4 w-[18rem]'
@@ -107,7 +107,9 @@ export const RateSelector = ({
 
   return (
     <div
-      className={`grid h-7 ${optionCountClass} max-w-[calc(100%_-_1.5rem)] bg-background/80 backdrop-blur-md rounded-full p-0.5 shadow-sm border border-border/60 ${singleConverterLayoutTokens.rateCard.rateTypeContainer}`}
+      className={`fx-rate-tabs grid h-7 ${optionCountClass} max-w-[calc(100%_-_1.5rem)] bg-background/80 backdrop-blur-md rounded-full p-0.5 shadow-sm border border-border/60 ${singleConverterLayoutTokens.rateCard.rateTypeContainer}`}
+      data-options={onCardSelect && hasExchangeShop ? 4 : undefined}
+      lang={i18n?.resolvedLanguage ?? i18n?.language}
       role="group"
       aria-label={t('singleConverter.rateTypeGroup')}
     >

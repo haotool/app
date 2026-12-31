@@ -1,16 +1,12 @@
 /**
  * 台灣銀行牌告匯率抓取腳本
- * 資料來源: https://rate.bot.com.tw/xrt/flcsv/0/day
- * 更新頻率: 每5分鐘（由 GitHub Actions cron 觸發，見 .github/workflows/update-latest-rates.yml）
- *
- * 台銀自 2026-06-29 起在邊緣加上 bot challenge（JS 驗證頁），純 fetch 會拿到
- * challenge HTML 而非 CSV。偵測到 challenge 時以明確錯誤失敗，workflow 會改走
- * fetch-taiwan-bank-rates-browser.mjs（真瀏覽器）取得 CSV，再以 CSV_INPUT_FILE
- * 模式重跑本腳本完成解析與寫檔。
+ * 排程使用官網牌告頁的 CSV 下載功能（fetch-bank-board.sh）。
+ * CSV_INPUT_FILE 也可直接提供原版 ExchangeRate@YYYYMMDDHHmm.csv。
+ * 未指定檔案時保留直接下載模式，遇到 HTML 或拒絕回應就回報失敗。
  */
 
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'fs';
-import { dirname, join } from 'path';
+import { basename, dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { parseSourceRate } from './lib/source-quotes.mjs';
 
@@ -84,7 +80,7 @@ const CURRENCY_MAP = {
  * - columns[12]: 現金賣出
  * - columns[13]: 即期賣出
  */
-function parseTaiwanBankCSV(csvText) {
+function parseTaiwanBankCSV(csvText, { strict = false } = {}) {
   const lines = csvText.trim().split('\n');
 
   // 跳過標題列
@@ -113,6 +109,7 @@ function parseTaiwanBankCSV(csvText) {
       try {
         return parseSourceRate(columns[index]);
       } catch (error) {
+        if (strict) throw new AbortError(`Invalid Taiwan Bank price: ${currencyCode} ${label}`);
         console.warn(`⚠️ Taiwan Bank ${currencyCode} ${label} ignored: ${error.message}`);
         return null;
       }
@@ -249,7 +246,7 @@ async function fetchTaiwanBankRates() {
       throw new AbortError('CSV input file contains bot challenge HTML, not rate data');
     }
 
-    const { rates, details, sourceQuotes } = parseTaiwanBankCSV(csvText);
+    const { rates, details, sourceQuotes } = parseTaiwanBankCSV(csvText, { strict: true });
     if (Object.keys(rates).length === 0) {
       throw new AbortError('No valid rates found in CSV input file');
     }
@@ -257,7 +254,12 @@ async function fetchTaiwanBankRates() {
     console.log(`✅ Successfully parsed ${Object.keys(rates).length} currencies (file mode)`);
     // 瀏覽器 fallback 另存 CSV 回應的 Content-Disposition（見 fetch-taiwan-bank-rates-browser.mjs）。
     const dispositionFile = `${process.env.CSV_INPUT_FILE}.content-disposition`;
-    const disposition = existsSync(dispositionFile) ? readFileSync(dispositionFile, 'utf8') : null;
+    const filename = basename(CSV_INPUT_FILE);
+    const disposition = existsSync(dispositionFile)
+      ? readFileSync(dispositionFile, 'utf8')
+      : /^ExchangeRate@\d{12}\.csv$/.test(filename)
+        ? filename
+        : null;
     return buildRatesPayload(rates, details, sourceQuotes, parseBoardPublishedAt(disposition));
   }
 
@@ -294,12 +296,12 @@ async function fetchTaiwanBankRates() {
 
       const csvText = await response.text();
 
-      // bot challenge 偵測：明確報錯讓 workflow 切換瀏覽器 fallback，而非誤判為資料格式問題。
+      // HTML 不能用作牌告。
       if (looksLikeBotChallenge(csvText)) {
         throw new AbortError('Blocked by Taiwan Bank bot challenge (HTML challenge page returned)');
       }
 
-      const { rates, details, sourceQuotes } = parseTaiwanBankCSV(csvText);
+      const { rates, details, sourceQuotes } = parseTaiwanBankCSV(csvText, { strict: true });
 
       if (Object.keys(rates).length === 0) {
         throw new AbortError('No valid rates found in CSV');
@@ -388,12 +390,35 @@ function assertRatesIntegrity(
 }
 
 /** 讀取既有 latest.json 的 rates；檔案不存在或損毀時回傳 null（跳過突變檢查）。 */
-function readPreviousRates() {
+function readPreviousBoard() {
   try {
     const oldData = JSON.parse(readFileSync(OUTPUT_FILE, 'utf8'));
-    return oldData && typeof oldData.rates === 'object' ? oldData.rates : null;
+    return oldData && typeof oldData.rates === 'object' ? oldData : null;
   } catch {
     return null;
+  }
+}
+
+// 只比較同一種牌價；空白與 0 停報維持既有解析規則，不當成暴跌。
+function assertBoardIntegrity(next, previous, observedAt = undefined) {
+  const published = Date.parse(next.sourcePublishedAt);
+  if (
+    (process.env.REQUIRE_BANK_TIME === '1' || previous?.sourcePublishedAt || observedAt) &&
+    (!Number.isFinite(published) ||
+      published < Date.parse(previous?.sourcePublishedAt) ||
+      (observedAt && !(published >= Date.parse(observedAt))))
+  ) {
+    throw new AbortError('Missing or regressed Taiwan Bank publication time');
+  }
+  const threshold = resolveMutationThreshold();
+  for (const [code, detail] of Object.entries(next.details)) {
+    for (const market of ['cash', 'spot'])
+      for (const side of ['buy', 'sell']) {
+        const value = detail[market][side];
+        const prior = previous?.details?.[code]?.[market]?.[side];
+        if (value !== null && prior > 0 && Math.abs(value - prior) / prior > threshold)
+          throw new AbortError(`Rate mutation: ${code} ${market}.${side} ${prior} → ${value}`);
+      }
   }
 }
 
@@ -454,11 +479,16 @@ async function main() {
     const ratesData = await fetchTaiwanBankRates();
 
     // 寫檔前數值熔斷：幣別數不足或匯率突變超閾值時拒寫垃圾資料。
-    assertRatesIntegrity(ratesData.rates, readPreviousRates());
+    const previous = readPreviousBoard();
+    assertRatesIntegrity(ratesData.rates, previous?.rates);
+    assertBoardIntegrity(ratesData, previous, process.env.BANK_LAST_OBSERVED_AT);
+    if (process.env.BANK_TIME_FILE && ratesData.sourcePublishedAt)
+      writeFileSync(process.env.BANK_TIME_FILE, ratesData.sourcePublishedAt, 'utf8');
+    console.log(`Board published at: ${ratesData.sourcePublishedAt ?? 'unknown'}`);
 
     // 檢查是否有變化
     console.log('🔍 Checking for rate changes...');
-    const hasChanges = hasRateChanges(ratesData);
+    const hasChanges = hasRateChanges(ratesData, previous ?? undefined);
 
     // 牌價未變不改寫 latest.json：避免每輪 commit 與 CDN purge（成功檢查時間不落盤）。
     if (!hasChanges) {
@@ -499,9 +529,9 @@ async function main() {
     console.log('');
     console.log('🎯 Next Steps:');
     console.log('  1. GitHub Actions will commit this file');
-    console.log('  2. Changes will be pushed to main branch');
+    console.log('  2. Verified changes are published to the data branch');
     console.log('  3. jsdelivr CDN will sync (may take 1-5 minutes)');
-    console.log('  4. Zeabur app will fetch updated rates');
+    console.log('  4. The v3 publisher verifies and updates the release pointer');
   } catch (error) {
     console.error('=====================================');
     console.error('❌ Update Failed');
@@ -526,6 +556,7 @@ export {
   fetchTaiwanBankRates,
   parseTaiwanBankCSV,
   assertRatesIntegrity,
+  assertBoardIntegrity,
   resolveMutationThreshold,
   hasRateChanges,
   parseBoardPublishedAt,

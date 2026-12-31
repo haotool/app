@@ -37,16 +37,16 @@ export function AmountInsightCard({
     : `${fmt(insight.resultAtMid)} ${currencyCode}`;
 
   const rows: { label: string; value: string }[] = [
-    { label: 'Google／XE 中間價換算', value: midLabel },
+    { label: '參考中間價換算', value: midLabel },
     {
-      label: toTwd ? '比中間價多付' : '相當於比中間價多付',
+      label: toTwd ? '比中間價多付' : '折合台幣多付',
       value: `NT$ ${fmt(Math.max(insight.extraTwdVsMid, 0))}`,
     },
   ];
   if (insight.sellBackTwd !== null && insight.roundTripLossTwd !== null) {
     rows.push(
       {
-        label: toTwd ? `用不完全數換回台幣` : `全數換回台幣`,
+        label: '全數換回台幣',
         value: `NT$ ${fmt(insight.sellBackTwd)}`,
       },
       { label: '換出再換回的來回損失', value: `NT$ ${fmt(insight.roundTripLossTwd)}` },
@@ -55,10 +55,10 @@ export function AmountInsightCard({
 
   return (
     <section className="mb-6 sm:mb-8" aria-labelledby="amount-insight-heading">
-      <div className="card p-4 sm:p-5 bg-primary/5 border border-primary/30">
+      <div className="fx-amount-card card p-4 sm:p-6">
         <h2
           id="amount-insight-heading"
-          className="flex items-center gap-2 mb-3 text-xs font-bold text-primary-on-surface"
+          className="flex items-center gap-2 mb-3 text-sm font-semibold text-primary-on-surface"
         >
           <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
           {toTwd
@@ -70,7 +70,7 @@ export function AmountInsightCard({
           <span className="text-text-muted text-sm">≈</span>
           <strong className="text-2xl sm:text-3xl font-black text-primary">{resultLabel}</strong>
         </p>
-        <p className="text-xs text-text-muted mb-4">
+        <p className="text-sm text-text-muted leading-relaxed mb-4">
           以臺灣銀行現金賣出 1 {currencyCode} = {cashSell} TWD 計算
           {toTwd ? '，台幣無條件進位至元' : `，${currencyName}依最小單位捨去`}
           。未含手續費，實際以臨櫃牌告為準。
@@ -84,14 +84,17 @@ export function AmountInsightCard({
           ))}
         </dl>
         {cashBuy !== undefined && (
-          <p className="text-xs text-text-muted mb-4">
+          <p className="text-sm text-text-muted leading-relaxed mb-4">
             換回使用臺灣銀行現金買入 1 {currencyCode} = {cashBuy} TWD；
             買賣價差即為來回損失，建議依行程估算需求，避免換太多。
           </p>
         )}
+        <p className="mb-2 text-xs leading-relaxed text-text-muted">
+          換算器會沿用你的來源與匯率設定，結果可能與此處的台銀現金試算不同。
+        </p>
         <Link
           to={converterHref}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
+          className="inline-flex items-center justify-center w-full sm:w-auto gap-2 px-5 py-3 bg-primary-strong text-white rounded-xl text-sm font-semibold hover:brightness-95 transition-[filter]"
         >
           在換算器查看最新匯率
           <ArrowLeft className="w-4 h-4 rotate-180" aria-hidden="true" />

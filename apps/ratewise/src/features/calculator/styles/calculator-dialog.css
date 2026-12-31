@@ -1,0 +1,181 @@
+/* 窄螢幕靠近拇指，桌機限制按鍵跨度，低橫幅將算式與按鍵並列。 */
+.fx-calculator {
+  --pad: clamp(1rem, 4.5vw, 1.5rem);
+  --key-gap: clamp(0.375rem, 1.35dvh, 0.75rem);
+  position: fixed;
+  z-index: 70;
+  inset: auto 0 0;
+  padding: 0;
+  margin: 0 auto;
+  width: min(100%, 28rem);
+  max-width: 100%;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 1.625rem 1.625rem 0 0;
+  color: rgb(var(--color-text));
+  background: transparent;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 60px rgb(0 12 36 / 0.16);
+}
+.fx-calculator::backdrop {
+  background: rgb(9 22 45 / 0.38);
+}
+.fx-calc-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.625rem, 2dvh, 1.25rem);
+  padding: 0 var(--pad) max(var(--pad), env(safe-area-inset-bottom));
+  background: rgb(var(--color-surface));
+}
+.fx-calc-grip {
+  display: grid;
+  place-items: center;
+  height: 1.375rem;
+  touch-action: none;
+}
+.fx-calc-grip::before {
+  content: '';
+  width: 2.5rem;
+  height: 4px;
+  border-radius: 4px;
+  background: rgb(var(--color-text-muted) / 0.36);
+}
+.fx-calc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.625rem;
+}
+.fx-calc-head h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  outline: none;
+}
+.fx-calc-head span {
+  color: rgb(var(--color-primary-on-surface));
+  background: rgb(var(--color-primary) / 0.09);
+  border-radius: 0.625rem;
+  font-weight: 650;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.875rem;
+}
+.fx-calc-head button {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: rgb(var(--color-text-muted));
+  background: rgb(var(--color-surface-elevated));
+}
+.fx-calc-head button:hover {
+  color: rgb(var(--color-text));
+  background: rgb(var(--color-primary) / 0.1);
+}
+.fx-calc-display > :first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 5.25rem;
+  border-radius: 1rem;
+  background: rgb(var(--color-surface-elevated));
+  padding: 0.625rem 0.875rem;
+}
+.fx-calc-display [role='status'] {
+  font-family: inherit;
+  color: rgb(var(--color-primary-on-surface));
+  font-size: 1.125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.fx-calc-display [role='status']:first-child {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: rgb(var(--color-text));
+  font-size: clamp(1.5rem, 7.25vw, 1.875rem);
+  white-space: nowrap;
+}
+.fx-calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--key-gap);
+}
+.fx-calc-keys button {
+  min-height: 2.75rem;
+  height: clamp(2.75rem, 10dvh, 4rem);
+  border-radius: 1rem;
+}
+.fx-calc-keys .calculator-key--operator {
+  color: rgb(var(--color-primary-on-surface));
+}
+@media (min-width: 600px) {
+  .fx-calculator {
+    inset: 0;
+    margin: auto;
+    border-radius: 1.625rem;
+    max-height: calc(100dvh - 1.5rem);
+  }
+  .fx-calc-panel {
+    padding-top: 1.25rem;
+  }
+  .fx-calc-grip {
+    display: none;
+  }
+}
+@media (max-height: 550px) {
+  .fx-calculator {
+    --pad: 0.75rem;
+    --key-gap: 0.375rem;
+  }
+  .fx-calc-head {
+    margin-bottom: 0.375rem;
+  }
+  .fx-calc-display > :first-child {
+    min-height: 4rem;
+    padding-block: 0.25rem;
+  }
+}
+@media (min-width: 500px) and (max-height: 550px) {
+  .fx-calculator {
+    inset: 0;
+    margin: auto;
+    width: min(
+      43rem,
+      calc(100% - max(1.5rem, 2 * env(safe-area-inset-left), 2 * env(safe-area-inset-right)))
+    );
+    max-height: calc(100dvh - max(1.5rem, env(safe-area-inset-bottom)));
+    border-radius: 1.25rem;
+  }
+  .fx-calc-panel {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    padding: var(--pad);
+    gap: 1rem;
+  }
+  .fx-calc-grip {
+    display: none;
+  }
+  .fx-calc-head h2 {
+    font-size: 1rem;
+  }
+  .fx-calc-head {
+    gap: 0.375rem;
+  }
+  .fx-calc-display > :first-child {
+    padding-block: 0.875rem;
+    min-height: 7.5rem;
+  }
+  .fx-calc-display [role='status']:first-child {
+    white-space: normal;
+    max-height: 4.05em;
+    overflow: auto;
+    font-size: clamp(1.25rem, 3.65vw, 1.5rem);
+    text-wrap: balance;
+  }
+  .fx-calc-keys button {
+    height: clamp(2.75rem, calc((100dvh - 5.5rem) / 5), 4rem);
+  }
+}
+.fx-calc-display [role='alert'] .text-danger {
+  color: color-mix(in srgb, rgb(var(--color-danger)) 55%, rgb(var(--color-text)));
+}

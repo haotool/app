@@ -1,9 +1,11 @@
 import type { QuoteSnapshot } from '@app/shared/fx';
-import { ChevronDown } from 'lucide-react';
+import { Check, Clock3, ReceiptText } from 'lucide-react';
+import type { RateMode } from '../types';
+import { providerLabel } from '../providerLabel';
+import { FxDisclosure } from './FxDisclosure';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { getRateProvider } from '../../../config/rateProviders';
 import { formatIsoTimestamp } from '../../../utils/timeFormatter';
 
 interface FxQuoteDetailsProps {
@@ -13,6 +15,8 @@ interface FxQuoteDetailsProps {
   legs: readonly QuoteSnapshot[];
   /** 不影響本次結果可用性的補充說明（見 getSingleFxQuoteNotices details）。 */
   notes: readonly string[];
+  rateMode: RateMode;
+  available: boolean;
 }
 
 // 當年省略年份；跨年（例如過期資料）才補上，避免誤讀。
@@ -31,76 +35,121 @@ function updatedLabel(source: QuoteSnapshot['sourceQuote'], t: TFunction) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2">
-      <dt className="shrink-0 text-text-muted">{label}</dt>
-      <dd className="text-right font-medium tabular-nums text-text">{children}</dd>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <dt className="text-text-muted">{label}</dt>
+      <dd className="ml-auto text-right font-semibold tabular-nums text-text">{children}</dd>
     </div>
   );
 }
 
-/**
- * 報價詳情：只列來源、牌告買／賣、更新時間三列。
- * 採用的一側以主文字色呈現，另一側降為次要色，不再用整段方向說明。
- */
-export function FxQuoteDetails({ selectedQuote, legs, notes }: FxQuoteDetailsProps) {
+function Price({
+  label,
+  value,
+  applied,
+}: {
+  label: string;
+  value: string | null;
+  applied: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div data-applied={applied} className="fx-price">
+      <dt>{label}</dt>
+      <dd>{value ?? '—'}</dd>
+      {applied && (
+        <dd className="fx-price-caption">
+          <Check size={13} aria-hidden="true" />
+          {t('fxUi.applied')}
+        </dd>
+      )}
+    </div>
+  );
+}
+
+export function FxQuoteDetails({
+  selectedQuote,
+  legs,
+  notes,
+  rateMode,
+  available,
+}: FxQuoteDetailsProps) {
   const { t } = useTranslation();
   const source = selectedQuote?.sourceQuote;
-  const usesBuy = selectedQuote ? selectedQuote.fromCurrency === source?.subjectCurrency : false;
-  // 採用的一側用主文字色，另一側降為次要色；不額外說明。
-  const price = (value: string | null, active: boolean) => (
-    <span className={active ? 'font-semibold text-text' : 'font-normal text-text-muted'}>
-      {value ?? '—'}
-    </span>
-  );
-
+  const provider = selectedQuote ? providerLabel(selectedQuote.providerId) : '';
+  // 報價採用原始牌告。中間價是推算值，不能將任一買賣價標成成交基準。
+  const usesBuy = rateMode === 'auto' && selectedQuote?.fromCurrency === source?.subjectCurrency;
+  const markSide = available && rateMode !== 'mid';
+  const side = markSide ? t(usesBuy ? 'fxUi.providerBuys' : 'fxUi.providerSells') : null;
   return (
-    <details
-      className="group mx-3 mt-3 rounded-2xl bg-surface text-sm"
-      data-testid="fx-quote-details"
+    <FxDisclosure
+      icon={ReceiptText}
+      title={t('fxUi.quoteDetails')}
+      testId="fx-quote-details"
+      preview={
+        provider
+          ? [provider, side].filter(Boolean).join(' · ')
+          : legs.length
+            ? t('fxUi.crossRate')
+            : t('fxUi.noBoardRate')
+      }
     >
-      <summary className="flex cursor-pointer select-none list-none items-center justify-between px-4 py-3 font-medium text-text [&::-webkit-details-marker]:hidden">
-        {t('fxUi.quoteDetails')}
-        <ChevronDown
-          size={16}
-          aria-hidden="true"
-          className="text-text-muted transition-transform group-open:rotate-180"
-        />
-      </summary>
-      <div className="px-4 pb-4">
-        <dl className="divide-y divide-border/40">
-          {selectedQuote && source && (
-            <>
-              <Row label={t('fxUi.provider')}>
-                {getRateProvider(selectedQuote.providerId)?.label ?? selectedQuote.providerId}
-              </Row>
-              <Row
-                label={t('fxUi.boardRate', {
-                  unit: source.unitAmount,
-                  currency: source.subjectCurrency,
-                })}
-              >
-                {t('fxUi.buy')} {price(source.providerBuyPrice, usesBuy)}
-                <span className="text-text-muted"> · </span>
-                {t('fxUi.sell')} {price(source.providerSellPrice, !usesBuy)}
-              </Row>
-              <Row label={t('fxUi.updated')}>{updatedLabel(source, t)}</Row>
-            </>
+      {source && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-semibold">
+            <span>
+              {t('fxUi.boardRate', { unit: source.unitAmount, currency: source.subjectCurrency })}
+            </span>
+            <span className="text-xs font-medium text-text-muted">{source.priceCurrency}</span>
+          </div>
+          <dl className="mt-2 grid grid-cols-2 gap-2">
+            <Price
+              label={t('fxUi.providerBuys')}
+              value={source.providerBuyPrice}
+              applied={markSide && usesBuy}
+            />
+            <Price
+              label={t('fxUi.providerSells')}
+              value={source.providerSellPrice}
+              applied={markSide && !usesBuy}
+            />
+          </dl>
+          {available && rateMode === 'mid' && (
+            <p className="mt-2 text-xs font-medium text-primary">{t('rateBasis.mid')}</p>
           )}
+          <dl className="mt-3 text-sm">
+            <Row
+              label={
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock3 size={14} aria-hidden="true" />
+                  {t('fxUi.updated')}
+                </span>
+              }
+            >
+              {updatedLabel(source, t)}
+            </Row>
+          </dl>
+        </>
+      )}
+      {legs.length > 0 && (
+        <dl className="grid gap-3 text-sm">
           {legs.map((quote) => (
             <Row key={quote.quoteId} label={`${quote.fromCurrency} → ${quote.toCurrency}`}>
-              {time(quote.sourceQuote.sourcePublishedAt) ?? t('fxUi.sourceNotProvided')}
+              <span className="block">{providerLabel(quote.providerId)}</span>
+              <span className="text-xs font-normal text-text-muted">
+                {updatedLabel(quote.sourceQuote, t)}
+              </span>
             </Row>
           ))}
         </dl>
-        <ul className="mt-2 space-y-1 text-xs leading-5 text-text-muted">
-          {notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-          <li>{t('fxUi.feeDisclaimer')}</li>
-        </ul>
-      </div>
-    </details>
+      )}
+      <ul className="fx-panel-notes">
+        {notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+        <li>{t('fxUi.feeDisclaimer')}</li>
+      </ul>
+    </FxDisclosure>
   );
 }

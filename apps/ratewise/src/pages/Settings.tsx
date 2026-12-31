@@ -138,14 +138,17 @@ export default function Settings() {
         robots={pageSeo.robots}
       />
       <h1 className="sr-only">{pageSeo.title}</h1>
-      <div className="px-3 sm:px-5 py-6 max-w-md mx-auto">
+      <div className="fx-settings px-3 sm:px-5 py-5 max-w-md mx-auto">
+        <div className="fx-page-heading">
+          <h2>{t('nav.settingsFull')}</h2>
+        </div>
         {/* 介面風格區塊 */}
-        <section className="mb-8">
+        <section className="fx-appearance mb-6">
           <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
             <h2 className="text-label font-semibold">{t('settings.interfaceStyle')}</h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="fx-style-grid grid grid-cols-2 gap-3">
             {STYLE_OPTIONS.map((option) => (
               <motion.button
                 key={option.value}
@@ -155,7 +158,7 @@ export default function Settings() {
                 whileTap={segmentedSwitch.item.whileTap}
                 transition={transitions.instant}
                 className={`
-                  relative p-3 h-20 flex flex-col justify-end overflow-hidden rounded-xl
+                  fx-style-card relative p-3 h-24 flex flex-col justify-end overflow-hidden rounded-2xl
                   shadow-sm disabled:opacity-50
                   ${style === option.value ? 'ring-2 ring-offset-2 shadow-md' : ''}
                 `}
@@ -170,14 +173,26 @@ export default function Settings() {
                 aria-pressed={style === option.value}
                 aria-label={`${t(`styles.${option.value}` as Parameters<typeof t>[0])} ${t(`styles.${option.value}Desc` as Parameters<typeof t>[0])}`}
               >
-                {/* 裝飾圓形 */}
-                <motion.div
-                  className="absolute top-0 right-0 w-16 h-16 opacity-15 -mr-4 -mt-4 rounded-full"
-                  style={{ backgroundColor: option.previewAccent }}
-                  animate={{ scale: style === option.value ? segmentedSwitch.activeIconScale : 1 }}
-                  transition={transitions.spring}
-                />
-
+                <svg
+                  className="fx-theme-sample"
+                  viewBox="0 0 112 40"
+                  fill="none"
+                  aria-hidden="true"
+                  style={{ color: option.previewAccent }}
+                >
+                  <path
+                    d="M0 34C15 32 17 15 33 19S52 35 69 19 92 1 112 4V40H0Z"
+                    fill="currentColor"
+                    opacity=".09"
+                  />
+                  <path
+                    d="M0 34C15 32 17 15 33 19S52 35 69 19 92 1 112 4"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="69" cy="19" r="3.25" fill="currentColor" />
+                </svg>
                 {/* 選中指示器 */}
                 {style === option.value && (
                   <motion.div
@@ -196,7 +211,7 @@ export default function Settings() {
                   <span className="font-bold text-sm leading-tight">
                     {t(`styles.${option.value}` as Parameters<typeof t>[0])}
                   </span>
-                  <span className="text-2xs opacity-60 leading-tight">
+                  <span className="text-xs leading-tight">
                     {t(`styles.${option.value}Desc` as Parameters<typeof t>[0])}
                   </span>
                 </div>
@@ -212,7 +227,7 @@ export default function Settings() {
               aria-controls={isThemeEditorOpen ? 'custom-theme-editor' : undefined}
               onClick={() => setThemeEditorOpen(true)}
               // 選中樣式與預設風格卡同一套：無內框、外圈 ring 取自訂主色、ring-offset 取頁面底色。
-              className={`relative h-20 overflow-hidden rounded-xl bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-offset-2 shadow-md' : ''}`}
+              className={`fx-style-card relative h-24 overflow-hidden rounded-2xl bg-surface p-3 text-left text-text shadow-sm disabled:opacity-50 ${style === 'custom' ? 'ring-2 ring-offset-2 shadow-md' : ''}`}
               style={
                 {
                   '--tw-ring-color': config.customPrimary ?? DEFAULT_CUSTOM_PRIMARY,
@@ -242,7 +257,7 @@ export default function Settings() {
               </div>
               <span className="absolute inset-x-3 bottom-3 flex flex-col">
                 <span className="text-sm font-bold leading-tight">{t('styles.custom')}</span>
-                <span className="text-2xs leading-tight text-text-muted">
+                <span className="text-xs leading-tight text-text-muted">
                   {t('styles.customDesc')}
                 </span>
               </span>
@@ -265,294 +280,297 @@ export default function Settings() {
           )}
         </section>
 
-        {/* 語言區塊 - SSOT 風格 */}
-        <section className="mb-6">
-          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-label font-semibold">{t('settings.language')}</h2>
-          </div>
-
-          <div className={segmentedSwitch.containerClass}>
-            {LANGUAGE_OPTIONS.map((option) => {
-              const isActive = currentLanguage === option.value;
-              return (
-                <motion.button
-                  key={option.value}
-                  onClick={() => handleLanguageChange(option.value)}
-                  whileHover={{ ...segmentedSwitch.item.whileHover, opacity: 1 }}
-                  whileTap={segmentedSwitch.item.whileTap}
-                  animate={{ opacity: isActive ? 1 : segmentedSwitch.inactiveOpacity }}
-                  transition={transitions.default}
-                  className={`${segmentedSwitch.itemBaseClass} flex-col`}
-                  aria-pressed={isActive}
-                  aria-label={option.label}
-                >
-                  {/* 滑動背景指示器 - SSOT layoutId 動畫 */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="language-indicator"
-                      className={segmentedSwitch.indicatorClass}
-                      transition={segmentedSwitch.indicator}
-                    />
-                  )}
-                  <motion.span
-                    animate={{ scale: isActive ? segmentedSwitch.activeIconScale : 1 }}
-                    transition={transitions.default}
-                    className="text-xl mb-1 filter drop-shadow-sm"
-                    aria-hidden="true"
-                  >
-                    {option.flag}
-                  </motion.span>
-                  <span className="text-2xs font-bold">{option.label}</span>
-                </motion.button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 匯率模式區塊 */}
-        <section className="mb-6">
-          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-label font-semibold">{t('settings.rateMode')}</h2>
-          </div>
-
-          <div className={segmentedSwitch.containerClass}>
-            {RATE_MODE_OPTIONS.map((option) => {
-              const isActive = rateMode === option.value;
-              return (
-                <motion.button
-                  key={option.value}
-                  onClick={() => setRateMode(option.value)}
-                  whileHover={{ ...segmentedSwitch.item.whileHover, opacity: 1 }}
-                  whileTap={segmentedSwitch.item.whileTap}
-                  animate={{ opacity: isActive ? 1 : segmentedSwitch.inactiveOpacity }}
-                  transition={transitions.default}
-                  className={`${segmentedSwitch.itemBaseClass} flex-col`}
-                  aria-pressed={isActive}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="ratemode-indicator"
-                      className={segmentedSwitch.indicatorClass}
-                      transition={segmentedSwitch.indicator}
-                    />
-                  )}
-                  <motion.span
-                    animate={{ scale: isActive ? segmentedSwitch.activeIconScale : 1 }}
-                    transition={transitions.default}
-                    className="mb-1 relative z-10"
-                  >
-                    <option.icon
-                      className={`w-5 h-5 transition-colors duration-200 ${isActive ? 'text-primary' : ''}`}
-                      strokeWidth={isActive ? 2.5 : 1.8}
-                    />
-                  </motion.span>
-                  <span className="text-2xs font-bold relative z-10">
-                    {t(option.labelKey as Parameters<typeof t>[0])}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </div>
-
-          {/* 說明文字 */}
-          <p className="text-2xs opacity-50 mt-2 px-1 leading-relaxed">
-            {t(
-              RATE_MODE_OPTIONS.find((o) => o.value === rateMode)?.descKey as Parameters<
-                typeof t
-              >[0],
-            )}
-          </p>
-        </section>
-
-        {/* 啟動畫面區塊 */}
-        <section className="mb-6">
-          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-label font-semibold">{t('settings.splashScreen')}</h2>
-          </div>
-
-          <div className="card overflow-hidden divide-y divide-border">
-            <div className="px-5 py-4 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{t('settings.splashScreen')}</p>
-                <p className="text-2xs opacity-50 mt-0.5 leading-relaxed">
-                  {t('settings.splashScreenDesc')}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={splashEnabled}
-                aria-label={t('settings.splashScreen')}
-                onClick={handleSplashToggle}
-                className="relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200"
-                style={{
-                  backgroundColor: splashEnabled
-                    ? 'rgb(var(--color-primary))'
-                    : 'rgb(var(--color-border))',
-                }}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                    splashEnabled ? 'translate-x-5' : ''
-                  }`}
-                />
-              </button>
-            </div>
-            <motion.button
-              onClick={handleSplashPreview}
-              whileHover={segmentedSwitch.item.whileHover}
-              whileTap={segmentedSwitch.item.whileTap}
-              transition={transitions.instant}
-              className="w-full px-5 py-3.5 flex items-center justify-center gap-2 text-primary hover:bg-primary/5 transition-colors"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span className="text-xs font-bold">{t('settings.splashPreview')}</span>
-            </motion.button>
-          </div>
-        </section>
-
-        {/* 節慶氛圍（僅 12 月） */}
-        {seasonActive && (
+        <div className="fx-preferences">
+          {/* 語言區塊 - SSOT 風格 */}
           <section className="mb-6">
             <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-              <h2 className="text-label font-semibold">{t('settings.seasonal')}</h2>
+              <h2 className="text-label font-semibold">{t('settings.language')}</h2>
             </div>
-            <div className="card overflow-hidden">
+
+            <div className={segmentedSwitch.containerClass}>
+              {LANGUAGE_OPTIONS.map((option) => {
+                const isActive = currentLanguage === option.value;
+                return (
+                  <motion.button
+                    key={option.value}
+                    onClick={() => handleLanguageChange(option.value)}
+                    whileHover={{ ...segmentedSwitch.item.whileHover, opacity: 1 }}
+                    whileTap={segmentedSwitch.item.whileTap}
+                    animate={{ opacity: isActive ? 1 : segmentedSwitch.inactiveOpacity }}
+                    transition={transitions.default}
+                    className={`${segmentedSwitch.itemBaseClass} flex-col`}
+                    aria-pressed={isActive}
+                    aria-label={option.label}
+                  >
+                    {/* 滑動背景指示器 - SSOT layoutId 動畫 */}
+                    {isActive && (
+                      <motion.div
+                        layoutId="language-indicator"
+                        className={segmentedSwitch.indicatorClass}
+                        transition={segmentedSwitch.indicator}
+                      />
+                    )}
+                    <motion.span
+                      animate={{ scale: isActive ? segmentedSwitch.activeIconScale : 1 }}
+                      transition={transitions.default}
+                      className="text-xl mb-1 filter drop-shadow-sm"
+                      aria-hidden="true"
+                    >
+                      {option.flag}
+                    </motion.span>
+                    <span className="text-xs font-semibold">{option.label}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 匯率模式區塊 */}
+          <section className="mb-6">
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-label font-semibold">{t('settings.rateMode')}</h2>
+            </div>
+
+            <div className={segmentedSwitch.containerClass}>
+              {RATE_MODE_OPTIONS.map((option) => {
+                const isActive = rateMode === option.value;
+                return (
+                  <motion.button
+                    key={option.value}
+                    onClick={() => setRateMode(option.value)}
+                    whileHover={{ ...segmentedSwitch.item.whileHover, opacity: 1 }}
+                    whileTap={segmentedSwitch.item.whileTap}
+                    animate={{ opacity: isActive ? 1 : segmentedSwitch.inactiveOpacity }}
+                    transition={transitions.default}
+                    className={`${segmentedSwitch.itemBaseClass} flex-col`}
+                    aria-pressed={isActive}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="ratemode-indicator"
+                        className={segmentedSwitch.indicatorClass}
+                        transition={segmentedSwitch.indicator}
+                      />
+                    )}
+                    <motion.span
+                      animate={{ scale: isActive ? segmentedSwitch.activeIconScale : 1 }}
+                      transition={transitions.default}
+                      className="mb-1 relative z-10"
+                    >
+                      <option.icon
+                        className={`w-5 h-5 transition-colors duration-200 ${isActive ? 'text-primary' : ''}`}
+                        strokeWidth={isActive ? 2.5 : 1.8}
+                      />
+                    </motion.span>
+                    <span className="text-xs font-semibold relative z-10">
+                      {t(option.labelKey as Parameters<typeof t>[0])}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            {/* 說明文字 */}
+            <p className="text-xs text-text-muted mt-2 px-1 leading-relaxed">
+              {t(
+                RATE_MODE_OPTIONS.find((o) => o.value === rateMode)?.descKey as Parameters<
+                  typeof t
+                >[0],
+              )}
+            </p>
+          </section>
+
+          {/* 啟動畫面區塊 */}
+          <section className="mb-6">
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-label font-semibold">{t('settings.splashScreen')}</h2>
+            </div>
+
+            <div className="card overflow-hidden divide-y divide-border">
               <div className="px-5 py-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">{t('settings.seasonal')}</p>
-                  <p className="text-2xs opacity-50 mt-0.5 leading-relaxed">
-                    {t('settings.seasonalDesc')}
+                  <p className="text-sm font-medium">{t('settings.splashScreen')}</p>
+                  <p className="text-xs text-text-muted mt-0.5 leading-relaxed">
+                    {t('settings.splashScreenDesc')}
                   </p>
                 </div>
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={seasonalOn}
-                  aria-label={t('settings.seasonal')}
-                  onClick={handleSeasonalToggle}
+                  aria-checked={splashEnabled}
+                  aria-label={t('settings.splashScreen')}
+                  onClick={handleSplashToggle}
                   className="relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200"
                   style={{
-                    backgroundColor: seasonalOn
+                    backgroundColor: splashEnabled
                       ? 'rgb(var(--color-primary))'
                       : 'rgb(var(--color-border))',
                   }}
                 >
                   <span
                     className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                      seasonalOn ? 'translate-x-5' : ''
+                      splashEnabled ? 'translate-x-5' : ''
                     }`}
                   />
                 </button>
               </div>
+              <motion.button
+                onClick={handleSplashPreview}
+                whileHover={segmentedSwitch.item.whileHover}
+                whileTap={segmentedSwitch.item.whileTap}
+                transition={transitions.instant}
+                className="w-full px-5 py-3.5 flex items-center justify-center gap-2 text-primary hover:bg-primary/5 transition-colors"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span className="text-xs font-bold">{t('settings.splashPreview')}</span>
+              </motion.button>
             </div>
           </section>
-        )}
 
-        {/* 儲存與快取區塊 */}
-        <section className="mb-6">
-          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-label font-semibold">{t('settings.storageCache')}</h2>
-          </div>
-
-          <div className="card p-5">
-            <div className="flex justify-between items-center mb-4">
-              <span className="text-xs font-bold opacity-60 uppercase tracking-wider">
-                {t('settings.dataSource')}
-              </span>
-              <span className="text-lg font-black">{t('settings.taiwanBank')}</span>
+          {/* 節慶氛圍（僅 12 月） */}
+          {seasonActive && (
+            <section className="mb-6">
+              <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+                <h2 className="text-label font-semibold">{t('settings.seasonal')}</h2>
+              </div>
+              <div className="card overflow-hidden">
+                <div className="px-5 py-4 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{t('settings.seasonal')}</p>
+                    <p className="text-xs text-text-muted mt-0.5 leading-relaxed">
+                      {t('settings.seasonalDesc')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={seasonalOn}
+                    aria-label={t('settings.seasonal')}
+                    onClick={handleSeasonalToggle}
+                    className="relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200"
+                    style={{
+                      backgroundColor: seasonalOn
+                        ? 'rgb(var(--color-primary))'
+                        : 'rgb(var(--color-border))',
+                    }}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                        seasonalOn ? 'translate-x-5' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+        <div className="fx-support">
+          {/* 儲存與快取區塊 */}
+          <section className="mb-6">
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-label font-semibold">{t('settings.storageCache')}</h2>
             </div>
-            <div className="flex justify-between items-center mb-4">
-              <span className="text-xs font-bold opacity-60 uppercase tracking-wider">
-                {t('settings.updateFrequency')}
-              </span>
-              <span className="text-lg font-black">{t('settings.fiveMinutes')}</span>
+
+            <div className="card p-5">
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-sm font-medium text-text-muted">
+                  {t('settings.dataSource')}
+                </span>
+                <span className="text-sm font-semibold">{t('settings.taiwanBank')}</span>
+              </div>
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-sm font-medium text-text-muted">
+                  {t('settings.updateFrequency')}
+                </span>
+                <span className="text-sm font-semibold">{t('settings.fiveMinutes')}</span>
+              </div>
+              <p className="text-xs mt-2 text-text-muted font-medium text-center">
+                {t('settings.updateNote')}
+              </p>
             </div>
-            <p className="text-2xs mt-2 opacity-40 font-medium text-center">
-              {t('settings.updateNote')}
-            </p>
-          </div>
-        </section>
+          </section>
 
-        {/* 資料管理區塊 */}
-        <section className="mb-6">
-          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-label font-semibold">{t('settings.dataManagement')}</h2>
-          </div>
+          {/* 資料管理區塊 */}
+          <section className="mb-6">
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-label font-semibold">{t('settings.dataManagement')}</h2>
+            </div>
 
-          <div className="card overflow-hidden">
-            <ThemeResetButton
-              onReset={resetTheme}
-              disabled={!isLoaded}
-              className="w-full px-5 py-4 text-left text-xs font-black text-text uppercase tracking-widest disabled:opacity-50 hover:bg-surface-sunken"
-            />
-          </div>
-        </section>
+            <div className="card overflow-hidden">
+              <ThemeResetButton
+                onReset={resetTheme}
+                disabled={!isLoaded}
+                className="w-full px-5 py-4 text-left text-sm font-semibold text-text disabled:opacity-50 hover:bg-surface-sunken"
+              />
+            </div>
+          </section>
 
-        {/* 支援與資訊區塊 */}
-        <section className="mb-6">
-          <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
-            <h2 className="text-label font-semibold">{t('settings.supportInfo')}</h2>
-          </div>
+          {/* 支援與資訊區塊 */}
+          <section className="mb-6">
+            <div className="flex items-center gap-2 px-1 mb-2 text-text-muted">
+              <h2 className="text-label font-semibold">{t('settings.supportInfo')}</h2>
+            </div>
 
-          <div className="card overflow-hidden divide-y divide-border">
-            <Link
-              to="/faq/"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.faq')}</span>
-              <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </Link>
-            <Link
-              to="/guide/"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.usageGuide')}</span>
-              <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </Link>
-            <Link
-              to="/about/"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.aboutUs')}</span>
-              <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </Link>
-            <Link
-              to="/privacy/"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.privacyPolicy')}</span>
-              <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </Link>
-            <Link
-              to="/open-data/"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.openDataApi')}</span>
-              <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </Link>
-            <Link
-              to="/seo-tech/"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.seoTech')}</span>
-              <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </Link>
-            <a
-              href={APP_INFO.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
-            >
-              <span className="text-sm font-medium">{t('settings.openSource')}</span>
-              <ExternalLink className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
-            </a>
-          </div>
-        </section>
+            <div className="card overflow-hidden divide-y divide-border">
+              <Link
+                to="/faq/"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.faq')}</span>
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link
+                to="/guide/"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.usageGuide')}</span>
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link
+                to="/about/"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.aboutUs')}</span>
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link
+                to="/privacy/"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.privacyPolicy')}</span>
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link
+                to="/open-data/"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.openDataApi')}</span>
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <Link
+                to="/seo-tech/"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.seoTech')}</span>
+                <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </Link>
+              <a
+                href={APP_INFO.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full px-5 py-4 flex items-center justify-between group hover:bg-primary/5 transition-colors"
+              >
+                <span className="text-sm font-medium">{t('settings.openSource')}</span>
+                <ExternalLink className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
+              </a>
+            </div>
+          </section>
 
-        {/* 版本資訊 */}
+          {/* 版本資訊 */}
+        </div>
         <footer className="text-center mt-8 pb-4">
-          <p className="text-2xs opacity-40">{t('settings.copyright')}</p>
+          <p className="text-xs text-text-muted">{t('settings.copyright')}</p>
           <p className="text-xs font-mono opacity-60 mt-1">{getDisplayVersion()}</p>
         </footer>
       </div>

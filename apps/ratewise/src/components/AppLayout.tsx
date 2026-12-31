@@ -56,7 +56,7 @@ function AppLazyGlobalPrompts({
 
   return (
     <React.Suspense fallback={null}>
-      <LazyOfflineIndicator />
+      <LazyOfflineIndicator compact />
       <LazyUpdatePrompt />
       <LazyRatingModal {...ratingPrompt} />
       <LazyPwaInstallGuide />

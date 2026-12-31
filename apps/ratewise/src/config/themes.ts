@@ -202,7 +202,7 @@ const nitroStyle: StyleDefinition = {
     text: '255 255 255',
     textMuted: '203 213 225', // slate-300（修正 slate-500 在深底對比過低、次要文字看不清）
     primary: '0 150 230', // 霓虹藍（深電光，白字達 3:1 AA，取代過亮 cyan）
-    primaryStrong: '0 150 230', // 同 primary（深色主題維持霓虹視覺）
+    primaryStrong: '0 110 174', // 白字按鈕維持 AA 對比
     secondary: '129 140 248', // indigo-400
     accent: '0 255 136', // neon green
     border: '30 41 59', // slate-800
@@ -234,10 +234,10 @@ const kawaiiStyle: StyleDefinition = {
     // 溫暖粉嫩
     background: '255 250 244', // warm cream
     surface: '255 255 255',
-    text: '142 124 128', // muted pink-brown
-    textMuted: '180 160 165',
+    text: '90 58 70', // 暖玫瑰深棕
+    textMuted: '119 85 99',
     primary: '255 105 180', // hot pink
-    primaryStrong: '219 39 119', // pink-600（白字 AA 對比）
+    primaryStrong: '187 26 98', // 深玫瑰色實底
     secondary: '236 72 153', // pink-500
     accent: '255 182 193', // light pink
     border: '255 228 225', // misty rose
@@ -429,7 +429,7 @@ export const STYLE_OPTIONS: {
     labelEn: 'Kawaii',
     description: '可愛粉嫩',
     previewBg: 'rgb(255, 250, 244)',
-    previewText: 'rgb(142, 124, 128)',
+    previewText: 'rgb(90, 58, 70)',
     previewAccent: 'rgb(255, 105, 180)',
   },
   {

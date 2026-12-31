@@ -259,7 +259,7 @@ describe('Design Token System - BDD', () => {
       // 隱藏優先順序：快速金額(來源) → 快速金額(結果) → 交換按鈕 → 資料來源
       expect(singleConverterLayoutTokens.quickAmounts.fromVisibility).toBe('short:hidden');
       expect(singleConverterLayoutTokens.quickAmounts.toVisibility).toBe('tiny:hidden');
-      expect(singleConverterLayoutTokens.swap.visibility).toBe('micro:hidden');
+      expect(singleConverterLayoutTokens.swap.visibility).toBe('micro:block');
 
       // 流體縮放配置
       expect(singleConverterLayoutTokens.rateCard.chartHeight).toContain('compact:h-16');
@@ -291,7 +291,10 @@ describe('Design Token System - BDD', () => {
       expect(multiConverterLayoutTokens).toBeDefined();
       expect(multiConverterLayoutTokens.content.className).toContain('py-4');
       expect(multiConverterLayoutTokens.card.className).toContain('card');
-      expect(multiConverterLayoutTokens.info.text).toContain('text-2xs');
+      expect(multiConverterLayoutTokens.info.text.split(' ')).toEqual(
+        expect.arrayContaining(['text-xs', 'leading-relaxed', 'text-text-muted']),
+      );
+      expect(multiConverterLayoutTokens.info.text).not.toContain('opacity-');
     });
   });
 

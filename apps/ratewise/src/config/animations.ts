@@ -153,7 +153,7 @@ export const segmentedSwitch = {
   activeIconScale: 1.1,
 
   /** 未選中項目透明度 */
-  inactiveOpacity: 0.6,
+  inactiveOpacity: 0.85,
 
   /** 切換按鈕的 hover/tap 微互動 */
   item: {
@@ -162,9 +162,10 @@ export const segmentedSwitch = {
   },
 
   /** 容器樣式 token（保持視覺一致） */
-  containerClass: 'bg-surface-soft rounded-[20px] p-1.5 flex gap-1 relative shadow-inner',
+  containerClass:
+    'fx-segments bg-surface-elevated rounded-2xl p-1 flex gap-1 relative border border-border/70',
   indicatorClass: 'absolute inset-0 rounded-2xl shadow-sm z-[-1] bg-[rgb(var(--color-surface))]',
-  itemBaseClass: 'flex-1 py-3 rounded-2xl flex items-center justify-center gap-1 relative z-10',
+  itemBaseClass: 'flex-1 py-3 rounded-xl flex items-center justify-center gap-1 relative z-10',
 } as const;
 
 /**

@@ -1,3 +1,4 @@
+import { getAllCurrenciesSorted } from '../currencyOrder';
 import { calculateCardAmount, getCardEstimate } from '../cardEstimate';
 import type { ProviderQuote } from '../rateProviderRanking';
 import { getRateProvider } from '../../../config/rateProviders';
@@ -30,7 +31,6 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CURRENCY_DEFINITIONS,
-  DEFAULT_BASE_CURRENCY,
   DEFAULT_CONVERTER_AMOUNT,
   DEFAULT_CONVERTER_MODE,
   DEFAULT_RATE_TYPE,
@@ -67,13 +67,6 @@ const createInitialMultiAmounts = (
   }, {} as MultiAmountsState);
 };
 
-const sanitizeFavorites = (codes: CurrencyCode[]): CurrencyCode[] => {
-  const unique = Array.from(new Set(codes));
-  const isCurrencyCode = (value: string): value is CurrencyCode =>
-    CURRENCY_CODES.includes(value as CurrencyCode);
-  return unique.filter(isCurrencyCode);
-};
-
 /**
  * 建置快照的臺銀報價作為備援：與舊版相同標示 fixed_fallback、清除來源時間，
  * 使其不進推薦排名、也不被誤判為已過期。
@@ -97,6 +90,7 @@ function buildSnapshotFallbackQuotes(now: string): QuoteSnapshot[] {
 }
 
 interface UseCurrencyConverterOptions {
+  historyTimestamp?: number;
   fxQuotes?: QuoteSnapshot[];
   rateType?: RateType;
   rateSource?: RateSource;
@@ -135,8 +129,21 @@ export const useCurrencyConverter = (options: UseCurrencyConverterOptions = {}) 
     clearHistory: storeClearHistory,
   } = useConverterStore();
 
-  const [fromAmount, setFromAmount] = useState<string>(DEFAULT_CONVERTER_AMOUNT);
-  const [toAmount, setToAmount] = useState<string>('');
+  // 歷史頁與首頁各有獨立的金額狀態。導頁只傳本機紀錄識別，金額不放進網址。
+  const [restored] = useState(() =>
+    options.historyTimestamp == null
+      ? undefined
+      : history.find(
+          (entry) =>
+            entry.timestamp === options.historyTimestamp &&
+            entry.from === fromCurrency &&
+            entry.to === toCurrency,
+        ),
+  );
+  const [fromAmount, setFromAmount] = useState<string>(
+    restored?.amount ?? DEFAULT_CONVERTER_AMOUNT,
+  );
+  const [toAmount, setToAmount] = useState<string>(restored?.result ?? '');
   const [quoteContextTick, setQuoteContextTick] = useState(0);
 
   const [multiAmounts, setMultiAmounts] = useState<MultiAmountsState>(() =>
@@ -295,7 +302,9 @@ export const useCurrencyConverter = (options: UseCurrencyConverterOptions = {}) 
     const valid = history.filter((entry) => entry.timestamp > sevenDaysAgo);
     useConverterStore.setState({ history: valid });
   }, [history]);
-  const [lastEdited, setLastEdited] = useState<AmountField>('from');
+  const [lastEdited, setLastEdited] = useState<AmountField>(
+    restored?.estimateMode === 'EXACT_OUT' ? 'to' : 'from',
+  );
 
   const recalcMultiAmounts = useCallback(
     (
@@ -481,14 +490,18 @@ export const useCurrencyConverter = (options: UseCurrencyConverterOptions = {}) 
     storeSwapCurrencies(); // 幣別互換（atomic，在 store 中一次性更新）
     setFromAmount(toAmount);
     setToAmount(fromAmount);
-    setLastEdited('from');
+    // 無報價時另一側是空字串，交換後仍保留唯一有值的金額。
+    setLastEdited(toAmount === '' && fromAmount !== '' ? 'to' : 'from');
   }, [storeSwapCurrencies, toAmount, fromAmount]);
 
   const toggleFavorite = useCallback(
     (code: CurrencyCode) => {
+      if (code === 'TWD') return;
       storeToggleFavorite(code);
+      const added = useConverterStore.getState().favorites.includes(code);
+      showToast(t(added ? 'favorites.added' : 'favorites.removed', { code }), 'success');
     },
-    [storeToggleFavorite],
+    [storeToggleFavorite, showToast, t],
   );
 
   /** 重新排序收藏貨幣（拖曳排序用） */
@@ -601,15 +614,7 @@ export const useCurrencyConverter = (options: UseCurrencyConverterOptions = {}) 
     ],
   );
 
-  const sortedCurrencies = useMemo((): CurrencyCode[] => {
-    // 基準幣永遠固定在第一位（不存於 favorites 陣列）
-    const favWithoutBase = sanitizeFavorites(favorites).filter((c) => c !== DEFAULT_BASE_CURRENCY);
-    const favSet = new Set(favWithoutBase);
-    const remaining = CURRENCY_CODES.filter(
-      (code) => code !== DEFAULT_BASE_CURRENCY && !favSet.has(code),
-    ).sort();
-    return [DEFAULT_BASE_CURRENCY, ...favWithoutBase, ...remaining];
-  }, [favorites]);
+  const sortedCurrencies = useMemo(() => getAllCurrenciesSorted(favorites), [favorites]);
 
   const activeAmountForPair = lastEdited === 'from' ? fromAmount : toAmount;
   useEffect(() => {
@@ -736,6 +741,8 @@ export const useCurrencyConverter = (options: UseCurrencyConverterOptions = {}) 
     [fxQuotes, activeRequest, activeContext, providerStatuses, presentQuote, priced, rateMode],
   );
   return {
+    quoteTime: activeContext.now,
+    lastEdited,
     cardEstimate,
     getRateAvailability,
     fxQuotes,

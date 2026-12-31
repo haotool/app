@@ -214,7 +214,7 @@ export const breakpointTokens = {
     /** 極短螢幕 - 接近 iPhone SE 2022 (667px)，快速金額(結果)隱藏 */
     tiny: { raw: '(max-height: 650px)', class: 'tiny:' },
 
-    /** 超短螢幕 - iPhone SE 原版區間，交換按鈕隱藏 */
+    /** 超短螢幕 - iPhone SE 原版區間，緊縮換算間距 */
     micro: { raw: '(max-height: 600px)', class: 'micro:' },
 
     /** 最小螢幕 - 極端情境，資料來源隱藏（最後） */

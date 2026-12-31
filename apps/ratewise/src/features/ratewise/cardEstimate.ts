@@ -24,6 +24,21 @@ export interface CardBoardQuote {
   >;
 }
 
+/** 試算、牌告時間與新鮮度必須取用同一筆臺銀報價。 */
+export function findCardBoard<T extends CardBoardQuote>(
+  quotes: readonly T[],
+  foreign: CurrencyCode,
+  basis: RateType,
+) {
+  return quotes.find(
+    ({ sourceQuote: q }) =>
+      q.providerId === 'bot' &&
+      q.subjectCurrency === foreign &&
+      q.priceCurrency === 'TWD' &&
+      q.deliveryMethod === (basis === 'cash' ? 'cash' : 'account'),
+  );
+}
+
 export function getCardEstimate(
   from: CurrencyCode,
   to: CurrencyCode,
@@ -39,13 +54,7 @@ export function getCardEstimate(
   // 即期兩側齊全時用即期中間價，否則退回現金中間價並標示依據；牌告取自 v3 臺銀報價。
   const foreign = from === 'TWD' ? to : from;
   const midpoint = (basis: RateType) => {
-    const row = quotes.find(
-      ({ sourceQuote: q }) =>
-        q.providerId === 'bot' &&
-        q.subjectCurrency === foreign &&
-        q.priceCurrency === 'TWD' &&
-        q.deliveryMethod === (basis === 'cash' ? 'cash' : 'account'),
-    )?.sourceQuote;
+    const row = findCardBoard(quotes, foreign, basis)?.sourceQuote;
     const unit = Number(row?.unitAmount);
     const buy = Number(row?.providerBuyPrice ?? 0) / unit;
     const sell = Number(row?.providerSellPrice ?? 0) / unit;

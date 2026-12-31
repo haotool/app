@@ -8,7 +8,7 @@ import type { AuthorityGuideContent } from '../config/seo-metadata';
 
 const summaryClass =
   'flex cursor-pointer list-none items-center justify-between gap-3 py-4 [&::-webkit-details-marker]:hidden';
-const chevronClass = 'shrink-0 text-text-muted transition-transform group-open:rotate-180';
+const chevronClass = 'shrink-0 text-text-muted transition-transform fx-disclosure-chevron';
 
 interface AuthorityGuidePageProps {
   page: AuthorityGuideContent;
@@ -28,7 +28,7 @@ export function AuthorityGuidePage({ page }: AuthorityGuidePageProps) {
       />
 
       <div className="min-h-screen">
-        <div className="container mx-auto max-w-5xl px-4 py-8">
+        <div className="fx-reading container mx-auto max-w-5xl px-4 py-8">
           {/* 頁面頂部導航：返回 + 麵包屑（PageNavHeader SSOT 模組）。 */}
           <PageNavHeader
             breadcrumbItems={[

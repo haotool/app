@@ -2,7 +2,7 @@
 
 import React, { useTransition } from 'react';
 import { matchPath, useNavigate, useLocation, useHref } from 'react-router-dom';
-import { CreditCard, Globe, Star, Settings } from 'lucide-react';
+import { ArrowRightLeft, Globe, Star, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 /** 導覽項目型別。 */
@@ -19,7 +19,7 @@ const navItems: NavItem[] = [
     path: '/',
     labelKey: 'nav.singleCurrency',
     ariaLabelKey: 'nav.singleCurrencyFull',
-    icon: CreditCard,
+    icon: ArrowRightLeft,
   },
   {
     path: '/multi',
@@ -115,7 +115,7 @@ export function BottomNavigation() {
   return (
     <nav
       className="
-        fixed bottom-0 inset-x-0 z-30
+        fx-bottom-nav fixed bottom-0 inset-x-0 z-30
         bg-surface
         border-t border-border/60
         md:hidden

@@ -32,6 +32,9 @@ export function isValidHeartbeat(value) {
     (entry) =>
       entry &&
       PROVIDER_ID.test(entry.providerId) &&
+      (entry.lastObservedPublishedAt === undefined ||
+        (ISO.test(entry.lastObservedPublishedAt) &&
+          Number.isFinite(Date.parse(entry.lastObservedPublishedAt)))) &&
       ISO.test(entry.lastAttemptAt) &&
       (entry.lastSuccessfulCheckAt === null || ISO.test(entry.lastSuccessfulCheckAt)) &&
       (entry.lastCheckStatus === 'ok' || entry.lastCheckStatus === 'failed'),
@@ -39,10 +42,15 @@ export function isValidHeartbeat(value) {
 }
 
 /** 依本次檢查結果更新心跳（純函式；不動到其他 provider）。 */
-export function nextHeartbeat(previous, { providerId, now, ok }) {
+export function nextHeartbeat(previous, { providerId, now, ok, observedAt }) {
   const providers = isValidHeartbeat(previous) ? previous.providers : [];
   const prior = providers.find((entry) => entry.providerId === providerId);
+  // 同價不改寫 latest.json；已驗證的新掛牌時間仍須保留，防止下次接納倒退資料。
+  const last = prior?.lastObservedPublishedAt;
+  const latest =
+    ok && observedAt && (!last || Date.parse(observedAt) > Date.parse(last)) ? observedAt : last;
   const entry = {
+    ...(latest ? { lastObservedPublishedAt: latest } : {}),
     providerId,
     lastAttemptAt: now,
     lastCheckStatus: ok ? 'ok' : 'failed',

@@ -13,7 +13,7 @@
 
 import { ArrowRight, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useRef, useCallback } from 'react';
+import { useCallback } from 'react';
 import type { ConversionHistoryEntry } from '../types';
 import { copyToClipboard, formatConversionForCopy } from '../../../utils/clipboard';
 import { useToast } from '../../../components/Toast';
@@ -29,18 +29,13 @@ import { getRelativeTimeString } from '../../../utils/timeFormatter';
 interface ConversionHistoryProps {
   /** Array of conversion history entries / 轉換歷史記錄陣列 */
   history: ConversionHistoryEntry[];
-  /** Callback when user double-clicks to reconvert / 使用者雙擊重新轉換時的回調 */
+  /** Callback to reconvert / 按下重新轉換時的回調 */
   onReconvert?: (entry: ConversionHistoryEntry) => void;
-  /** Callback to clear all history / 清除所有歷史記錄的回調 */
-  onClearAll?: () => void;
 }
 
 export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showToast } = useToast();
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isLongPress = useRef(false);
-
   const getCategoryLabel = useCallback(
     (entry: ConversionHistoryEntry): string | null => {
       const category = categorizeHistoryEntry(entry);
@@ -70,57 +65,6 @@ export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryPro
   );
 
   /**
-   * Handle single click - copy to clipboard
-   * 處理單擊 - 複製到剪貼簿
-   */
-  const handleClick = useCallback(
-    (entry: ConversionHistoryEntry) => {
-      if (!isLongPress.current) {
-        void handleCopy(entry);
-      }
-      isLongPress.current = false;
-    },
-    [handleCopy],
-  );
-
-  /**
-   * Handle double click - reconvert
-   * 處理雙擊 - 重新轉換
-   */
-  const handleDoubleClick = useCallback(
-    (entry: ConversionHistoryEntry) => {
-      onReconvert?.(entry);
-    },
-    [onReconvert],
-  );
-
-  /**
-   * Handle touch start - start long press timer
-   * 處理觸控開始 - 啟動長按計時器
-   */
-  const handleTouchStart = useCallback(
-    (entry: ConversionHistoryEntry) => {
-      isLongPress.current = false;
-      longPressTimer.current = setTimeout(() => {
-        isLongPress.current = true;
-        onReconvert?.(entry);
-      }, 500);
-    },
-    [onReconvert],
-  );
-
-  /**
-   * Handle touch end - clear long press timer
-   * 處理觸控結束 - 清除長按計時器
-   */
-  const handleTouchEnd = useCallback(() => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-  }, []);
-
-  /**
    * Handle keyboard events for accessibility (Enter to copy, Shift+Enter to reconvert)
    * 處理鍵盤事件以支援無障礙（Enter 複製，Shift+Enter 重新轉換）
    *
@@ -129,6 +73,8 @@ export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryPro
    */
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>, entry: ConversionHistoryEntry) => {
+      // 子按鈕自行處理鍵盤啟用，群組快捷鍵只在整張卡片取得焦點時生效。
+      if (event.target !== event.currentTarget || event.repeat) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         if (event.shiftKey) {
@@ -158,7 +104,7 @@ export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryPro
             onKeyDown={(e) => handleKeyDown(e, item)}
             role="group"
             tabIndex={0}
-            className="card p-4 flex items-center gap-3 group transition-all duration-200
+            className="fx-record card p-4 flex items-center gap-3 group transition-colors duration-200
                      hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/30"
             aria-label={t('conversionHistory.entryAriaLabel', {
               from: item.from,
@@ -168,48 +114,49 @@ export const ConversionHistory = ({ history, onReconvert }: ConversionHistoryPro
             })}
           >
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onReconvert?.(item);
-              }}
-              onTouchStart={() => handleTouchStart(item)}
-              onTouchEnd={handleTouchEnd}
-              onTouchCancel={handleTouchEnd}
-              className="flex items-center -space-x-2 flex-shrink-0 p-1 -m-1 rounded-lg
-                       hover:bg-primary/10 active:scale-95 transition-all cursor-pointer"
+              type="button"
+              onClick={() => onReconvert?.(item)}
+              className="fx-record-replay transition-all"
               aria-label={t('conversionHistory.reconvertAriaLabel', {
                 from: item.from,
                 to: item.to,
               })}
             >
-              <span className="text-xl z-10">{CURRENCY_DEFINITIONS[item.from]?.flag || '💱'}</span>
-              <span className="text-xl">{CURRENCY_DEFINITIONS[item.to]?.flag || '💱'}</span>
+              <span aria-hidden="true">
+                {CURRENCY_DEFINITIONS[item.from]?.flag}
+                {CURRENCY_DEFINITIONS[item.to]?.flag}
+              </span>
+              {t('favorites.reconvert')}
             </button>
-
             <button
-              onClick={() => handleClick(item)}
-              onDoubleClick={() => handleDoubleClick(item)}
-              className="flex-1 min-w-0 flex items-center justify-between cursor-pointer hover:opacity-80 transition-opacity"
-              aria-label={t('conversionHistory.copyAriaLabel')}
+              type="button"
+              onClick={() => void handleCopy(item)}
+              className="fx-record-copy"
+              title={t('conversionHistory.copyAriaLabel')}
             >
-              <div className="text-left">
-                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold">
-                  <span className="text-text">{formatAmountDisplay(item.amount, item.from)}</span>
-                  <span className="text-text-muted">{item.from}</span>
-                  <ArrowRight size={12} className="text-text-muted flex-shrink-0" />
-                  <span className="text-primary">{formatAmountDisplay(item.result, item.to)}</span>
-                  <span className="text-primary">{item.to}</span>
-                </div>
-                <span className="text-[10px] text-text-muted opacity-60 block mt-0.5">
-                  {getRelativeTimeString(item.timestamp)}
+              <span className="fx-record-info">
+                <span className="fx-record-amounts">
+                  <span>
+                    <span className="text-text">{formatAmountDisplay(item.amount, item.from)}</span>{' '}
+                    {item.from}
+                  </span>
+                  <ArrowRight size={14} aria-hidden="true" />
+                  <span>
+                    <span className="text-primary">
+                      {formatAmountDisplay(item.result, item.to)}
+                    </span>{' '}
+                    {item.to}
+                  </span>
+                </span>
+                <span className="fx-record-time">
+                  {getRelativeTimeString(item.timestamp, i18n?.resolvedLanguage)}
                   {categoryLabel ? ` · ${categoryLabel}` : ''}
                 </span>
-              </div>
-
-              <div className="flex items-center gap-1 text-text-muted opacity-40 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-2">
-                <Copy size={14} />
-                <span className="hidden sm:inline text-[10px]">{t('common.copy')}</span>
-              </div>
+              </span>
+              <span className="fx-record-action">
+                <Copy size={16} aria-hidden="true" />
+                <span>{t('common.copy')}</span>
+              </span>
             </button>
           </div>
         );

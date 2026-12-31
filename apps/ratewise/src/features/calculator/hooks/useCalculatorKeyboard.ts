@@ -58,6 +58,9 @@ export function useCalculatorKeyboard({
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Tab 移至按鍵時保留原生 Enter 行為，避免同時套用結果。
+      if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) return;
       // 防止影響其他輸入框
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         return;

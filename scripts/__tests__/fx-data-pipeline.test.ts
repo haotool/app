@@ -52,6 +52,56 @@ const configureGit = (cwd: string) => {
 };
 
 describe('data workflow contract', () => {
+  it('台銀只以官網下載作為排程來源，非主線只驗證、不發布，推送失敗不會記成功', () => {
+    const text = workflow('update-latest-rates.yml');
+    const cycle = text.slice(0, text.indexOf('\njobs:'));
+    expect(cycle).toContain('group: fx-taiwan-bank-cycle-${{ github.ref }}');
+    expect(cycle).toContain('cancel-in-progress: false');
+    const update = job(text, 'update-latest');
+    expect(update).toContain("if: github.ref == 'refs/heads/main'");
+    expect(job(text, 'check-download')).toContain('contents: read');
+    expect(job(text, 'check-download')).toContain("github.ref != 'refs/heads/main'");
+    expect(update).toContain('steps.persist.outcome');
+    expect(update).toContain('steps.git-check.outcome');
+    expect(update).not.toContain('steps.fetch-browser.outcome');
+    expect(update).toContain('fetch-bank-board.sh');
+    expect(job(text, 'check-download')).toContain('fetch-bank-board.sh');
+    expect(job(text, 'publish-v3')).toContain("github.ref == 'refs/heads/main'");
+    const browser = readFileSync(join(ROOT, 'scripts/fetch-taiwan-bank-rates-browser.mjs'), 'utf8');
+    expect(browser).toContain("waitForEvent('download'");
+    expect(browser).toContain('suggestedFilename()');
+    expect(browser).not.toContain('page.evaluate(');
+  });
+
+  it('用最後成功檢查時間計算持續中斷，過期牌價本身不等於中斷，時間損毀則拒絕', () => {
+    const file = join(tempDir(), 'previous.json');
+    const age = (iso: string | null) => {
+      writeFileSync(
+        file,
+        JSON.stringify({
+          schemaVersion: '1',
+          providers: [
+            {
+              providerId: 'bot',
+              lastCheckStatus: 'failed',
+              lastAttemptAt: new Date().toISOString(),
+              lastSuccessfulCheckAt: iso,
+            },
+          ],
+        }),
+      );
+      return execFileSync(process.execPath, [join(ROOT, 'scripts/bank-outage-age.mjs'), file], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+      }).trim();
+    };
+    expect(age(new Date(Date.now() - 5 * 60000).toISOString())).toBe('0');
+    expect(age(new Date(Date.now() - 365 * 60000).toISOString())).toBe('6');
+    expect(() => age(null)).toThrow();
+    expect(() => age('2026-99-99T00:00:00Z')).toThrow();
+    expect(() => age(new Date(Date.now() + 5 * 60000).toISOString())).toThrow();
+  });
+
   it('ignores Git repository variables inherited from hooks', () => {
     const workspace = tempDir();
     const foreign = tempDir();
@@ -139,7 +189,7 @@ describe('data workflow contract', () => {
       );
     } else {
       expect(v3Job).toContain(`needs: ${v2}`);
-      expect(v3Job).toContain('if: ${{ !cancelled() }}');
+      expect(v3Job).toContain("if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}");
     }
     expect(text).not.toContain('RATEWISE_FX_V3_ENABLED');
     expect(v3Job).toContain('uses: ./.github/workflows/publish-fx-v3.yml');

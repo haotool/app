@@ -240,6 +240,18 @@ export async function publishRelease(
     const normalizer = PROVIDER_NORMALIZERS[providerId];
     if (!normalizer) throw new Error(`Unknown provider adapter: ${providerId}`);
     const prior = providers.get(providerId);
+    if (providerId === 'bot' && prior) {
+      const previous = readVerifiedObject(root, prior.snapshot);
+      const last = Math.max(
+        ...previous.quotes
+          .map((q) => Date.parse(q.sourceQuote.sourcePublishedAt))
+          .filter(Number.isFinite),
+      );
+      const incoming = Date.parse(input.sourcePublishedAt);
+      if (Number.isFinite(last) && (!Number.isFinite(incoming) || incoming < last)) {
+        throw new Error('Missing or regressed Taiwan Bank publication time');
+      }
+    }
     let normalizedInput = input;
     if (providerId === 'moneybox') {
       const previousSnapshot = prior ? readVerifiedObject(root, prior.snapshot) : null;

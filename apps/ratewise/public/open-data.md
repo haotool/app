@@ -9,6 +9,8 @@
 
 | 類型 | URL |
 |------|-----|
+| v3 查價與試算入口 | `https://app.haotool.org/ratewise/api/v3/` |
+| v3 查價與試算規格 | `https://app.haotool.org/ratewise/api/v3/openapi.json` |
 | v3 summary.json（一般讀取首選，精簡牌告表） | `https://app.haotool.org/ratewise/api/v3/summary.json` |
 | v3 convert（一次試算） | `https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=10000&provider=bot&deliveryMethod=cash&channel=branch` |
 | v3 rates（依條件查詢） | `https://app.haotool.org/ratewise/api/v3/rates?from=TWD&to=JPY&provider=bot&deliveryMethod=cash` |
@@ -19,6 +21,10 @@
 | legacy 最新匯率（已棄用，jsDelivr CDN） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/latest.json` |
 | legacy 歷史匯率（已棄用） | `https://cdn.jsdelivr.net/gh/haotool/app@data/public/rates/history/{YYYY-MM-DD}.json` |
 | OpenAPI 規格 | https://app.haotool.org/ratewise/openapi.json |
+
+先選擇 rates 回傳的候選，將 convertParams 加上 amount 和 mode 傳給 convert。EXACT_IN 指定支付額，EXACT_OUT 指定收款額，兩者都以 from 支付、to 收款。
+遇到 422 ambiguous-quote 時，確認業者、地點與交付方式後再選擇。遇到 409 release-changed 時，重新查價並確認，請勿移除 expectedReleaseId 直接重試。
+sourcePublishedAt 是來源發布時間。providerCheckStatus 屬於該版本，最新健康度請查 status.json。lastKnownGood 為 true 時使用備援版本。
 
 <a id="api-terms"></a>
 ## API 使用條款／標示要求
@@ -69,7 +75,8 @@ curl -s 'https://app.haotool.org/ratewise/api/v3/convert?from=TWD&to=JPY&amount=
 - `not-found`（HTTP 404）：資源不存在。確認路徑；可用端點見 OpenAPI。
 - `method-not-allowed`（HTTP 405）：不支援的 HTTP 方法。只接受 GET、HEAD、OPTIONS。
 - `no-matching-quote`（HTTP 404）：查無符合條件的可用報價。放寬篩選，或先呼叫 rates 查看可選組合。
-- `ambiguous-quote`（HTTP 422）：符合條件的報價不只一筆。依 candidates 加上 provider、deliveryMethod、channel、country 或 branchId；本服務不代為挑價。
+- `release-changed`（HTTP 409）：報價版本已更新。重新查 rates，確認新版本的報價再試算。不要移除 expectedReleaseId 自動重試。
+- `ambiguous-quote`（HTTP 422）：符合條件的報價不只一筆。確認業者、地點與交付方式後，用所選候選的 convertParams 重試。
 - `quote-not-applicable`（HTTP 422）：此報價不適用這筆金額。金額超出業者範圍，或需指定面額／資格。
 - `upstream-invalid`（HTTP 502）：上游資料未通過驗證。sha256 或格式不符，已拒絕轉送；稍後重試。
 - `upstream-unavailable`（HTTP 503）：上游暫時無法取得。依 Retry-After 秒數後重試。

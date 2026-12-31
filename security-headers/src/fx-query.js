@@ -15,13 +15,13 @@ import { overallHealth, providerHealth } from '../../apps/shared/fx/health.mjs';
 
 export const FX_V3_QUERY_PATHS = new Set(['latest.json', 'summary.json', 'rates', 'convert', 'status.json']);
 
-const CURRENCY = /^[A-Z]{3}$/;
+const CURRENCY = /^[A-Za-z]{3}$/;
 const ENUMS = {
 	deliveryMethod: ['cash', 'account'],
 	channel: ['branch', 'online', 'atm', 'unknown'],
 	mode: ['EXACT_IN', 'EXACT_OUT'],
 };
-const FILTERS = ['provider', 'deliveryMethod', 'channel', 'country', 'branchId'];
+const FILTERS = ['provider', 'deliveryMethod', 'channel', 'country', 'branchId', 'quoteId', 'expectedReleaseId'];
 const ALLOWED_PARAMS = {
 	'latest.json': [],
 	'summary.json': [],
@@ -31,6 +31,27 @@ const ALLOWED_PARAMS = {
 };
 const REQUIRED_PARAMS = { rates: ['from', 'to'], convert: ['from', 'to', 'amount'] };
 
+export const FX_DIRECTORY = {
+	schemaVersion: '3.0',
+	baseUrl: FX_V3_CANONICAL_BASE_URL,
+	links: {
+		...FX_V3_DISCOVERY_LINKS,
+		agentOpenapi: { href: FX_V3_CANONICAL_BASE_URL + 'openapi.json', purpose: '只含 v3 查價、試算與健康度的 OpenAPI 3.1' },
+	},
+	operations: Object.fromEntries(
+		Object.entries(ALLOWED_PARAMS).map(([path, parameters]) => [
+			path,
+			{ method: 'GET', href: FX_V3_CANONICAL_BASE_URL + path, required: REQUIRED_PARAMS[path] ?? [], parameters },
+		]),
+	),
+	guidance: [
+		'from pays, to receives. EXACT_IN fixes fromAmount. EXACT_OUT fixes toAmount. Send decimal strings.',
+		'Choose a rates candidate by provider and channel, never by index. Pass convertParams plus amount and mode to convert.',
+		'On 422 ambiguous-quote, ask which candidate to use. On 409 release-changed, fetch rates again and confirm the new price.',
+		'Report sourcePublishedAt, freshness, providerCheckStatus, lastKnownGood and feeStatus separately. Check status.json for live health. Prices are indicative.',
+	],
+};
+
 /** RFC 9457 Problem Details；type 指向開放資料頁的錯誤碼說明。 */
 const PROBLEMS = new Map(FX_API_PROBLEMS.map((problem) => [problem.code, problem]));
 
@@ -39,7 +60,7 @@ export function fxProblem(code, detail, extra = {}) {
 	const problem = PROBLEMS.get(code);
 	if (!problem) throw new Error(`Unknown FX problem code: ${code}`);
 	const { status, title } = problem;
-	return { status, body: { type: fxProblemType(code), title, status, detail, code, ...extra } };
+	return { status, body: { type: fxProblemType(code), title, status, detail, code, nextAction: problem.nextAction, ...extra } };
 }
 
 function parseQuery(view, searchParams) {
@@ -47,33 +68,39 @@ function parseQuery(view, searchParams) {
 	const query = {};
 	for (const [name, raw] of searchParams) {
 		if (!ALLOWED_PARAMS[view].includes(name)) {
-			invalidParams.push({ name, reason: `不支援的參數；可用：${ALLOWED_PARAMS[view].join(', ') || '無'}` });
+			invalidParams.push({ name, code: 'unsupported', reason: `不支援的參數；可用：${ALLOWED_PARAMS[view].join(', ') || '無'}` });
 			continue;
 		}
 		if (name in query) {
-			invalidParams.push({ name, reason: '參數重複' });
+			invalidParams.push({ name, code: 'duplicate', reason: '參數重複' });
 			continue;
 		}
 		const value = raw.trim();
 		if (name === 'from' || name === 'to') {
-			if (!CURRENCY.test(value.toUpperCase())) invalidParams.push({ name, reason: '須為 ISO 4217 三碼幣別' });
+			if (!CURRENCY.test(value)) invalidParams.push({ name, code: 'invalid_value', reason: '須為 ISO 4217 三碼幣別' });
 			query[name] = value.toUpperCase();
+		} else if (name === 'expectedReleaseId' || name === 'quoteId') {
+			const valid =
+				name === 'expectedReleaseId' ? /^[a-f0-9]{64}$/.test(value) : value.length <= 256 && /^fx3:[^@\s]+@[0-9T:.+Z-]+$/.test(value);
+			if (!valid) invalidParams.push({ name, code: 'invalid_value', reason: '請使用 rates 回傳的完整識別值' });
+			query[name] = value;
 		} else if (name === 'country') {
-			if (!/^[A-Za-z]{2}$/.test(value)) invalidParams.push({ name, reason: '須為 ISO 3166-1 alpha-2 國碼' });
+			if (!/^[A-Za-z]{2}$/.test(value)) invalidParams.push({ name, code: 'invalid_value', reason: '須為 ISO 3166-1 alpha-2 國碼' });
 			query[name] = value.toUpperCase();
 		} else if (name === 'amount') {
-			if (!isValidAmount(value)) invalidParams.push({ name, reason: '須為正的十進位字串，例如 10000 或 12.5' });
+			if (!isValidAmount(value))
+				invalidParams.push({ name, code: 'invalid_value', reason: '須為非負十進位字串，最多 8 位小數及 25 字元，上限 9007199254740991' });
 			query[name] = value;
 		} else if (ENUMS[name]) {
-			if (!ENUMS[name].includes(value)) invalidParams.push({ name, reason: `須為 ${ENUMS[name].join(' | ')}` });
+			if (!ENUMS[name].includes(value)) invalidParams.push({ name, code: 'invalid_value', reason: `須為 ${ENUMS[name].join(' | ')}` });
 			query[name] = value;
 		} else {
-			if (!/^[a-z0-9-]{1,64}$/.test(value)) invalidParams.push({ name, reason: '須為小寫英數與連字號' });
+			if (!/^[a-z0-9-]{1,64}$/.test(value)) invalidParams.push({ name, code: 'invalid_value', reason: '須為小寫英數與連字號' });
 			query[name] = value;
 		}
 	}
 	for (const name of REQUIRED_PARAMS[view] ?? []) {
-		if (!(name in query)) invalidParams.push({ name, reason: '必填' });
+		if (!(name in query)) invalidParams.push({ name, code: 'required', reason: '必填' });
 	}
 	return { query, invalidParams };
 }
@@ -83,6 +110,7 @@ function matchesFilters(quote, query) {
 	return (
 		quote.fromCurrency === query.from &&
 		quote.toCurrency === query.to &&
+		(!query.quoteId || quote.quoteId === query.quoteId) &&
 		(!query.provider || quote.providerId === query.provider) &&
 		(!query.deliveryMethod || row.deliveryMethod === query.deliveryMethod) &&
 		(!query.channel || row.channel === query.channel) &&
@@ -188,9 +216,40 @@ function summaryView(release) {
 	};
 }
 
-function ratesView(release, query) {
+function quoteEvidence(quote, release, now) {
+	const row = quote.sourceQuote;
+	return {
+		quoteId: quote.quoteId,
+		...seriesSummary(quote),
+		rate: quote.rate,
+		priceSide: quote.fromCurrency === row.subjectCurrency ? 'providerBuyPrice' : 'providerSellPrice',
+		sourcePublishedAt: row.sourcePublishedAt,
+		freshness: freshness(quote, now),
+		providerCheckStatus: release.manifest.providers.find((p) => p.providerId === quote.providerId)?.checkStatus ?? 'unknown',
+	};
+}
+
+function candidate(quote, release, now, query) {
+	const row = quote.sourceQuote;
+	const convertParams = {
+		from: quote.fromCurrency,
+		to: quote.toCurrency,
+		quoteId: quote.quoteId,
+		expectedReleaseId: release.releaseId,
+		...(/^[a-z0-9-]{1,64}$/.test(quote.providerId) ? { provider: quote.providerId } : {}),
+		deliveryMethod: row.deliveryMethod,
+		channel: row.channel,
+		country: row.serviceCountry,
+		...(row.branchId && /^[a-z0-9-]{1,64}$/.test(row.branchId) ? { branchId: row.branchId } : {}),
+		...(query.amount !== undefined ? { amount: query.amount, mode: query.mode ?? 'EXACT_IN' } : {}),
+	};
+	return { ...quoteEvidence(quote, release, now), feeStatus: row.feeStatus ?? 'unknown', convertParams };
+}
+
+function ratesView(release, query, now) {
 	const quotes = allQuotes(release).filter((quote) => matchesFilters(quote, query));
-	return { status: 200, body: { schemaVersion: '3.0', ...releaseLink(release), query, quotes } };
+	const candidates = quotes.filter((q) => q.status === 'available').map((q) => candidate(q, release, now, query));
+	return { status: 200, body: { schemaVersion: '3.0', ...releaseLink(release), query, quotes, candidates } };
 }
 
 function convertView(release, query, now) {
@@ -204,14 +263,10 @@ function convertView(release, query, now) {
 		);
 	}
 	if (candidates.length > 1) {
-		return fxProblem(
-			'ambiguous-quote',
-			'請加上 provider、deliveryMethod、channel、country 或 branchId 篩選至唯一一筆；本服務不代為挑選價格。',
-			{
-				...releaseLink(release),
-				candidates: candidates.map(seriesSummary),
-			},
-		);
+		return fxProblem('ambiguous-quote', '請確認業者、地點與交付方式後，使用所選候選的 convertParams 重試。', {
+			...releaseLink(release),
+			candidates: candidates.map((quote) => candidate(quote, release, now, query)),
+		});
 	}
 	const [quote] = candidates;
 	const row = quote.sourceQuote;
@@ -230,7 +285,7 @@ function convertView(release, query, now) {
 			`報價 ${quote.quoteSeriesId} 不適用：${result.reason ?? '金額超出業者範圍或需指定面額／資格'}。`,
 			{
 				...releaseLink(release),
-				candidates: [seriesSummary(quote)],
+				candidates: [candidate(quote, release, now, query)],
 			},
 		);
 	}
@@ -242,19 +297,14 @@ function convertView(release, query, now) {
 			toCurrency: query.to,
 			fromAmount: result.fromAmount,
 			toAmount: result.toAmount,
-			rate: result.rate,
 			mode,
 			feeStatus: result.feeStatus,
 			quoteAvailability: FX_QUOTE_AVAILABILITY,
-			freshness: freshness(quote, now),
-			providerCheckStatus: release.manifest.providers.find((p) => p.providerId === quote.providerId)?.checkStatus ?? 'unknown',
-			quoteId: quote.quoteId,
-			...seriesSummary(quote),
-			sourcePublishedAt: row.sourcePublishedAt,
+			...quoteEvidence(quote, release, now),
 			fetchedAt: row.fetchedAt,
 			calculationRule: FX_CALCULATION_RULE,
 			...releaseLink(release),
-			publisher: { name: FX_PUBLISHER.name, url: FX_PUBLISHER.url, requiredText: FX_PUBLISHER.requiredText },
+			publisher: FX_PUBLISHER,
 		},
 	};
 }
@@ -272,7 +322,13 @@ export function validateFxV3Query(view, searchParams) {
 export function renderFxV3View(view, release, query, now = new Date().toISOString()) {
 	if (view === 'latest.json') return latestView(release);
 	if (view === 'summary.json') return summaryView(release);
-	if (view === 'rates') return ratesView(release, query);
+	if (query.expectedReleaseId && query.expectedReleaseId !== release.releaseId) {
+		return fxProblem('release-changed', '請重新查詢 rates 後確認報價。', {
+			...releaseLink(release),
+			expectedReleaseId: query.expectedReleaseId,
+		});
+	}
+	if (view === 'rates') return ratesView(release, query, now);
 	return convertView(release, query, now);
 }
 
