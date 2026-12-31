@@ -1,5 +1,11 @@
 # @app/cloudwatch
 
+## 0.2.4
+
+### Patch Changes
+
+- 1d99112: 更新各應用的測試與覆蓋率工具，確保首次載入及重複執行測試時的驗證結果一致。
+
 ## 0.2.3
 
 ### Patch Changes
