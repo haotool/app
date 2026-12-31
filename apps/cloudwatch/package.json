@@ -14,12 +14,12 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",
     "@types/node": "^24.10.1",
-    "@types/three": "0.187.0",
+    "@types/three": "0.188.0",
     "@vitest/coverage-v8": "4.1.10",
     "typescript": "^5.9.3",
     "vite": "^8.0.10",
