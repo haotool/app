@@ -12,7 +12,7 @@ import { logger } from './logger';
 import { clearRatewiseRuntimeCaches as clearRuntimeCaches } from './cacheOwnership';
 
 /**
- * 清除 RateWise runtime 快取，保留可用的 precache
+ * 清除本應用程式的執行階段快取，保留可用的 precache
  *
  * @returns Promise<number> 清除的快取數量
  */
@@ -33,7 +33,7 @@ export async function clearRatewiseRuntimeCaches(): Promise<number> {
       caches,
       new URL(import.meta.env.BASE_URL, window.location.href).href,
     );
-    logger.info('RateWise runtime caches cleared', { count });
+    logger.info('[swUtils] Runtime caches cleared', { count });
     return count;
   } catch (error) {
     logger.error('Failed to clear Service Worker caches', error as Error);

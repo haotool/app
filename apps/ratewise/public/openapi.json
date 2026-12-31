@@ -1187,7 +1187,7 @@
     "schemas": {
       "Publisher": {
         "type": "object",
-        "description": "RateWise API 發布者與使用條款；必須顯示 requiredText，連結可自行加 rel=\"nofollow\"、rel=\"sponsored\" 或 rel=\"ugc\"。",
+        "description": "HaoRate API 發布者與使用條款；必須顯示 requiredText，連結可自行加 rel=\"nofollow\"、rel=\"sponsored\" 或 rel=\"ugc\"。",
         "properties": {
           "name": {
             "type": "string",

@@ -213,7 +213,8 @@ git push origin main            # pre-push 自動跑 typecheck + test + build
 - 自動化規則一律寫進 `.github/dependabot.yml`，**禁止**再引入第二套機器人設定造成重複 PR。
 - minor/patch 由 `.github/workflows/dependabot-automerge.yml` 掛 GitHub auto-merge；major 只加 `major-update` 標籤，需人工評估相容性。
 - React Router v7 是跨 workspace major 遷移，`.github/dependabot.yml` 暫停 `react-router-dom` major；須另開相容性 PR，同步 root `pnpm.overrides`、lockfile 與路由／SSG 測試。
-- 該 workflow 以 `pull_request_target` 取得寫入權限，**不得**在其中 checkout PR 分支或執行 PR 內程式碼。
+- 以 CI 完成後的 `workflow_run` 驗證同 repo、目標 main、單筆已簽署的 Dependabot 提交及 head SHA。禁止 checkout PR 或執行 PR 產物。CI 與 PR checks 全綠才能自動合併，立即合併後補派主支 CI，應用或相依檔變更時補派 Pages。
+- Vitest 與 coverage provider 固定同版，合併 minor／patch 分組更新。major 及帶 pnpm patch 的 vite-react-ssg 須另案做相容性驗證。
 
 **PR Rebase 與合併**（處理版本衝突）：
 
@@ -377,7 +378,7 @@ RateWise Cache Storage 清理（含 hydration 前 bootstrap 與冷啟動逾時�
 
 **Release workflow 顯示 success 但沒有語意升版**：先查 `.changeset/*.md` 是否仍存在，再查 release run log。若 `Create Release Pull Request` 在 `git commit` 階段被 commitlint 擋下，將 `changesets/action` 的 `commit` / `title` 改為 `chore(release): 更新版本套件`，且失敗回報步驟必須 `exit 1`，避免 release PR 未建立卻顯示綠燈。
 
-**bot PR（release／每日匯差）CI 停在 action_required**：GitHub 2026-06 起 `GITHUB_TOKEN` 建立的 PR 需有寫入權者核准才執行 workflow。`scripts/approve-bot-pr-workflows.sh` 會在觀察窗內逐批核准陸續出現的 run（舊版只核准第一批，CI 永遠卡住）；人工補救用 `gh api -X POST repos/<repo>/actions/runs/<id>/approve`。勿重跑 release.yml（會重產 release PR、換 head，核准作廢）。
+**bot PR（release／每日匯差／Lighthouse baseline／committed SEO）CI 停在 action_required**：GitHub 2026-06 起 `GITHUB_TOKEN` 建立的 PR 需有寫入權者核准才執行 workflow。`scripts/approve-bot-pr-workflows.sh` 會在觀察窗內逐批核准陸續出現的 run（舊版只核准第一批，CI 永遠卡住）；重新開啟 PR 前後均須比對原始 head SHA。人工補救用 `gh api -X POST repos/<repo>/actions/runs/<id>/approve`。勿重跑 release.yml（會重產 release PR、換 head，核准作廢）。
 
 **Release workflow 卡在 Create release tags**：取消卡住 run 後檢查是否在 CI 內呼叫 `pnpm changeset tag`，或 tag push 是否觸發 `.husky/pre-push`。修法是移除互動式 changeset tag 呼叫，改由 `scripts/get-release-metadata.mjs --changed` 顯式輸出 package tag 與 app tag，先驗證 `git check-ref-format`，再用完整 refspec 一次推送全部 tag；CI tag push 必須設定 `HUSKY=0` 並為步驟設定 timeout。
 

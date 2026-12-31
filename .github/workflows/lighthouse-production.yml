@@ -22,6 +22,9 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
+    env:
+      HAS_RELEASE_PAT: ${{ secrets.RELEASE_PAT != '' }}
 
     steps:
       - name: Checkout code
@@ -139,6 +142,7 @@ jobs:
             }
 
       - name: Propose updated baseline
+        id: create-pr
         if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
@@ -150,13 +154,26 @@ jobs:
           title: 'chore: 更新 production Lighthouse baseline'
           body: '排程量測通過後產生的 baseline，請審查量測結果與檢查狀態後再合併。'
 
+      - name: 核准本次機器人 PR 的原生檢查
+        if: >-
+          (steps.create-pr.outputs.pull-request-operation == 'created' ||
+          steps.create-pr.outputs.pull-request-operation == 'updated') && env.HAS_RELEASE_PAT != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ steps.create-pr.outputs.pull-request-head-sha }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          bash scripts/approve-bot-pr-workflows.sh chore/lighthouse-production-baseline "$HEAD_SHA" "$PR_NUMBER"
+
       - name: Add summary to GitHub summary
         if: always()
         run: |
           set -euo pipefail
           if [ -f lighthouse-reports/production/summary.json ]; then
             if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-              node --input-type=module -e '
+              node --input-type=module <<'NODE'
                 import { readFileSync, appendFileSync } from "node:fs";
                 const summary = JSON.parse(
                   readFileSync("lighthouse-reports/production/summary.json", "utf8"),
@@ -203,7 +220,7 @@ jobs:
                   lines.push("- ✅ 無異常");
                 }
                 appendFileSync(process.env.GITHUB_STEP_SUMMARY || "", `${lines.join("\n")}\n`);
-              '
+          NODE
             fi
           else
             echo "warning: lighthouse summary missing";

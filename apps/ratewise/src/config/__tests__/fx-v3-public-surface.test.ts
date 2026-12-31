@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { APP_INFO } from '../app-info';
 import { FX_V2_SUNSET_DATE } from '../api-endpoints';
 
 const PUBLIC = resolve(__dirname, '../../../public');
@@ -42,6 +43,24 @@ describe('v3 public surface is enabled', () => {
     expect(spec.info['description']).toContain('EXACT_OUT');
     expect(spec.info['description']).toContain('v2 相容匯率模式對應');
     expect(spec.components.schemas['PairInfo']).toHaveProperty('properties.legacyRateUrl');
+  });
+
+  it('公開 API 文件的發布者名稱與應用程式品牌一致', () => {
+    const spec = JSON.parse(read('openapi.json')) as {
+      components: { schemas: { Publisher: { description: string; example: { name: string } } } };
+    };
+    const publisher = spec.components.schemas.Publisher;
+    expect(publisher.example.name).toBe(APP_INFO.name);
+    expect(publisher.description).toContain(APP_INFO.shortName);
+    for (const file of [
+      'openapi.json',
+      'api/latest.json',
+      'llms.txt',
+      'llms-full.txt',
+      'open-data.md',
+    ]) {
+      expect(read(file).match(/\bRateWise\b/g), file).toBeNull();
+    }
   });
 
   it('全域 server 為 canonical；legacy CDN 只補在未指定 server 的 operation', () => {
