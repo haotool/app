@@ -1,5 +1,11 @@
 # @app/ratewise
 
+## 2.34.15
+
+### Patch Changes
+
+- da91f25: 修正直接開啟多幣別、收藏或設定頁面時，偶爾無法正常顯示內容的問題。
+
 ## 2.34.14
 
 ### Patch Changes
