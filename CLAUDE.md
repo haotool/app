@@ -54,7 +54,7 @@ RateWise Monorepo -- Claude / Codex / AI 助手執行手冊（Enterprise SOP / A
 - **Frontend**: React 19 + TypeScript + Vite 8.0.10
 - **Routing/SSG**: `react-router-dom` + `vite-react-ssg`（部分 app）
 - **Testing**: Vitest + Testing Library + Playwright（部分 app）
-- **PWA**: `vite-plugin-pwa` + Workbox（`ratewise` 最完整）
+- **PWA**: `vite-plugin-pwa` v2 + Workbox（`ratewise` 最完整）
 - **Styling**: Tailwind CSS（v3/v4 混合）、Framer Motion（部分 app）
 
 ### Apps（快速定位）

@@ -213,7 +213,7 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 600,
     },
     ssgOptions: {
-      script: 'async',
+      script: 'defer',
       // [fix:2025-12-06] formatting 設為 'none' 以避免 Hydration Failed errors
       // [context7:/daydreamer-riri/vite-react-ssg:2025-12-06]
       formatting: 'none',
@@ -224,8 +224,9 @@ export default defineConfig(({ mode }) => {
       // [SEO:2025-12-06] 優化 Critical CSS 配置以改善渲染阻塞
       // 參考: context7:/daydreamer-riri/vite-react-ssg
       beastiesOptions: {
+        publicPath: base,
         preload: 'media', // 使用 media 策略避免阻塞
-        pruneSource: true, // 移除已內聯的 CSS
+        pruneSource: false, // 共用 CSS 不可因單一路由內聯而被刪減
         inlineThreshold: 0, // 內聯所有 Critical CSS
         fonts: true, // 內聯字體
         preloadFonts: true, // 預載字體

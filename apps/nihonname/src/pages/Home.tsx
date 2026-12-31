@@ -291,18 +291,6 @@ const SakuraBackground = () => (
         }}
       />
     ))}
-    <style>{`
-      @keyframes fall {
-        0% { top: -10%; transform: rotate(0deg); opacity: 0; }
-        10% { opacity: 0.8; }
-        90% { opacity: 0.8; }
-        100% { top: 110%; transform: rotate(360deg); opacity: 0; }
-      }
-      @keyframes sway {
-        from { margin-left: -15px; }
-        to { margin-left: 15px; }
-      }
-    `}</style>
   </div>
 );
 
