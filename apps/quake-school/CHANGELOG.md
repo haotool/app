@@ -1,5 +1,11 @@
 # @app/quake-school
 
+## 1.0.13
+
+### Patch Changes
+
+- 1a2d29b: 修正地震知識小學堂的分頁與主畫面圖示，避免開啟測驗時題目突然切換。
+
 ## 1.0.12
 
 ### Patch Changes
