@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+455
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+456
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-cloudwatch-production-seo
+- 原因：雲海守衛的 sitemap 缺少語系連結且 robots 未列出 GPTBot，正式站每日 SEO 驗證持續失敗。
+- 解法：補齊繁中與預設語系連結，讓 GPTBot 沿用既有存取規則，並以正式網址驗證公開檔案。
 
 - 日期：2026-12-22
 - ID：reward-cloudwatch-haotool-pages

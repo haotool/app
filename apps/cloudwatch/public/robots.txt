@@ -1,4 +1,5 @@
 User-agent: *
+User-agent: GPTBot
 Allow: /cloudwatch/
 Disallow: /cloudwatch/sw.js
 Disallow: /cloudwatch/workbox-*.js
