@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
+import { ClientOnly } from 'vite-react-ssg';
 import { Helmet } from 'react-helmet-async';
 import QuizWidget from '../components/QuizWidget';
 
@@ -109,7 +110,10 @@ const Quiz: React.FC = () => {
           className="flex-grow overflow-y-auto no-scrollbar"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          <QuizWidget onFinish={handleFinish} onReset={() => navigate('/lessons')} />
+          {/* 預渲染與瀏覽器若各自隨機抽題，首次顯示的題目會不一致。 */}
+          <ClientOnly fallback={<p role="status">正在準備測驗…</p>}>
+            {() => <QuizWidget onFinish={handleFinish} onReset={() => navigate('/lessons')} />}
+          </ClientOnly>
         </div>
       </div>
     </>

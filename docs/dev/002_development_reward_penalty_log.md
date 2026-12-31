@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+464
+> 本次分數變化：+3（reward 3、penalty 0、neutral 0）｜累計總分：+467
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,21 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-quake-quiz-feedback-coverage
+- 原因：首次載入測試引入完整測驗元件，只有首屏斷言未涵蓋答題、解說和結果流程。
+- 解法：將全部題目分組走查，驗證答對、答錯、解說、分數與重新挑戰，維持原有覆蓋率門檻。
+
+- 日期：2026-12-31
+- ID：reward-quake-quiz-visible-after-animation
+- 原因：測驗題目加入 DOM 時進場動畫的透明度可能仍為零，平行測試過早斷言可見性。
+- 解法：使用 waitFor 等待標題實際可見，保留五題進度與首次載入無錯誤的斷言。
+
+- 日期：2026-12-31
+- ID：reward-quake-school-icons-hydration
+- 原因：圖示重複宣告並指向站外層路徑，且預渲染與瀏覽器分別抽題使測驗初始內容不同。
+- 解法：由 Vite 解析地震小學堂自有圖示並統一注入 manifest，瀏覽器接手後才抽題，補上資產與首次載入回歸。
 
 - 日期：2026-12-31
 - ID：reward-haotool-home-offline-vary
