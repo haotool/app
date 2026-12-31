@@ -123,3 +123,18 @@ test('多幣別保留逐列匯率切換，進階條件預設收合', async ({ pa
   await expect(page.getByLabel('換匯地點')).not.toBeVisible();
   await expect(page.getByLabel('換匯方式')).toHaveCount(0);
 });
+
+test('短螢幕依高度逐步收合快捷金額與交換按鈕', async ({ page }) => {
+  await page.goto(RATEWISE_E2E_BASE_PATH);
+  await expect(page.getByTestId('amount-input')).toBeVisible();
+  const from = page.getByTestId('quick-amounts-from');
+  const to = page.getByTestId('quick-amounts-to');
+  const swap = page.getByTestId('swap-button');
+  for (const height of [761, 700, 650, 600, 844]) {
+    await page.setViewportSize({ width: 390, height });
+    await expect(from).toBeVisible({ visible: height > 700 });
+    await expect(to).toBeVisible({ visible: height > 650 });
+    await expect(swap).toBeVisible({ visible: height > 600 });
+    await expect(page.getByTestId('amount-output')).toBeVisible();
+  }
+});

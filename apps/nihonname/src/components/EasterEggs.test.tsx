@@ -62,7 +62,10 @@ describe('EasterEggs', () => {
     });
 
     it('registers fireworks and confetti plugins before either animation starts', async () => {
-      render(<EasterEggs activeEgg="fireworks" />);
+      // 這個案例驗證首次載入，不能沿用其他測試已初始化的模組快取。
+      vi.resetModules();
+      const { EasterEggs: FreshEasterEggs } = await import('./EasterEggs');
+      render(<FreshEasterEggs activeEgg="fireworks" />);
       await vi.waitFor(() => expect(particleMocks.fireworks).toHaveBeenCalled());
       // tsParticles v4 首次載入後即拒絕註冊；兩邊 init 都必須早於任何動畫啟動。
       const firstStart = particleMocks.fireworks.mock.invocationCallOrder[0]!;

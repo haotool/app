@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+461
+> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+463
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,16 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-tailwind4-height-variants
+- 原因：只升級 Tailwind 會保留舊的 PostCSS 設定，且高度斷點被新版容器套用成無效的寬度規則。
+- 解法：明確載入共用設定，將高度條件註冊為獨立變體，使用桌面與行動裝置驗證收合行為。
+
+- 日期：2026-12-31
+- ID：reward-vitest5-synchronized-provider
+- 原因：跨主版測試須同步覆蓋率套件，動畫初始化順序測試亦依賴先前模組的快取狀態。
+- 解法：統一採用 5.1.2，在首次載入案例重設模組並保留兩個外掛都先註冊的斷言。
 
 - 日期：2026-12-31
 - ID：reward-pwa-v2-offline-compat

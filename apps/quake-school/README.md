@@ -143,7 +143,7 @@ pnpm lighthouse
 | ------------ | ------------------------- |
 | **框架**     | React 19 + TypeScript 5.9 |
 | **建置工具** | Vite 8 + esbuild          |
-| **樣式**     | Tailwind CSS 3.4          |
+| **樣式**     | Tailwind CSS 4.3          |
 | **動畫**     | Motion (Framer Motion)    |
 | **SSG**      | vite-react-ssg            |
 | **PWA**      | vite-plugin-pwa           |

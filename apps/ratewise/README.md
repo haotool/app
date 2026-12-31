@@ -29,7 +29,7 @@
 
 - **框架**: React 19 + TypeScript
 - **建置**: Vite 8.0.10 + vite-react-ssg
-- **樣式**: Tailwind CSS 3.4
+- **樣式**: Tailwind CSS 4.3
 - **測試**: Vitest + Playwright
 - **CI/CD**: GitHub Actions
 

@@ -174,28 +174,19 @@ export default {
       lg: breakpointTokens.screens.lg.min,
       xl: breakpointTokens.screens.xl.min,
       '2xl': breakpointTokens.screens['2xl'].min,
-      // 高度斷點 - 行動裝置滿版 RWD
-      compact: { raw: breakpointTokens.screens.compact.raw },
-      short: { raw: breakpointTokens.screens.short.raw },
-      tiny: { raw: breakpointTokens.screens.tiny.raw },
-      micro: { raw: breakpointTokens.screens.micro.raw },
-      nano: { raw: breakpointTokens.screens.nano.raw },
-      tall: { raw: breakpointTokens.screens.tall.raw },
     },
   },
   plugins: [
     // 已安裝 PWA：CSS media 與 index.html 啟動腳本設定的 data-display-mode 皆可命中。
     plugin(({ addVariant }) => {
+      // v4 的 container 會以 screens 生成 min-width；高度條件須獨立註冊。
+      for (const [name, screen] of Object.entries(breakpointTokens.screens)) {
+        if ('raw' in screen) addVariant(name, `@media ${screen.raw}`);
+      }
       addVariant('standalone', [
         '@media (display-mode: standalone)',
         ':is([data-display-mode="standalone"] &)',
       ]);
     }),
   ],
-  corePlugins: {
-    preflight: true,
-  },
-  future: {
-    hoverOnlyWhenSupported: true,
-  },
 } satisfies Config;

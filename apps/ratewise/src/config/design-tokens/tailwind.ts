@@ -23,7 +23,7 @@ import { semanticColors } from './colors';
  * @reference Context7 - Tailwind CSS Theme Configuration:
  * https://tailwindcss.com/docs/customizing-colors#using-css-variables
  */
-export function generateTailwindThemeExtension(): Config['theme'] {
+export function generateTailwindThemeExtension() {
   return {
     extend: {
       colors: semanticColors,
@@ -42,5 +42,5 @@ export function generateTailwindThemeExtension(): Config['theme'] {
         },
       },
     },
-  };
+  } satisfies NonNullable<Config['theme']>;
 }

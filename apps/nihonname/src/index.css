@@ -2,9 +2,8 @@
  * NihonName Global Styles
  * Tailwind CSS configuration with Japanese aesthetic
  */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+@config '../tailwind.config.ts';
 
 @layer base {
   html,

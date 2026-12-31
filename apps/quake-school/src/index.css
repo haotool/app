@@ -2,9 +2,8 @@
  * 地震知識小學堂 - 全域樣式
  * [context7:/websites/tailwindcss:2025-12-29]
  */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+@config '../tailwind.config.ts';
 
 /* 基礎樣式重置 */
 @layer base {
