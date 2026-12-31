@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+2（reward 2、penalty 0、neutral 0）｜累計總分：+458
+> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+459
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2026-12-31
+- ID：reward-haorate-ssg-boot-order
+- 原因：入口模組以 async 執行，分段傳輸時可能早於頁尾的路由資料與雜湊，造成無效 manifest 請求與畫面載入錯誤。
+- 解法：改為解析完 HTML 再執行入口，驗證首頁及三個功能頁的預渲染產物，並以分段延遲傳輸重測。
 
 - 日期：2026-12-31
 - ID：reward-haorate-api-publisher-brand

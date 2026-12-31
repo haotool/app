@@ -528,7 +528,8 @@ export default defineConfig(({ mode }) => {
     },
     // SSG 預渲染（路徑從 SSOT 導入）
     ssgOptions: {
-      script: 'async',
+      // 靜態路由的 hydration 資料與 manifest hash 位於頁尾。避免快取命中的模組提前啟動。
+      script: 'defer',
       formatting: 'beautify',
       dirStyle: 'nested',
       // 保留 inline @font-face；字型 preload 由 index.html 單一管理。

@@ -21,6 +21,16 @@ beforeAll(async () => {
 
 describe('Prerendering Static HTML Generation (SEOHelmet Architecture)', () => {
   describe('🟢 靜態 HTML 檔案結構', () => {
+    it.each(['/', ...APP_ONLY_NOINDEX_PATHS])('%s 在 HTML 解析後才啟動路由', (route) => {
+      const html = readFileSync(resolve(distPath, route.slice(1), 'index.html'), 'utf8');
+      const entries = html.match(/<script\b(?=[^>]*\btype="module")(?=[^>]*\bsrc=)[^>]*>/gi) ?? [];
+      expect(entries.length).toBeGreaterThan(0);
+      // 模組預設延後執行。async 會讓快取命中的入口搶在頁尾 hydration data 與 hash 前啟動。
+      for (const entry of entries) expect(entry).not.toMatch(/\sasync(?:\s|=|>)/i);
+      expect(html).toContain('window.__staticRouterHydrationData');
+      expect(html).toContain('window.__VITE_REACT_SSG_HASH__');
+    });
+
     it('should generate dist/index.html for homepage', () => {
       const indexHtml = resolve(distPath, 'index.html');
       expect(existsSync(indexHtml)).toBe(true);
