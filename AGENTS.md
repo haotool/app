@@ -625,6 +625,7 @@ git push origin main     # pre-push 自動驗證
 
 - 公開 repo 以 CI 完成後的 `workflow_run` 處理 Dependabot PR。僅核對同 repo、目標 main、單筆簽章已驗證的機器人提交。禁止 checkout PR 或執行其產物。
 - minor／patch 須同一 head 的 CI 與 PR checks 通過才可自動合併。major 需人工評估。機器人立即合併後補派主支 CI，應用或相依檔有變更時一併補派 Pages。
+- AJV 與 ajv-formats 獨立分組。升級後執行 `pnpm generate:fx`，將變動的驗證器一併提交，再執行 `pnpm generate:fx --check` 和 `pnpm test:fx`。
 - Vitest 與 coverage provider 同版分組，跨主版另案驗證。更新 vite-react-ssg 時須同步遷移 pnpm patch 並驗證 CSR 與 SSG。
 
 ### Dependabot 安全警告處理流程

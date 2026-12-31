@@ -41,9 +41,9 @@ var __toESM = (mod, isNodeMode, target) => (
   )
 );
 
-// node_modules/.pnpm/ajv-formats@3.0.1_ajv@8.20.0/node_modules/ajv-formats/dist/formats.js
+// node_modules/.pnpm/ajv-formats@3.0.1_ajv@8.21.0/node_modules/ajv-formats/dist/formats.js
 var require_formats = __commonJS({
-  'node_modules/.pnpm/ajv-formats@3.0.1_ajv@8.20.0/node_modules/ajv-formats/dist/formats.js'(
+  'node_modules/.pnpm/ajv-formats@3.0.1_ajv@8.21.0/node_modules/ajv-formats/dist/formats.js'(
     exports,
   ) {
     'use strict';
@@ -251,9 +251,9 @@ var require_formats = __commonJS({
   },
 });
 
-// node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/runtime/ucs2length.js
+// node_modules/.pnpm/ajv@8.21.0/node_modules/ajv/dist/runtime/ucs2length.js
 var require_ucs2length = __commonJS({
-  'node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/runtime/ucs2length.js'(exports) {
+  'node_modules/.pnpm/ajv@8.21.0/node_modules/ajv/dist/runtime/ucs2length.js'(exports) {
     'use strict';
     Object.defineProperty(exports, '__esModule', { value: true });
     function ucs2length(str) {
@@ -370,6 +370,7 @@ var pattern5 = new RegExp('^(0|[1-9][0-9]*)(\\.[0-9]+)?$', 'u');
 var pattern8 = new RegExp('^[A-Z]{2}$', 'u');
 var pattern14 = new RegExp('^https://', 'u');
 var formats0 = import_formats.fullFormats['date-time'];
+var emptyObj0 = /* @__PURE__ */ Object.create(null);
 function validate53(
   data,
   { instancePath = '', parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {},
@@ -1975,37 +1976,38 @@ function validate53(
   validate53.errors = vErrors;
   return errors === 0;
 }
-validate53.evaluated = {
-  props: {
-    providerId: true,
-    subjectCurrency: true,
-    priceCurrency: true,
-    unitAmount: true,
-    providerBuyPrice: true,
-    providerSellPrice: true,
-    sourcePublishedAt: true,
-    fetchedAt: true,
-    lastSuccessfulCheckAt: true,
-    serviceCountry: true,
-    deliveryMethod: true,
-    channel: true,
-    branchId: true,
-    denominations: true,
-    amountRange: true,
-    qualifications: true,
-    feeStatus: true,
-    originalBuyField: true,
-    originalSellField: true,
-    mappingVersion: true,
-    originalUnitAmount: true,
-    dataKind: true,
-    feeEvidenceUrl: true,
-    providerBuyUnavailableReason: true,
-    providerSellUnavailableReason: true,
+validate53.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      providerId: true,
+      subjectCurrency: true,
+      priceCurrency: true,
+      unitAmount: true,
+      providerBuyPrice: true,
+      providerSellPrice: true,
+      sourcePublishedAt: true,
+      fetchedAt: true,
+      lastSuccessfulCheckAt: true,
+      serviceCountry: true,
+      deliveryMethod: true,
+      channel: true,
+      branchId: true,
+      denominations: true,
+      amountRange: true,
+      qualifications: true,
+      feeStatus: true,
+      originalBuyField: true,
+      originalSellField: true,
+      mappingVersion: true,
+      originalUnitAmount: true,
+      dataKind: true,
+      feeEvidenceUrl: true,
+      providerBuyUnavailableReason: true,
+      providerSellUnavailableReason: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 var validateQuoteSnapshot = validate54;
 var schema21 = {
   type: 'object',
@@ -2557,22 +2559,23 @@ function validate54(
   validate54.errors = vErrors;
   return errors === 0;
 }
-validate54.evaluated = {
-  props: {
-    quoteId: true,
-    quoteSeriesId: true,
-    providerId: true,
-    fromCurrency: true,
-    toCurrency: true,
-    status: true,
-    rate: true,
-    unavailableReason: true,
-    sourceQuote: true,
-    methodVersion: true,
+validate54.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      quoteId: true,
+      quoteSeriesId: true,
+      providerId: true,
+      fromCurrency: true,
+      toCurrency: true,
+      status: true,
+      rate: true,
+      unavailableReason: true,
+      sourceQuote: true,
+      methodVersion: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 var validateEstimateRequest = validate56;
 var schema22 = {
   type: 'object',
@@ -3318,19 +3321,20 @@ function validate57(
   validate57.errors = vErrors;
   return errors === 0;
 }
-validate57.evaluated = {
-  props: {
-    status: true,
-    fromAmount: true,
-    toAmount: true,
-    quoteId: true,
-    rate: true,
-    reason: true,
-    feeStatus: true,
+validate57.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      status: true,
+      fromAmount: true,
+      toAmount: true,
+      quoteId: true,
+      rate: true,
+      reason: true,
+      feeStatus: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 var validateSelectionContext = validate58;
 var schema24 = {
   type: 'object',
@@ -3948,19 +3952,20 @@ function validate59(
   validate59.errors = vErrors;
   return errors === 0;
 }
-validate59.evaluated = {
-  props: {
-    kind: true,
-    providerId: true,
-    fromCurrency: true,
-    toCurrency: true,
-    rate: true,
-    legs: true,
-    recommendable: true,
+validate59.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      kind: true,
+      providerId: true,
+      fromCurrency: true,
+      toCurrency: true,
+      rate: true,
+      legs: true,
+      recommendable: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 var validateObjectReference = validate60;
 var pattern27 = new RegExp('^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))[A-Za-z0-9_/-]+\\.json$', 'u');
 var pattern28 = new RegExp('^[a-f0-9]{64}$', 'u');
@@ -4098,11 +4103,10 @@ function validate60(
   validate60.errors = vErrors;
   return errors === 0;
 }
-validate60.evaluated = {
-  props: { path: true, sha256: true },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+validate60.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  { props: Object.assign(Object.create(emptyObj0), { path: true, sha256: true }) },
+);
 var validateProvider = validate61;
 var schema27 = {
   type: 'object',
@@ -4613,20 +4617,21 @@ function validate61(
   validate61.errors = vErrors;
   return errors === 0;
 }
-validate61.evaluated = {
-  props: {
-    providerId: true,
-    kind: true,
-    name: true,
-    sourceUrl: true,
-    serviceCountries: true,
-    termsUrl: true,
-    redistributionStatus: true,
-    attribution: true,
+validate61.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      providerId: true,
+      kind: true,
+      name: true,
+      sourceUrl: true,
+      serviceCountries: true,
+      termsUrl: true,
+      redistributionStatus: true,
+      attribution: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 var validateProviderSnapshot = validate62;
 function validate62(
   data,
@@ -4841,11 +4846,17 @@ function validate62(
   validate62.errors = vErrors;
   return errors === 0;
 }
-validate62.evaluated = {
-  props: { $schema: true, schemaVersion: true, providerId: true, quotes: true },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+validate62.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      $schema: true,
+      schemaVersion: true,
+      providerId: true,
+      quotes: true,
+    }),
+  },
+);
 var validateReleaseManifest = validate64;
 var schema29 = {
   type: 'object',
@@ -6577,21 +6588,22 @@ function validate64(
   validate64.errors = vErrors;
   return errors === 0;
 }
-validate64.evaluated = {
-  props: {
-    $schema: true,
-    schemaVersion: true,
-    generatedAt: true,
-    publisher: true,
-    providers: true,
-    history: true,
-    deprecation: true,
-    calculationRule: true,
-    quoteAvailability: true,
+validate64.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      $schema: true,
+      schemaVersion: true,
+      generatedAt: true,
+      publisher: true,
+      providers: true,
+      history: true,
+      deprecation: true,
+      calculationRule: true,
+      quoteAvailability: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 var validateCurrentRelease = validate67;
 function validate67(
   data,
@@ -6716,11 +6728,16 @@ function validate67(
   validate67.errors = vErrors;
   return errors === 0;
 }
-validate67.evaluated = {
-  props: { schemaVersion: true, releaseId: true, manifest: true },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+validate67.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      schemaVersion: true,
+      releaseId: true,
+      manifest: true,
+    }),
+  },
+);
 var validateDerivedEstimateResult = validate69;
 var schema31 = {
   type: 'object',
@@ -7327,22 +7344,23 @@ function validate69(
   validate69.errors = vErrors;
   return errors === 0;
 }
-validate69.evaluated = {
-  props: {
-    status: true,
-    fromAmount: true,
-    toAmount: true,
-    quoteId: true,
-    rate: true,
-    reason: true,
-    feeStatus: true,
-    kind: true,
-    legs: true,
-    recommendable: true,
+validate69.evaluated = Object.assign(
+  { dynamicProps: false, dynamicItems: false },
+  {
+    props: Object.assign(Object.create(emptyObj0), {
+      status: true,
+      fromAmount: true,
+      toAmount: true,
+      quoteId: true,
+      rate: true,
+      reason: true,
+      feeStatus: true,
+      kind: true,
+      legs: true,
+      recommendable: true,
+    }),
   },
-  dynamicProps: false,
-  dynamicItems: false,
-};
+);
 export {
   validateCurrentRelease,
   validateDerivedCrossQuote,

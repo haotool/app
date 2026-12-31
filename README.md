@@ -214,6 +214,8 @@ Desktop 導覽量測使用 Total Blocking Time（TBT）且上限為 150 ms。
 Dependabot 的 minor／patch 更新由主支在 CI 完成後核對提交簽章與檢查結果，再以相同 SHA 申請合併。
 重大升級留待人工審查。Vitest 和覆蓋率套件須同版更新，vite-react-ssg 則須同步驗證既有修補檔。
 
+AJV 更新獨立分組。若匯率驗證器有差異，使用 `pnpm generate:fx` 重新產生，並以 `pnpm generate:fx --check` 和 `pnpm test:fx` 驗證。
+
 正式站由 GitHub Actions `Deploy Cloudflare Pages` 在 main push 時自動部署至 Cloudflare Pages
 `haotool-static`，並經 `security-headers` Worker 的 `STATIC_ORIGIN` 對外提供。合併一般 PR 後若會再合併
 changesets release PR，需先確認較早的 production deployment 已完成，避免舊 SHA 在 release
