@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+@config '../tailwind.config.ts';
 
 /* 路由切換進場動畫（AppLayout.tsx 使用，替代 motion.div） */
 @keyframes ratewise-page-enter {

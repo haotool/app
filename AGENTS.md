@@ -32,8 +32,8 @@ RateWise Monorepo -- Agent 標準作業程序（SOP）與稽核控制規範。
 ## Project Overview
 
 - **Repo 型態**: `pnpm` monorepo（`apps/*` workspace）
-- **主要技術棧**: React 19 + TypeScript + Vite 8.0.10 + Vitest 4.1 + Playwright
-- **樣式與互動**: Tailwind CSS（v3/v4 混合）、Framer Motion（部分 app）
+- **主要技術棧**: React 19 + TypeScript + Vite 8.0.10 + Vitest 5.1 + Playwright
+- **樣式與互動**: Tailwind CSS v4、Framer Motion（部分 app）
 - **PWA/SSG**: `vite-plugin-pwa` v2 + Workbox、`vite-react-ssg`（以 `ratewise` 為主）
 - **品質閘門**: Husky (`commit-msg`, `pre-commit`, `pre-push`) + Commitlint
 - **版本管理**: Changesets + package.json SSOT（`ratewise` 有版本 SSOT 驗證）

@@ -113,8 +113,8 @@ GPS 輔助的停車場路徑指引工具
 | ------------ | ----------------------------- |
 | **框架**     | React 19.2 + TypeScript 5.9   |
 | **建置工具** | Vite 8.0 + vite-react-ssg     |
-| **樣式**     | Tailwind CSS 3.4              |
-| **測試**     | Vitest 4.1 + Playwright 1.57  |
+| **樣式**     | Tailwind CSS 4.3              |
+| **測試**     | Vitest 5.1 + Playwright 1.57  |
 | **套件管理** | pnpm 9.10.0 (Monorepo)        |
 | **CI/CD**    | GitHub Actions (13 workflows) |
 | **部署**     | Cloudflare Pages + Worker     |
@@ -320,8 +320,8 @@ haotool Apps is a professional pnpm Monorepo containing multiple high-quality Re
 
 - **Framework**: React 19.2 + TypeScript 5.9
 - **Build**: Vite 8.0 + vite-react-ssg
-- **Styling**: Tailwind CSS 3.4
-- **Testing**: Vitest 4.1 + Playwright 1.57
+- **Styling**: Tailwind CSS 4.3
+- **Testing**: Vitest 5.1 + Playwright 1.57
 - **Package Manager**: pnpm 9.10.0 (Monorepo)
 - **CI/CD**: GitHub Actions (13 workflows)
 - **Deployment**: Cloudflare Pages + Worker
