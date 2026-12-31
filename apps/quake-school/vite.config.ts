@@ -238,7 +238,7 @@ export default defineConfig(({ mode }) => {
     },
     // [context7:/daydreamer-riri/vite-react-ssg:2025-12-29]
     ssgOptions: {
-      script: 'async',
+      script: 'defer',
       formatting: 'none',
       // [fix:2026-01-01] 使用 nested dirStyle 確保產生目錄結構 (/path/index.html)
       // 配合 nginx 尾斜線重定向，避免 SEO 重複內容問題
@@ -246,8 +246,9 @@ export default defineConfig(({ mode }) => {
       dirStyle: 'nested',
       concurrency: 10,
       beastiesOptions: {
+        publicPath: base,
         preload: 'media',
-        pruneSource: true,
+        pruneSource: false,
         inlineThreshold: 0,
         fonts: true,
         preloadFonts: true,
