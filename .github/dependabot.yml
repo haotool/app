@@ -19,6 +19,10 @@ updates:
     # major 刻意不分組——需要逐案評估相容性（例：react-router v7 與 vite-react-ssg 耦合），
     # 混進群組 PR 會讓其他安全更新一起被卡住。
     groups:
+      # Vitest 與 coverage provider 必須同版，獨立分組以免其他套件干擾解析。
+      vitest-suite:
+        patterns: ['vitest', '@vitest/coverage-v8']
+        update-types: ['minor', 'patch']
       npm-minor-patch:
         patterns:
           - '*'
@@ -26,6 +30,19 @@ updates:
           - 'minor'
           - 'patch'
     ignore:
+      # #1388 單升 provider 造成 frozen install 失敗，跨主版須連同 runner 與測試設定驗證。
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/coverage-v8'
+        update-types: ['version-update:semver-major']
+      # root pnpm.patchedDependencies 綁定 0.8.9。升版需重驗 CSR fallback 並遷移修補檔。
+      - dependency-name: 'vite-react-ssg'
+        update-types:
+          [
+            'version-update:semver-major',
+            'version-update:semver-minor',
+            'version-update:semver-patch',
+          ]
       # 2026-08-08: runtime 鎖在 Node 24（engines ^24.0.0 / .nvmrc / CI node-version 24）。
       # 型別 major 先行會描述執行期不存在的 API，型別檢查綠燈也擋不住執行期失敗。
       # 待 runtime 整體升版後再一併解除（PR #969 因此關閉）。

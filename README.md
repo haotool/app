@@ -204,11 +204,15 @@ Pull requests Read&Write），changesets 會改以 PAT 開 PR，CI 全原生觸�
 
 Production Lighthouse 排程量測通過後，以 `chore/lighthouse-production-baseline` 分支
 提出 baseline 更新 PR；需審查量測結果、確認必要 checks 並合併後才會更新 main。
-工作流程優先使用 `RELEASE_PAT`，否則使用 `GITHUB_TOKEN`；後者建立的 PR 可能需要
-人工核准或重新觸發原生 CI。量測失敗時不提出 baseline 更新 PR。
+工作流程優先使用 `RELEASE_PAT`。Lighthouse 與 committed SEO 同步流程使用
+`GITHUB_TOKEN` 建立或更新 PR 時，會依分支和提交 SHA 核准待執行的 CI。
+量測失敗時不提出 baseline 更新 PR。
 Desktop 導覽量測使用 Total Blocking Time（TBT）且上限為 150 ms。
 舊基準首次遷移時，以硬門檻驗收 TBT，保留其他指標的基準比較。
 真實使用者的 INP 由現場 Core Web Vitals 資料判讀。
+
+Dependabot 的 minor／patch 更新由主支在 CI 完成後核對提交簽章與檢查結果，再以相同 SHA 申請合併。
+重大升級留待人工審查。Vitest 和覆蓋率套件須同版更新，vite-react-ssg 則須同步驗證既有修補檔。
 
 正式站由 GitHub Actions `Deploy Cloudflare Pages` 在 main push 時自動部署至 Cloudflare Pages
 `haotool-static`，並經 `security-headers` Worker 的 `STATIC_ORIGIN` 對外提供。合併一般 PR 後若會再合併

@@ -74,3 +74,36 @@ describe('approve-bot-pr-workflows.sh', () => {
     expect(stdout).not.toContain('are active');
   });
 });
+
+describe('機器人 PR 的核准範圍', () => {
+  it.each(['before', 'after'])('重新開啟 PR 前後若分支已推進，必須中止 (%s)', (when) => {
+    const dir = setupStubs();
+    writeFileSync(
+      join(dir, 'gh'),
+      `#!/usr/bin/env bash
+echo "$*" >> "${dir}/calls"
+case "$*" in
+  "pr view "*)
+    if [[ "${when}" == "after" ]] && ! grep -q "^pr reopen" "${dir}/calls"; then
+      echo abc123
+    else
+      echo changed
+    fi ;;
+  *length*) echo 0 ;;
+esac
+`,
+    );
+    expect(() =>
+      execFileSync('bash', [SCRIPT, 'chore/x', 'abc123', '7'], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+        env: { PATH: `${dir}:${process.env['PATH']}`, GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't' },
+      }),
+    ).toThrow();
+    const calls = readFileSync(join(dir, 'calls'), 'utf8');
+    expect(calls).toContain('pr view 7');
+    if (when === 'before') expect(calls).not.toMatch(/pr close|pr reopen/);
+    else expect(calls).toContain('pr reopen 7');
+    expect(calls).not.toMatch(/\/approve|changed/);
+  });
+});

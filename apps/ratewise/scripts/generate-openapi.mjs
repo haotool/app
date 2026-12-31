@@ -59,8 +59,7 @@ const rateModeStrategies = JSON.parse(
 );
 const publisherSchema = {
   type: 'object',
-  description:
-    'RateWise API 發布者與使用條款；必須顯示 requiredText，連結可自行加 rel="nofollow"、rel="sponsored" 或 rel="ugc"。',
+  description: `${APP_INFO.shortName} API 發布者與使用條款；必須顯示 requiredText，連結可自行加 rel="nofollow"、rel="sponsored" 或 rel="ugc"。`,
   properties: {
     name: { type: 'string', example: FX_PUBLISHER.name },
     url: { type: 'string', format: 'uri', example: FX_PUBLISHER.url },

@@ -1,64 +1,90 @@
-# Dependabot 自動合併
-#
-# 背景：repo 先前把自動合併責任寄託在 renovate.json，但 Renovate App 從未安裝
-#（零 Renovate PR、無 Dependency Dashboard issue），使 Dependabot PR 即使 checks 全綠
-# 也無人合併而長期堆積（例：PR #1014、#979 綠燈掛置數週）。
-#
-# 策略：minor/patch 掛 GitHub auto-merge（squash），major 只加標籤等人工評估。
-# 合併仍由 branch protection 與 required checks 把關——auto-merge 只是排隊機制，
-# checks 未過不會合併，不存在繞過審查控制的路徑。
-#
-# 安全性：Dependabot 觸發的 pull_request 事件其 GITHUB_TOKEN 為唯讀，故必須用
-# pull_request_target 取得寫入權限。本 workflow 刻意不 checkout PR 分支、不執行
-# PR 內任何程式碼，僅呼叫 GitHub API，避免 pull_request_target 的權限提升風險。
 name: Dependabot Auto-merge
 
+# 公開 repo 的 pull_request_target 會在啟動前被政策阻擋。
+# 僅在預設分支執行此檔，不 checkout、不讀取 PR 產物或快取。
 on:
-  pull_request_target:
-    branches:
-      - main
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   automerge:
-    name: Auto-merge Dependabot minor/patch
-    if: github.actor == 'dependabot[bot]'
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      statuses: read
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
       GH_REPO: ${{ github.repository }}
-
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+      CI_RESULT: ${{ github.event.workflow_run.conclusion }}
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-        env:
-          # dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2 仍宣告 node20，先強制切到 node24。
-          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      # 分組 PR 的 update-type 取群組內最高的 semver 等級，故 major 混入群組時
-      # 整包會落到人工審查分支，不會被誤自動合併。
-      - name: Enable auto-merge (minor/patch)
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+      - name: Verify Dependabot provenance and update type
+        id: policy
         run: |
           set -euo pipefail
-          echo "update-type=${{ steps.metadata.outputs.update-type }} → 掛上 auto-merge"
-          gh pr merge --auto --squash "$PR_URL"
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "::notice::No associated PR"; exit 0; }
+          pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+          if ! jq -e --arg repo "$GH_REPO" --arg sha "$HEAD_SHA" '
+            .state == "open" and .draft == false and .base.ref == "main" and
+            .user.login == "dependabot[bot]" and .head.repo.full_name == $repo and
+            .head.sha == $sha and .commits == 1
+          ' <<< "$pr" >/dev/null; then
+            echo "::notice::PR is stale, closed or modified. Manual review required."
+            exit 0
+          fi
+          # 只解析已驗證提交尾端的結構化資料，不以可編輯的標題、說明或標籤推斷版本。
+          gh api "repos/$GH_REPO/commits/$HEAD_SHA" | ruby -rjson -ryaml -e '
+            data = JSON.parse(STDIN.read)
+            abort "Unverified Dependabot commit" unless data.dig("author", "login") == "dependabot[bot]" &&
+              data.dig("committer", "login") == "web-flow" && data.dig("commit", "verification", "verified") == true
+            block = data.dig("commit", "message").split(/^---\n/).last
+            deps = YAML.safe_load(block.split(/^\.\.\.$/).first).fetch("updated-dependencies")
+            abort "Missing dependency metadata" unless deps.is_a?(Array) && !deps.empty?
+            types = deps.map { |dep| dep.fetch("update-type") }
+            if types.include?("version-update:semver-major")
+              puts "decision=major"
+            elsif (types - %w[version-update:semver-minor version-update:semver-patch]).empty?
+              puts "decision=eligible"
+            else
+              abort "Unrecognized update type"
+            end
+          ' >> "$GITHUB_OUTPUT"
 
       - name: Flag major update for manual review
-        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        if: steps.policy.outputs.decision == 'major'
+        run: |
+          gh label create major-update --color D93F0B --description '需人工評估相容性的 major 依賴升級' --force
+          gh api --method POST "repos/$GH_REPO/issues/$PR_NUMBER/labels" -f 'labels[]=major-update' >/dev/null
+
+      - name: Merge verified minor or patch updates
+        if: steps.policy.outputs.decision == 'eligible' && env.CI_RESULT == 'success'
         run: |
           set -euo pipefail
-          echo "update-type=major → 不自動合併，改標記人工審查"
-          # --force 使標籤建立具冪等性，避免依賴 repo 端的手動前置設定。
-          gh label create 'major-update' \
-            --color 'D93F0B' \
-            --description '需人工評估相容性的 major 依賴升級' \
-            --force
-          gh pr edit "$PR_URL" --add-label 'major-update'
+          gh pr checks "$PR_NUMBER" --watch --interval 10
+          # 等候檢查期間若分支已推進，不得替新提交排入 auto-merge。
+          current=$(gh pr view "$PR_NUMBER" --json headRefOid -q .headRefOid)
+          [[ "$current" == "$HEAD_SHA" ]] || { echo "::notice::Superseded CI run"; exit 0; }
+          gh pr merge "$PR_NUMBER" --auto --squash --match-head-commit "$HEAD_SHA"
+          # GITHUB_TOKEN 在必要檢查已綠時會立即合併，不觸發 main push 工作流程。
+          state=$(gh pr view "$PR_NUMBER" --json state -q .state)
+          if [[ "$state" == MERGED ]]; then
+            gh workflow run ci.yml --ref main
+            files=$(gh pr diff "$PR_NUMBER" --name-only)
+            if grep -Eq '^(apps/|pnpm-lock\.yaml$|package\.json$)' <<< "$files"; then
+              gh workflow run deploy-pages.yml --ref main
+            fi
+          fi

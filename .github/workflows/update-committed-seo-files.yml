@@ -15,7 +15,7 @@
 #
 # 流程（與 update-seo-rate-examples.yml 相同 pattern）：
 #   1. 執行生成腳本
-#   2. 若有變更，peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8 建立 PR
+#   2. 若有變更，peter-evans/create-pull-request 建立 PR
 #   3. PR 通過 CI 後 auto-merge（squash）
 #   4. 無變更時靜默略過
 #
@@ -38,9 +38,11 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     env:
@@ -115,6 +117,19 @@ jobs:
             apps/ratewise/public/manifest.webmanifest
             apps/ratewise/public/llms.txt
             apps/ratewise/public/llms-full.txt
+
+      - name: 核准本次機器人 PR 的原生檢查
+        if: >-
+          (steps.create-pr.outputs.pull-request-operation == 'created' ||
+          steps.create-pr.outputs.pull-request-operation == 'updated')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ steps.create-pr.outputs.pull-request-head-sha }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          bash scripts/approve-bot-pr-workflows.sh chore/sync-committed-seo-files "$HEAD_SHA" "$PR_NUMBER"
 
       - name: 啟用 auto-merge
         if: steps.create-pr.outputs.pull-request-number != ''

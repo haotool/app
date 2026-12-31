@@ -75,11 +75,20 @@ if [ -z "$PR_NUMBER" ]; then
   echo "::error::No pull_request runs for ${HEAD_SHA} and no PR number for close/reopen."
   exit 1
 fi
+assert_expected_head() {
+  local current
+  current=$(gh pr view "$PR_NUMBER" --json headRefOid -q .headRefOid)
+  if [ "$current" != "$HEAD_SHA" ]; then
+    echo "::error::PR #${PR_NUMBER} head changed; refusing to approve a different commit."
+    exit 1
+  fi
+}
+assert_expected_head
 echo "No pull_request runs for ${HEAD_SHA}; close/reopen PR #${PR_NUMBER} to trigger CI..."
 gh pr close "$PR_NUMBER"
 gh pr reopen "$PR_NUMBER"
 sleep 15
-HEAD_SHA=$(gh pr view "$PR_NUMBER" --json headRefOid -q .headRefOid)
+assert_expected_head
 if ! watch_and_approve; then
   echo "::error::No pull_request runs after close/reopen for ${HEAD_SHA}; add RELEASE_PAT secret (issue #771)."
   exit 1
