@@ -56,3 +56,14 @@ scripts/              generate-sitemap.js（prebuild）、postbuild.js
 - Root-scope Service Worker：`navigateFallbackAllowlist` 僅 4 路由，denylist 明列全部子 app（含 split-meow）；`registerType: 'prompt'`。
 - SSG HTML 禁止輸出 `mailto:` href（Cloudflare Email Obfuscation 治理）。
 - 扁平鐵律：全站禁止漸層與裝飾性陰影（設計 brief §1.1）。
+
+## Revuelto Drive 台灣公路賽車
+
+首頁與工具總覽的「創意」分類可進入 `/revuelto-drive/`。遊戲放在 `public/revuelto-drive/`，以獨立 HTML 和原生 ES 模組執行。開發伺服器可直接開啟 `/revuelto-drive/index.html`。保留根站原有四條 SSG 路由，避免遊戲文件被首頁覆寫。
+
+- 用方向鍵或 WASD 操駕，X 甩尾，空白鍵煞車，Esc 暫停。手機可同時用多指轉向、給油與甩尾，或從油門滑至甩尾鍵。
+- 車款與路線由 `catalog.js` 提供。台 21 線使用里程點內插和模擬彎道。十個選項包含全程與三段分段，所有車輛與路況均為遊戲設定。
+- `race.js` 以每秒 120 步更新，`records.js` 依車款、路線與乾濕地區分成績。影車每秒取樣十次，支援舊版存檔，瀏覽器停用儲存時沿用當頁紀錄。
+- 傾斜控制須在支援的裝置及 HTTPS 下啟用。正式環境需同步套用 `security-headers` Worker 的遊戲文件權限，無感測資料時可使用搖桿。
+
+在倉庫根目錄執行 `node --test apps/haotool/tests/revuelto-drive.test.mjs`，另以 `pnpm --filter @app/haotool test --run` 檢查網站入口。

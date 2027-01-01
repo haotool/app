@@ -2,7 +2,7 @@
 
 > 版本：outline-v2-ultra
 > 原則：每筆只保留日期、ID、原因、解法。
-> 本次分數變化：+1（reward 1、penalty 0、neutral 0）｜累計總分：+468
+> 本次分數變化：+0（reward 0、penalty 0、neutral 1）｜累計總分：+468
 
 ## 新增模板（4 行）
 
@@ -12,6 +12,11 @@
 - 解法：<一句話修正>
 
 ## 條目（新→舊）
+
+- 日期：2027-01-02
+- ID：neutral-haotool-revuelto-drive-integration
+- 原因：賽車試玩版的畫面、操作和賽事共用全域狀態，難以獨立驗證，也缺少 HaoTool 入口。
+- 解法：拆分賽事模組與瀏覽器操作，加入兩處入口及成績、影車與觸控回歸測試。
 
 - 日期：2026-12-31
 - ID：reward-haorate-layout-provider-states

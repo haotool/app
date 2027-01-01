@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Revuelto Drive 台灣公路賽車｜HaoTool</title>
+    <meta name="theme-color" content="#09151d" />
+    <meta
+      name="description"
+      content="在台灣公路風景中挑戰個人紀錄。六款跑車、十種路線選擇，支援觸控、傾斜與鍵盤。"
+    />
+    <link rel="canonical" href="https://haotool.org/revuelto-drive/" />
+    <meta property="og:title" content="Revuelto Drive 台灣公路賽車｜HaoTool" />
+    <meta property="og:description" content="選一部跑車，在山路或海岸挑戰自己的影車。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://haotool.org/revuelto-drive/" />
+    <meta property="og:image" content="https://haotool.org/og-image.png" />
+    <link rel="stylesheet" href="./game.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <main id="rdv26">
+      <header>
+        <a href="/tools/">← HaoTool</a>
+        <h1>Revuelto Drive</h1>
+        <button data-k="help" aria-haspopup="dialog">玩法</button>
+      </header>
+      <noscript>請啟用 JavaScript 以開始遊戲。</noscript>
+      <div class="strip compact" id="config">
+        <select data-k="model" aria-label="車型"></select>
+        <select data-k="track" aria-label="路線"></select>
+        <button data-k="ghost" aria-pressed="true" aria-label="顯示個人最佳影車">影車</button>
+        <button data-k="wet" aria-pressed="false">乾地</button>
+      </div>
+      <div class="stage">
+        <canvas role="img" aria-label="台灣公路賽車模擬，操作方式見玩法說明"></canvas
+        ><button data-k="retry" class="retry" hidden>重新起跑</button>
+        <div class="pads" hidden>
+          <button data-k="stick" aria-label="轉向搖桿"><b>轉向</b></button>
+          <button data-k="gas">油門</button><button data-k="slide">甩尾</button>
+          <button data-k="brake">煞車</button><button data-k="horn">喇叭</button
+          ><button data-k="light">閃燈</button>
+        </div>
+      </div>
+      <div class="meter"><i></i></div>
+      <div class="hint">
+        <span id="stat"></span><span id="note"></span
+        ><span class="sr-only" id="announcement" role="status" aria-live="polite"></span
+        ><span id="clock"></span>
+      </div>
+      <div class="strip" id="action">
+        <div class="title">RD <span class="mini"> / TAIWAN</span></div>
+        <button data-k="garage">轉車身</button
+        ><button data-k="cab" aria-pressed="false" hidden>座艙</button
+        ><button data-k="edit">排鍵</button> <button data-k="tilt" aria-pressed="false">傾斜</button
+        ><button data-k="auto" aria-pressed="true">自動油門</button
+        ><button data-k="mirror" aria-pressed="true">後視鏡</button
+        ><button data-k="start" class="start">試跑</button>
+      </div>
+      <div class="strip" id="setup" hidden>
+        <button data-k="flip">左右交換</button><button data-k="reset">預設</button
+        ><button data-k="cancel">取消</button><button data-k="save" class="start">套用</button>
+      </div>
+
+      <dialog aria-labelledby="guide-title">
+        <h2 id="guide-title">如何挑戰個人紀錄</h2>
+        <p>
+          選擇車型和路線，按「試跑」。每通過一道指定門扣 3 秒，每次碰撞加 2
+          秒。影車會重播相同車款、路線和路況的最佳成績。
+        </p>
+        <p>
+          拖曳左側搖桿轉向。右手可以同時按住油門和甩尾，也能按著油門滑到甩尾鍵。開啟傾斜後，先握穩手機再轉向。
+        </p>
+        <p>
+          用方向鍵或 WASD 操駕，X 甩尾，空白鍵煞車，H 鳴笛，F 閃燈，Esc
+          暫停。排鍵時可拖曳或用方向鍵移動焦點所在的按鍵。
+        </p>
+        <p>
+          暫停後可回車庫，回車庫會結束這次試跑。紀錄和按鍵位置保存在此瀏覽器，清除網站資料後會消失。
+        </p>
+        <p>本遊戲為非官方作品。道路、景觀與車輛性能為模擬設定，請勿在真實道路競速。</p>
+        <form method="dialog"><button class="start" autofocus>知道了</button></form>
+      </dialog>
+    </main>
+  </body>
+</html>

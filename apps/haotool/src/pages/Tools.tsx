@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TOOLS, getActiveCategories, type ToolCategory } from '../config/tools';
 import { GhostLink } from '../components/Button';
+import RevueltoCard from '../components/RevueltoCard';
 import ToolCard from '../components/ToolCard';
 
 type CategoryFilter = ToolCategory | '全部';
@@ -111,6 +112,7 @@ export default function Tools() {
               );
             })}
           </ul>
+          {(category === '全部' || category === '創意類') && <RevueltoCard />}
         </div>
       </div>
 

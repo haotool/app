@@ -2,7 +2,7 @@
  * Routes Tests — 4 條路由實際 render + 404 catch-all
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { TOOLS } from './config/tools';
 import routes from './routes';
@@ -30,6 +30,21 @@ describe('routes render', () => {
     expect(await screen.findByRole('heading', { name: /HaoRate 匯率好工具/ })).toBeInTheDocument();
     expect(container.querySelectorAll('.tool-vt')).toHaveLength(TOOLS.length);
     expect(await screen.findByRole('heading', { name: /雲海守衛 Cloudwatch/ })).toBeInTheDocument();
+  });
+
+  it.each(['/', '/tools/'])('%s 可直接開啟獨立賽車頁面', async (path) => {
+    renderRoute(path);
+    const game = await screen.findByRole('link', { name: /Revuelto Drive/ });
+    expect(game).toHaveAttribute('href', '/revuelto-drive/');
+  });
+
+  it('賽車入口只出現在全部與創意分類', async () => {
+    renderRoute('/tools/');
+    const game = { name: /Revuelto Drive/ };
+    fireEvent.click(await screen.findByRole('button', { name: '教育' }));
+    expect(screen.queryByRole('link', game)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '創意' }));
+    expect(screen.getByRole('link', game)).toBeInTheDocument();
   });
 
   it('/about/ 渲染關於頁 h1 與隱私錨點', async () => {
