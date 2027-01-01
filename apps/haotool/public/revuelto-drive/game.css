@@ -5,12 +5,14 @@ body {
 #rdv26 {
   --acid: #cbff60;
   --rim: #92a9ac54;
-  container-type: inline-size;
+
   position: relative;
   overflow-x: hidden;
   overflow-y: auto;
   isolation: isolate;
-  font: 500 14px system-ui, sans-serif;
+  font-family: system-ui;
+  font-size: 14px;
+  font-weight: 500;
   color: #f5faf8;
   background: #09151d;
   user-select: none;
@@ -58,7 +60,9 @@ body {
   border-radius: 10px;
   background: #192a34;
   color: #f4faf6;
-  font: 600 14px system-ui;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   margin: 0;
   padding: 0 10px;
@@ -85,7 +89,9 @@ body {
   flex: auto;
 }
 #rdv26 .title {
-  font: italic 850 17px system-ui;
+  font-size: 17px;
+  font-weight: 850;
+  font-style: italic;
   letter-spacing: 0.04em;
   margin-right: auto;
   color: var(--acid);
@@ -118,7 +124,7 @@ body {
   font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
-#rdv26 .hint span:nth-child(2) {
+#rdv26 #note {
   color: var(--acid);
 }
 #rdv26 .pads {
@@ -135,6 +141,7 @@ body {
   padding: 0;
   transform: translate(-50%, -50%);
   background: #07151fd4;
+  line-height: 1;
   border: 1.5px solid #e1f6ff91;
   color: #fff;
   font-weight: 700;
@@ -189,90 +196,6 @@ body {
 #rdv26 .compact {
   flex-wrap: nowrap;
 }
-@container (max-width: 610px) {
-  #rdv26 .strip {
-    gap: 4px;
-    padding: 5px;
-  }
-  #rdv26 button,
-  #rdv26 select {
-    padding: 0 6px;
-  }
-  #rdv26 .title {
-    display: none;
-  }
-  #rdv26 .hint {
-    font-size: 12px;
-    padding: 5px 7px;
-  }
-  #rdv26 .pads button {
-    font-size: 13px;
-  }
-}
-@container (max-width: 385px) {
-  #rdv26 .strip button {
-    font-size: 13px;
-    padding: 0 4px;
-  }
-  #rdv26 .mini {
-    display: none;
-  }
-}
-#rdv26 .pads button {
-  line-height: 1;
-  white-space: nowrap;
-  padding: 0;
-}
-#rdv26 .pads button[data-k='stick'] {
-  padding: 0;
-}
-@container (max-width: 340px) {
-  #rdv26 #action {
-    gap: 3px;
-    padding: 4px;
-  }
-  #rdv26 #action button {
-    font-size: 12px;
-    padding: 0 3px;
-  }
-}
-@container (max-width: 690px) {
-  #rdv26 .title {
-    display: none;
-  }
-  #rdv26 #action {
-    padding: 4px;
-    gap: 3px;
-  }
-  #rdv26 #action button {
-    padding: 0 4px;
-  }
-}
-@container (max-width: 404px) {
-  #rdv26 .hint {
-    font-size: 11px;
-  }
-}
-@container (max-width: 425px) {
-  #rdv26 #config {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 68px;
-  }
-  #rdv26 #config select {
-    grid-column: 1;
-    width: 100%;
-    padding: 0 4px;
-  }
-  #rdv26 #config button {
-    grid-column: 2;
-  }
-  #rdv26 #config button[data-k='ghost'] {
-    grid-row: 1;
-  }
-  #rdv26 #config button[data-k='wet'] {
-    grid-row: 2;
-  }
-}
 #rdv26 .retry {
   position: absolute;
   top: 84%;
@@ -316,7 +239,9 @@ body {
 }
 #rdv26 h1 {
   margin: 0;
-  font: italic 800 clamp(14px, 3vw, 20px) system-ui;
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
 }
 #rdv26 dialog {
   max-width: min(480px, 80vw);
@@ -347,22 +272,61 @@ body {
 #rdv26 header {
   flex-shrink: 0;
 }
-#rdv26 .pads b {
-  pointer-events: none;
+
+@media (max-width: 760px) {
+  #rdv26 .title {
+    display: none;
+  }
+  #rdv26 .strip {
+    gap: 4px;
+    padding: 4px;
+  }
+  #rdv26 .strip button {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  #rdv26 .hint {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  #rdv26 h1 {
+    font-size: 15px;
+  }
 }
-@container (max-width: 520px) {
+@media (max-width: 520px) {
   #rdv26 #action {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(4, 1fr);
   }
   #rdv26 #action button {
     min-width: 0;
-    padding: 0 2px;
-    font-size: 13px;
+    padding-inline: 2px;
+  }
+  #rdv26 .hint {
+    font-size: 11px;
   }
 }
-@container (max-width: 340px) {
+@media (max-width: 425px) {
+  #rdv26 #config {
+    display: grid;
+    grid-template-columns: 1fr 68px;
+  }
+  #rdv26 #config select {
+    grid-column: 1;
+    width: 100%;
+    padding: 0 4px;
+  }
+  #rdv26 #config button {
+    grid-column: 2;
+  }
+  #rdv26 #config button[data-k='ghost'] {
+    grid-row: 1;
+  }
+  #rdv26 #config button[data-k='wet'] {
+    grid-row: 2;
+  }
+}
+@media (max-width: 340px) {
   #rdv26 #action button {
     font-size: 12px;
   }
@@ -372,31 +336,23 @@ body {
     min-height: 492px;
   }
 }
-@media (orientation: landscape) and (max-height: 420px) {
-  #rdv26 {
-    min-height: calc(292px + env(safe-area-inset-bottom) + env(safe-area-inset-top));
-  }
+@media (max-height: 420px) {
   #rdv26 header {
     gap: 8px;
-  }
-  #rdv26 header h1 {
-    font-size: 15px;
   }
   #rdv26 #config:not([hidden]) + .stage {
     min-height: 124px;
   }
-
   #rdv26 .hint {
     font-size: 12px;
   }
-  @container (min-width: 426px) and (max-width: 520px) {
-    #rdv26 #action {
-      display: flex;
-      flex-wrap: nowrap;
-    }
-    #rdv26 #action button {
-      font-size: 12px;
-      padding-inline: 2px;
-    }
+}
+@media (min-width: 426px) and (max-width: 520px) and (max-height: 420px) {
+  #rdv26 #action {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  #rdv26 #action button {
+    font-size: 12px;
   }
 }

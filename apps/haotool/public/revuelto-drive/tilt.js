@@ -1,86 +1,92 @@
 import { clamp } from './math.js';
-const { abs, max, exp, sin, cos, PI } = Math;
-// 取樣過期後立刻停止轉向，下一筆資料重新校正。完全中斷時關掉感測器。
+
 export const STALE_MS = 700;
-export function createTilt({
-  button,
-  pause,
-  refresh,
-  message,
-  device = window,
-  clock = performance,
-  timers = device,
-}) {
-  let sensing = false,
-    reading = false,
-    zeroAngle = null,
-    axis = 0,
-    lastSensor = 0,
-    angleKey = null,
-    attempt = 0,
-    sensorTimer;
-  function watchTilt() {
-    timers.clearTimeout(sensorTimer);
-    if (!sensing) return;
-    const deadline = reading ? lastSensor + 2500 : clock.now() + 2500;
-    const ticket = attempt;
-    sensorTimer = timers.setTimeout(() => {
-      if (ticket !== attempt || !sensing) return;
-      if (reading && clock.now() - lastSensor < 2500) {
-        watchTilt();
-        return;
-      }
-      const t = reading ? '感測中斷，已切回搖桿' : '無感測資料，請用搖桿';
-      tiltOff();
-      refresh();
-      message(t);
-    }, max(1, deadline - clock.now()));
-  }
-  function tiltReset() {
-    zeroAngle = angleKey = null;
-    axis = lastSensor = 0;
-    reading = false;
-    if (sensing) {
-      button.textContent = '校正中';
-      watchTilt();
-    }
-  }
-  function tiltOff() {
-    sensing = reading = false;
-    attempt++;
-    tiltReset();
-    timers.clearTimeout(sensorTimer);
-    device.removeEventListener('deviceorientation', readSensor);
+const TIMEOUT_MS = 2500;
+const RAD = Math.PI / 180;
+
+function deviceAngle(beta, gamma, rotation) {
+  const pitch = beta * RAD;
+  const axis = rotation * RAD;
+  const vertical = Math.sin(pitch) * Math.sin(axis);
+  const horizontal = Math.sin(gamma * RAD) * Math.cos(pitch) * Math.cos(axis);
+  return Math.asin(clamp(vertical + horizontal, -1, 1)) / RAD;
+}
+
+function steering(delta) {
+  const pressure = clamp((Math.abs(delta) - 2.4) / 22, 0, 1);
+  return Math.sign(delta) * Math.pow(pressure, 1.3);
+}
+
+// 取樣一旦過期便放開方向，恢復時以目前的握姿重新校正。
+export function createTilt(options) {
+  const { button, pause, refresh, message } = options;
+  const device = options.device ?? window;
+  const clock = options.clock ?? performance;
+  let enabled = false;
+  let baseline = null;
+  let rotation = 0;
+  let lastSample = 0;
+  let axis = 0;
+  let generation = 0;
+  let timer;
+
+  function stop() {
+    enabled = false;
+    generation++;
+    device.clearTimeout(timer);
+    device.removeEventListener('deviceorientation', sample);
     button.setAttribute('aria-pressed', 'false');
     button.textContent = '傾斜';
   }
-  function readSensor(e) {
-    if (!sensing || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
-    const rotation = device.screen?.orientation?.angle ?? device.orientation ?? 0;
-    const orientation = (rotation + 360) % 360;
-    const angle = (orientation * PI) / 180;
-    const rad = (e.beta * PI) / 180;
-    const g = sin(rad) * sin(angle) + sin((e.gamma * PI) / 180) * cos(rad) * cos(angle);
-    const tilt = (Math.asin(clamp(g, -1, 1)) * 180) / PI;
-    const t = clock.now();
-    if (zeroAngle === null || orientation !== angleKey || t - lastSensor >= STALE_MS) {
-      zeroAngle = tilt;
-      angleKey = orientation;
-      axis = 0;
+
+  function checkSignal() {
+    if (!enabled) return;
+    const remaining = TIMEOUT_MS - (clock.now() - lastSample);
+    if (remaining > 0) {
+      timer = device.setTimeout(checkSignal, remaining);
+      return;
     }
-    if (!reading) {
-      reading = true;
+    stop();
+    refresh();
+    message(baseline === null ? '無感測資料，請用搖桿' : '感測中斷，已切回搖桿');
+  }
+
+  function reset() {
+    if (!enabled) return;
+    baseline = null;
+    axis = 0;
+    lastSample = clock.now();
+    button.textContent = '校正中';
+    device.clearTimeout(timer);
+    timer = device.setTimeout(checkSignal, TIMEOUT_MS);
+  }
+
+  function sample(event) {
+    const { beta, gamma } = event;
+    if (!enabled || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+    const angle = device.screen?.orientation?.angle ?? device.orientation ?? 0;
+    const current = (angle + 360) % 360;
+    const tilt = deviceAngle(beta, gamma, current);
+    const now = clock.now();
+    const elapsed = now - lastSample;
+    if (baseline === null) {
       button.textContent = '傾斜中';
       message('已校正，左右傾斜轉向');
     }
-    const delta = tilt - zeroAngle;
-    const target = Math.sign(delta) * clamp((abs(delta) - 2.4) / 22, 0, 1) ** 1.3;
-    axis += (target - axis) * (1 - exp(-clamp(t - lastSensor, 5, 100) * 0.032));
-    lastSensor = t;
+    if (baseline === null || current !== rotation || elapsed >= STALE_MS) {
+      baseline = tilt;
+      rotation = current;
+      axis = 0;
+    }
+    const target = steering(tilt - baseline);
+    const weight = 1 - Math.exp(-clamp(elapsed, 5, 100) * 0.032);
+    axis += (target - axis) * weight;
+    lastSample = now;
   }
-  button.onclick = async () => {
-    if (sensing) {
-      tiltOff();
+
+  async function toggle() {
+    if (enabled) {
+      stop();
       refresh();
       message('已切回搖桿');
       return;
@@ -91,34 +97,35 @@ export function createTilt({
       return;
     }
     pause();
-    const ticket = ++attempt;
+    generation++;
+    const ticket = generation;
     try {
-      let allowed = true;
       if (api.requestPermission) {
-        const permission = await api.requestPermission();
-        allowed = permission === 'granted';
+        const status = await api.requestPermission();
+        if (ticket !== generation) return;
+        if (status !== 'granted') {
+          message('未授權，請用搖桿');
+          return;
+        }
       }
-      if (ticket !== attempt) return;
-      if (!allowed) {
-        message('未授權，請用搖桿');
-        return;
-      }
-      sensing = true;
+      enabled = true;
       button.setAttribute('aria-pressed', 'true');
-      button.textContent = '校正中';
       message('請保持自然握姿');
-      device.addEventListener('deviceorientation', readSensor);
-      tiltReset();
+      device.addEventListener('deviceorientation', sample);
+      reset();
     } catch {
-      if (ticket === attempt) {
-        tiltOff();
-        message('無法開啟，請用搖桿');
-      }
+      if (ticket !== generation) return;
+      stop();
+      message('無法開啟，請用搖桿');
     }
-  };
+  }
 
   function direction() {
-    return sensing && reading && clock.now() - lastSensor < STALE_MS ? axis : null;
+    if (!enabled || baseline === null) return null;
+    if (clock.now() - lastSample >= STALE_MS) return null;
+    return axis;
   }
-  return { direction, reset: tiltReset };
+
+  button.onclick = toggle;
+  return { direction, reset };
 }
