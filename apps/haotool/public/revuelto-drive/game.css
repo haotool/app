@@ -7,7 +7,8 @@ body {
   --rim: #92a9ac54;
   container-type: inline-size;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   isolation: isolate;
   font: 500 14px system-ui, sans-serif;
   color: #f5faf8;
@@ -21,8 +22,10 @@ body {
   height: 100vh;
   height: 100dvh;
   min-height: 320px;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
   color-scheme: dark;
 }
 #rdv26 * {
@@ -133,7 +136,6 @@ body {
   transform: translate(-50%, -50%);
   background: #07151fd4;
   border: 1.5px solid #e1f6ff91;
-  box-shadow: inset 0 2px 7px #ffffff22, 0 3px 10px #09233a52;
   color: #fff;
   font-weight: 700;
   border-radius: 50%;
@@ -162,7 +164,7 @@ body {
 }
 #rdv26 .pads button[data-k='stick'] {
   border: 2px solid #d1f0ffae;
-  background: radial-gradient(circle, #1437575e, #061720c9);
+  background: #081920c9;
   font-size: 14px;
 }
 #rdv26 .pads b {
@@ -174,7 +176,6 @@ body {
   color: #0c2436;
   border-radius: 50%;
   pointer-events: none;
-  box-shadow: 0 3px 12px #091f32;
 }
 #rdv26 .edit button {
   border: 2px dashed var(--acid);
@@ -188,7 +189,7 @@ body {
 #rdv26 .compact {
   flex-wrap: nowrap;
 }
-@container (max-width:610px) {
+@container (max-width: 610px) {
   #rdv26 .strip {
     gap: 4px;
     padding: 5px;
@@ -208,7 +209,7 @@ body {
     font-size: 13px;
   }
 }
-@container (max-width:385px) {
+@container (max-width: 385px) {
   #rdv26 .strip button {
     font-size: 13px;
     padding: 0 4px;
@@ -225,7 +226,7 @@ body {
 #rdv26 .pads button[data-k='stick'] {
   padding: 0;
 }
-@container (max-width:340px) {
+@container (max-width: 340px) {
   #rdv26 #action {
     gap: 3px;
     padding: 4px;
@@ -235,7 +236,7 @@ body {
     padding: 0 3px;
   }
 }
-@container (max-width:690px) {
+@container (max-width: 690px) {
   #rdv26 .title {
     display: none;
   }
@@ -247,12 +248,12 @@ body {
     padding: 0 4px;
   }
 }
-@container (max-width:404px) {
+@container (max-width: 404px) {
   #rdv26 .hint {
     font-size: 11px;
   }
 }
-@container (max-width:425px) {
+@container (max-width: 425px) {
   #rdv26 #config {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 68px;
@@ -274,9 +275,9 @@ body {
 }
 #rdv26 .retry {
   position: absolute;
-  top: 79%;
+  top: 84%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   background: #193040eb;
   border: 1px solid #c5ecff;
   color: #fff;
@@ -349,7 +350,7 @@ body {
 #rdv26 .pads b {
   pointer-events: none;
 }
-@container (max-width:520px) {
+@container (max-width: 520px) {
   #rdv26 #action {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -361,7 +362,7 @@ body {
     font-size: 13px;
   }
 }
-@container (max-width:340px) {
+@container (max-width: 340px) {
   #rdv26 #action button {
     font-size: 12px;
   }
@@ -382,10 +383,20 @@ body {
     font-size: 15px;
   }
   #rdv26 #config:not([hidden]) + .stage {
-    min-height: 116px;
+    min-height: 124px;
   }
 
   #rdv26 .hint {
     font-size: 12px;
+  }
+  @container (min-width: 426px) and (max-width: 520px) {
+    #rdv26 #action {
+      display: flex;
+      flex-wrap: nowrap;
+    }
+    #rdv26 #action button {
+      font-size: 12px;
+      padding-inline: 2px;
+    }
   }
 }

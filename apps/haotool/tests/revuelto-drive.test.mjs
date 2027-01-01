@@ -78,6 +78,20 @@ test('停用儲存時仍保留當頁最佳成績，較慢成績不覆蓋紀錄',
   assert.deepEqual(records.loadGhost(config), state.trace);
 });
 
+test('車流擦撞導致物理位置短暫後退時，影車仍可儲存重播', () => {
+  const { state, step } = createRace(config.car, config.route, false);
+  let rolledBack = false;
+  while (!state.done && state.t < 300) {
+    const before = state.s;
+    step({ dir: Math.floor(state.frame / 90) % 2 === 0 ? 0.5 : -0.5, gas: true }, false);
+    if (state.s < before) rolledBack = true;
+  }
+  assert.ok(rolledBack && state.done);
+  const storage = memory();
+  assert.equal(createRecords(storage).save(config, state), '');
+  assert.deepEqual(createRecords(storage).loadGhost(config), state.trace);
+});
+
 test('手動起跑、給油甩尾、煞車及碰撞冷卻', () => {
   const { step, state } = createRace(config.car, config.route, false);
   const advance = (input, count) => {
@@ -176,6 +190,13 @@ test('四個方向在 700 毫秒斷訊後不會沿用舊角度，逾時回到搖
     },
     removeEventListener() {},
     orientation: 0,
+    setTimeout(f) {
+      assert.equal(this, device);
+      timeout = f;
+    },
+    clearTimeout() {
+      assert.equal(this, device);
+    },
   };
   const tilt = createTilt({
     button,
@@ -184,12 +205,6 @@ test('四個方向在 700 毫秒斷訊後不會沿用舊角度，逾時回到搖
     message() {},
     refresh() {},
     clock: { now: () => now },
-    timers: {
-      setTimeout(f) {
-        timeout = f;
-      },
-      clearTimeout() {},
-    },
   });
   await button.onclick();
   for (const angle of [0, 90, 180, 270]) {

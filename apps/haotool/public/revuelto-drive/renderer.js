@@ -4,6 +4,22 @@ import { profile } from './terrain.js';
 import { drawHud } from './hud.js';
 import { clamp } from './math.js';
 const { sin, cos, min, max, abs, PI, round } = Math;
+const skyPalette = {
+  2: ['#14598c', '#90ccf2', '#e0f0ff'],
+  4: ['#645982', '#fc9070', '#ffe19d'],
+  5: ['#4293ad', '#b2dbde', '#ffebc7'],
+};
+const waterPalette = {
+  3: ['#5c99b1', '#087587', '#054e65'],
+  4: ['#9e7794', '#276277', '#113a58'],
+  5: ['#84bbba', '#236a7a', '#143c45'],
+};
+function ridgeScale(route, t, layer) {
+  if (route.start != null) return 0.83 + 0.26 * cos(t * 6 + layer * 0.45);
+  if (route.id === 5) return 0.8 + 0.25 * cos(t * 6);
+  if (route.id < 3) return 1;
+  return max(0, 1 - (route.id === 4 ? 1.65 : 1.36) * t);
+}
 export function createRenderer(canvas, find, set) {
   const main = canvas.getContext('2d');
   let ctx = main;
@@ -171,21 +187,9 @@ export function createRenderer(canvas, find, set) {
         ctx = off.getContext('2d');
         ctx.scale(dpr, dpr);
         const y = H * 0.36;
-        fill(
-          wet
-            ? grad(0, y, '#263947', '#92a4b0', '#c6cdbc')
-            : ri === 5
-            ? grad(0, y, '#4293ad', '#b2dbde', '#ffebc7')
-            : ri === 4
-            ? grad(0, y, '#645982', '#fc9070', '#ffe19d')
-            : ri === 2
-            ? grad(0, y, '#14598c', '#90ccf2', '#e0f0ff')
-            : grad(0, y, '#307b9e', '#f4cfac', '#ffeac5'),
-          0,
-          0,
-          W,
-          H,
-        );
+        const colors = skyPalette[ri] ?? ['#307b9e', '#f4cfac', '#ffeac5'];
+        const skyColors = wet ? ['#263947', '#92a4b0', '#c6cdbc'] : colors;
+        fill(grad(0, y, ...skyColors), 0, 0, W, H);
         const glow = ctx.createRadialGradient(
           0.761 * W,
           0.21 * H,
@@ -198,19 +202,8 @@ export function createRenderer(canvas, find, set) {
         glow.addColorStop(1, '#ffe4ad00');
         fill(glow, 0, 0, W, y);
         oval('#fffbe3', 0.761 * W, 0.21 * H, 0.044 * H, 0.044 * H);
-        fill(
-          ri === 5
-            ? grad(y, H, '#84bbba', '#236a7a', '#143c45')
-            : ri === 4
-            ? grad(y, H, '#9e7794', '#276277', '#113a58')
-            : ri === 3
-            ? grad(y, H, '#5c99b1', '#087587', '#054e65')
-            : grad(y, H, '#657859', '#29403b'),
-          0,
-          y,
-          W,
-          H,
-        );
+        const water = waterPalette[ri] ?? ['#657859', '#29403b'];
+        fill(grad(y, H, ...water), 0, y, W, H);
         for (let layer = 0; layer < 5; layer++) {
           const p = [[0, y + 8]];
           for (let j = 0; j <= 180; j++) {
@@ -225,21 +218,7 @@ export function createRenderer(canvas, find, set) {
               0.091 * cos(t * 52 + off) +
               0.046 * sin(t * 122 + off) +
               0.022 * sin(t * 351);
-            p.push([
-              W * t,
-              y +
-                3 -
-                H *
-                  h *
-                  ridge *
-                  (rt.start != null
-                    ? 0.83 + 0.26 * cos(t * 6 + layer * 0.45)
-                    : ri === 5
-                    ? 0.8 + 0.25 * cos(t * 6)
-                    : ri >= 3
-                    ? max(0, 1 - (ri === 4 ? 1.65 : 1.36) * t)
-                    : 1),
-            ]);
+            p.push([W * t, y + 3 - H * h * ridge * ridgeScale(rt, t, layer)]);
           }
           p.push([W, y + 8]);
           poly(

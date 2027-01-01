@@ -47,7 +47,6 @@ const tilt = createTilt({
   pause,
   refresh: () => controls.pressed(),
   message,
-  timers: { setTimeout, clearTimeout },
 });
 const controls = createControls({
   buttons,

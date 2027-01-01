@@ -144,16 +144,9 @@ export function drawRoad(
       C = pr(z, rim),
       D = pr(z + 5, rim);
     const chain = rt.start + z;
-    const turf =
-      rt.start != null
-        ? chain > 15000
-          ? '#759459'
-          : '#355a3b'
-        : ri === 2
-        ? '#87974e'
-        : ri === 1
-        ? '#304c37'
-        : '#516748';
+    const baseColor = ri === 2 ? '#87974e' : ri === 1 ? '#304c37' : '#516748';
+    const mountainColor = chain > 15000 ? '#759459' : '#355a3b';
+    const turf = rt.start != null ? mountainColor : baseColor;
     const c = wet ? '#435763' : ri === 1 && z > 1635 && z < 1810 ? '#2c3336' : '#555961';
     poly(turf, [[0, A[1]], A, B, [0, B[1]]], true);
     if (rt.start != null) {

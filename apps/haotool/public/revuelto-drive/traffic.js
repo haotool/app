@@ -45,6 +45,12 @@ function canMerge(a, c, to) {
     }
   return true;
 }
+function passingLane(vehicle, requested, gap) {
+  if (requested && vehicle.l < 1) return vehicle.l + 1;
+  if (gap < 58 && vehicle.l > -1) return vehicle.l - 1;
+  if (vehicle.l !== 0) return 0;
+  return vehicle.id % 2 === 1 ? 1 : -1;
+}
 export function driveAI(a, h) {
   const all = a.cars,
     plan = a.t >= a.aiTime;
@@ -73,16 +79,7 @@ export function driveAI(a, h) {
     if (c.to === c.l) {
       const ask = a.request > 0 && d > 16 && d < 130 && abs(a.x - c.x) < 2.3;
       if (plan && (c.cool <= 0 || ask) && d > -100 && d < 265) {
-        const to =
-          ask && c.l < 1
-            ? c.l + 1
-            : near < 58 && c.l > -1
-            ? c.l - 1
-            : c.l === 0
-            ? c.id % 2 === 1
-              ? 1
-              : -1
-            : 0;
+        const to = passingLane(c, ask, near);
         if (canMerge(a, c, to)) {
           c.to = to;
           c.signal = Math.sign(to - c.l);

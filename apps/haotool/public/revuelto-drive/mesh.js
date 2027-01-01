@@ -2,6 +2,7 @@ import { sections, paint } from './bodywork.js';
 const { sin, cos, abs, PI } = Math;
 export function mesh(car) {
   const ci = car.id;
+  const rimColor = ['#858e96', '#dcdee1', '#9aa8b0', '#313842', '#595b60', '#1d2632'][ci];
   const rows = sections[ci];
   const faces = [],
     put = (c, ...p) => faces.push([c, p]);
@@ -74,23 +75,7 @@ export function mesh(car) {
           );
         if (i % 4 === 0 || (ci === 2 && i % 4 === 2)) {
           const r = (a, b) => ring(a, i + b, 1.01);
-          put(
-            ci === 5
-              ? '#1d2632'
-              : ci === 4
-              ? '#595b60'
-              : ci === 3
-              ? '#313842'
-              : ci === 0
-              ? '#858e96'
-              : ci === 1
-              ? '#dcdee1'
-              : '#9aa8b0',
-            r(0.247, 0),
-            r(0.247, ci === 2 ? 0.37 : 1),
-            r(0.044, 1.67),
-            r(0.044, 0.53),
-          );
+          put(rimColor, r(0.247, 0), r(0.247, ci === 2 ? 0.37 : 1), r(0.044, 1.67), r(0.044, 0.53));
           if (ci === 0) put('#737c84', r(0.247, 2), r(0.247, 2.5), r(0.125, 1.35), r(0.129, 0.7));
           put('#0e1720', r(0.053, 0), r(0.053, 4), r(0, 0));
           put('#dae6eb', r(0.032, 0), r(0.032, 4), r(0, 0));

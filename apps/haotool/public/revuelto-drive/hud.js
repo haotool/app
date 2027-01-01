@@ -2,6 +2,30 @@ import { profile } from './terrain.js';
 import { clamp } from './math.js';
 import { result } from './race.js';
 const { min, round } = Math;
+function nextHint(state, gate) {
+  if (state.until > state.t) return state.flash;
+  if (state.honk > 0) return '喇叭';
+  if (state.pulse > 0) return '閃遠燈';
+  if (!gate) return '終點';
+  const [distance, lane, label] = gate;
+  const direction = lane < 0 ? '左' : lane > 0 ? '右' : '中';
+  return direction + '・' + label + ' ' + Math.ceil(distance - state.s) + 'm';
+}
+function pedalLabel(state, input, auto) {
+  if (input.brake) return '煞車';
+  if (state.brakeUntil > state.t) return auto && state.lift ? '車距減速' : '減速';
+  const gas = auto || input.gas;
+  if (input.slide) return gas ? '給油＋甩尾' : '甩尾';
+  return gas ? '給油' : '滑行';
+}
+function announcement(mode, state, feedback, gate) {
+  if (mode === 'pause') return '已暫停';
+  if (mode === 'end') return '完賽 ' + result(state).toFixed(2) + ' 秒';
+  if (mode === 'edit') return '拖曳排鍵';
+  if (feedback) return feedback;
+  if (state.until > state.t) return state.flash;
+  return gate ? '下一門 ' + gate[2] : '終點';
+}
 export function drawHud({ fill, word, line, poly, grad, oval }, frame, { vehicle, find, set }) {
   const {
     config,
@@ -61,7 +85,7 @@ export function drawHud({ fill, word, line, poly, grad, oval }, frame, { vehicle
       'right',
     );
     word(car.engine, 15, H - 14, 13, '#dcff9a');
-    if (rt.start != null && W > 500 && W * 0.5 > H * 0.94 + 132) {
+    if (rt.start != null && H >= 160 && W > 500 && W * 0.5 > H * 0.94 + 132) {
       const x = W - 125,
         y = H - 50;
       fill('#101e29bf', x - 5, y - 49, 119, 64);
@@ -101,50 +125,16 @@ export function drawHud({ fill, word, line, poly, grad, oval }, frame, { vehicle
       fill('#e9eff7', u - 1, v - 6, 2, 12);
       fill('#caff60', u + b.dir * 43 - 3, v - 4, 6, 8);
     }
-    const hint =
-      a.until > a.t
-        ? a.flash
-        : a.honk > 0
-        ? '喇叭'
-        : a.pulse > 0
-        ? '閃遠燈'
-        : g
-        ? (g[1] < 0 ? '左' : g[1] > 0 ? '右' : '中') +
-          '・' +
-          g[2] +
-          ' ' +
-          Math.ceil(g[0] - a.s) +
-          'm'
-        : '終點';
-    const activeGas = (auto || b.gas) && !b.brake;
-    word(
-      b.brake
-        ? '煞車'
-        : a.brakeUntil > a.t
-        ? auto && a.lift
-          ? '車距減速'
-          : '減速'
-        : b.slide && activeGas
-        ? '給油＋甩尾'
-        : b.slide
-        ? '甩尾'
-        : activeGas
-        ? '給油'
-        : '滑行',
-      11,
-      44,
-      12,
-      '#daff80',
-    );
+    const hint = nextHint(a, g);
+    word(pedalLabel(a, b, auto), 11, 44, 12, '#daff80');
     word(a.score + ' / ' + rt.gates.length + ' 門', W - 11, 44, 12, '#ddff93', 'right');
-    set(
-      'stat',
-      a.done
-        ? '極速 ' + round(a.top)
-        : rt.start != null && mode === 'run'
-        ? (Math.floor((rt.start + a.s) / 100) / 10).toFixed(1) + 'K · ' + round(height(a.s)) + 'm'
-        : '碰撞 ' + a.hits,
-    );
+    let status = '碰撞 ' + a.hits;
+    if (a.done) status = '極速 ' + round(a.top);
+    else if (rt.start != null && mode === 'run') {
+      const km = (Math.floor((rt.start + a.s) / 100) / 10).toFixed(1);
+      status = km + 'K · ' + round(height(a.s)) + 'm';
+    }
+    set('stat', status);
     if (rt.start != null && mode === 'run') {
       const pct = round(grade(a.s) * 100);
       if (W > 480) {
@@ -158,22 +148,7 @@ export function drawHud({ fill, word, line, poly, grad, oval }, frame, { vehicle
       } else word((pct > 0 ? '+' : '') + pct + '%', W - 10, 61, 12, '#fff', 'right');
     }
     set('note', tiltMsg || notice || hint);
-    set(
-      'announcement',
-      mode === 'pause'
-        ? '已暫停'
-        : mode === 'end'
-        ? '完賽 ' + result(a).toFixed(2) + ' 秒'
-        : mode === 'edit'
-        ? '拖曳排鍵'
-        : tiltMsg
-        ? tiltMsg
-        : a.until > a.t
-        ? a.flash
-        : g
-        ? '下一門 ' + g[2]
-        : '終點',
-    );
+    set('announcement', announcement(mode, a, tiltMsg, g));
     set('clock', a.t.toFixed(2) + ' s');
     if (mode === 'pause' || mode === 'end') {
       fill('#07131ee0', 0, 0.3 * H, W, 0.41 * H);

@@ -9,7 +9,7 @@ export function createTilt({
   message,
   device = window,
   clock = performance,
-  timers = globalThis,
+  timers = device,
 }) {
   let sensing = false,
     reading = false,
@@ -56,8 +56,8 @@ export function createTilt({
   }
   function readSensor(e) {
     if (!sensing || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
-    const orientation =
-      ((device.screen?.orientation?.angle ?? device.orientation ?? 0) + 360) % 360;
+    const rotation = device.screen?.orientation?.angle ?? device.orientation ?? 0;
+    const orientation = (rotation + 360) % 360;
     const angle = (orientation * PI) / 180;
     const rad = (e.beta * PI) / 180;
     const g = sin(rad) * sin(angle) + sin((e.gamma * PI) / 180) * cos(rad) * cos(angle);
@@ -93,7 +93,11 @@ export function createTilt({
     pause();
     const ticket = ++attempt;
     try {
-      const allowed = !api.requestPermission || (await api.requestPermission()) === 'granted';
+      let allowed = true;
+      if (api.requestPermission) {
+        const permission = await api.requestPermission();
+        allowed = permission === 'granted';
+      }
       if (ticket !== attempt) return;
       if (!allowed) {
         message('未授權，請用搖桿');

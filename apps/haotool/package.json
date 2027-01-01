@@ -16,7 +16,7 @@
     "postbuild": "node scripts/postbuild.js",
     "preview": "vite preview",
     "test": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "node --test tests/revuelto-drive.test.mjs && vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "generate:sitemap": "node scripts/generate-sitemap.js",
     "lint": "eslint src --ext .ts,.tsx",

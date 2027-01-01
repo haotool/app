@@ -41,23 +41,24 @@ const initial = (route) => ({
   pass: 0,
 });
 
+// z 與 t 分別為零百及零至兩百加速秒數。超過兩百後，接近極速時動力漸降。
+function acceleration(car, kmh) {
+  if (kmh < 100) return 100 / car.z;
+  const midrange = 100 / (car.t - car.z);
+  if (kmh < 200) return midrange;
+  const remaining = max(0, (car.v - kmh) / (car.v - 200));
+  return midrange * Math.pow(remaining, 0.77);
+}
 function updateSpeed(race, input, dt, car, route, wet, auto, road) {
   const { roadX, grade, planMountain } = road;
   const grip = wet ? 0.74 : 1,
     gas = input.gas || auto;
 
   const v = race.v * 3.6;
-  const drive =
-    (v < 100
-      ? 100 / car.z
-      : v < 200
-      ? 100 / (car.t - car.z)
-      : (100 / (car.t - car.z)) * Math.pow(max(0, (car.v - v) / (car.v - 200)), 0.77)) / 3.6;
-  const accel = input.brake
-    ? -13.6 * grip
-    : gas
-    ? drive * (wet ? 0.84 : 1)
-    : -(1.2 + 0.00042 * race.v * race.v);
+  const drive = acceleration(car, v) / 3.6;
+  let accel = -(1.2 + 0.00042 * race.v * race.v);
+  if (input.brake) accel = -13.6 * grip;
+  else if (gas) accel = drive * (wet ? 0.84 : 1);
   const old = race.v;
   if (route.traffic) anticipate(race, input, dt, auto);
   race.v = clamp(
@@ -143,12 +144,15 @@ function checkGate(race, route, splits) {
   }
 }
 function capture(race, route, car) {
-  if (++race.frame % 12 === 0 && race.trace.length < traceCap(route))
+  if (++race.frame % 12 === 0 && race.trace.length < traceCap(route)) {
+    // 碰撞解算可能將車輛短暫推回。僅限制影車取樣里程，不改變實際速度與計時。
+    const distance = max(race.trace[race.trace.length - 3], round(race.s * 10));
     race.trace.push(
-      round(race.s * 10),
+      distance,
       round(race.x * 100),
       round(-race.steer * (0.075 + car.loose * race.drift * 0.275) * 100),
     );
+  }
   if (race.done && race.frame % 12 !== 0 && race.trace.length < traceCap(route))
     race.trace.push(route.len * 10, round(race.x * 100), 0);
 }
