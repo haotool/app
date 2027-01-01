@@ -1,6 +1,6 @@
 {
-  "timestamp": "2027-01-01T00:47:59.912Z",
-  "fetchedAt": "2027-01-01T00:47:59.912Z",
+  "timestamp": "2027-01-01T04:47:53.700Z",
+  "fetchedAt": "2027-01-01T04:47:53.700Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "USD": {
@@ -65,7 +65,7 @@
     },
     "HKD": {
       "buy": "168.791",
-      "sell": "171",
+      "sell": "172",
       "unitAmount": "1"
     },
     "GBP": {
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2027/01/01 09:47:59",
+  "updateTime": "2027/01/01 13:47:53",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -203,8 +203,8 @@
     },
     "HKD": {
       "currency": "HKD",
-      "base": 169.8955,
-      "buy": 171,
+      "base": 170.3955,
+      "buy": 172,
       "sell": 168.791,
       "spbuy": null,
       "spsell": null
