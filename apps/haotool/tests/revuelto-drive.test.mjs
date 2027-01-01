@@ -41,6 +41,10 @@ test('所有車款、路線和乾濕地均可完賽，最佳成績與影車可�
         const config = { car, route, wet };
         assert.equal(records.best(config), undefined);
         const state = finish(config);
+        assert.equal(
+          state.trace.some((value) => Object.is(value, -0)),
+          false,
+        );
         assert.equal(records.save(config, state), '');
         const fresh = createRecords(storage);
         assert.equal(fresh.best(config)[3], result(state));

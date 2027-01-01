@@ -143,18 +143,24 @@ function checkGate(race, route, splits) {
     race.passed++;
   }
 }
+// JSON 和差分編碼都將負零寫成零。取樣時先統一，記憶體與兩種存檔才能逐值相同。
+function traceInteger(value) {
+  const integer = round(value);
+  return Object.is(integer, -0) ? 0 : integer;
+}
+
 function capture(race, route, car) {
   if (++race.frame % 12 === 0 && race.trace.length < traceCap(route)) {
     // 碰撞解算可能將車輛短暫推回。僅限制影車取樣里程，不改變實際速度與計時。
-    const distance = max(race.trace[race.trace.length - 3], round(race.s * 10));
+    const distance = max(race.trace[race.trace.length - 3], traceInteger(race.s * 10));
     race.trace.push(
       distance,
-      round(race.x * 100),
-      round(-race.steer * (0.075 + car.loose * race.drift * 0.275) * 100),
+      traceInteger(race.x * 100),
+      traceInteger(-race.steer * (0.075 + car.loose * race.drift * 0.275) * 100),
     );
   }
   if (race.done && race.frame % 12 !== 0 && race.trace.length < traceCap(route))
-    race.trace.push(route.len * 10, round(race.x * 100), 0);
+    race.trace.push(route.len * 10, traceInteger(race.x * 100), 0);
 }
 export function createRace(car, route, wet, splits) {
   const road = createRoad(route, wet);
