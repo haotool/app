@@ -1,11 +1,11 @@
 {
-  "timestamp": "2027-01-01T16:47:52.918Z",
-  "fetchedAt": "2027-01-01T16:47:52.918Z",
+  "timestamp": "2027-01-02T00:16:40.729Z",
+  "fetchedAt": "2027-01-02T00:16:40.729Z",
   "sourcePublishedAt": null,
   "sourceQuotes": {
     "USD": {
       "buy": "1324.664",
-      "sell": "1334",
+      "sell": "1333",
       "unitAmount": "1"
     },
     "NZD": {
@@ -29,7 +29,7 @@
       "unitAmount": "1"
     },
     "CHF": {
-      "buy": "1508",
+      "buy": "1500",
       "sell": "1530",
       "unitAmount": "1"
     },
@@ -54,13 +54,13 @@
       "unitAmount": "1"
     },
     "VND": {
-      "buy": "0.0521",
+      "buy": "0.0523",
       "sell": "0.054",
       "unitAmount": "1"
     },
     "SGD": {
       "buy": "1011.6975",
-      "sell": "1024.925",
+      "sell": "1019",
       "unitAmount": "1"
     },
     "HKD": {
@@ -80,7 +80,7 @@
     },
     "JPY": {
       "buy": "8.1278",
-      "sell": "8.1851",
+      "sell": "8.18",
       "unitAmount": "1"
     },
     "THB": {
@@ -99,7 +99,7 @@
       "unitAmount": "1"
     }
   },
-  "updateTime": "2027/01/02 01:47:52",
+  "updateTime": "2027/01/02 09:16:40",
   "source": "MoneyBox (明洞換匯所聯盟)",
   "sourceUrl": "https://m-box.com/branch/myeongdong-main",
   "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -107,14 +107,14 @@
   "rates": {
     "USD": {
       "currency": "USD",
-      "base": 1329.332,
-      "buy": 1334,
+      "base": 1328.832,
+      "buy": 1333,
       "sell": 1324.664,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 1324.664,
-      "customerSellForeignRate": 1334,
-      "midMarketRate": 1329.332,
+      "customerSellForeignRate": 1333,
+      "midMarketRate": 1328.832,
       "quoteUnit": "KRW_PER_FOREIGN",
       "quotePerBaseUnit": 0.00075491
     },
@@ -172,16 +172,16 @@
     },
     "CHF": {
       "currency": "CHF",
-      "base": 1519,
+      "base": 1515,
       "buy": 1530,
-      "sell": 1508,
+      "sell": 1500,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 1508,
+      "customerBuyForeignRate": 1500,
       "customerSellForeignRate": 1530,
-      "midMarketRate": 1519,
+      "midMarketRate": 1515,
       "quoteUnit": "KRW_PER_FOREIGN",
-      "quotePerBaseUnit": 0.00066313
+      "quotePerBaseUnit": 0.00066667
     },
     "RUB": {
       "currency": "RUB",
@@ -237,27 +237,27 @@
     },
     "VND": {
       "currency": "VND",
-      "base": 5.305,
+      "base": 5.315,
       "buy": 5.4,
-      "sell": 5.21,
+      "sell": 5.23,
       "spbuy": null,
       "spsell": null,
-      "customerBuyForeignRate": 5.21,
+      "customerBuyForeignRate": 5.23,
       "customerSellForeignRate": 5.4,
-      "midMarketRate": 5.305,
+      "midMarketRate": 5.315,
       "quoteUnit": "KRW_PER_100_FOREIGN",
-      "quotePerBaseUnit": 0.19193858
+      "quotePerBaseUnit": 0.19120459
     },
     "SGD": {
       "currency": "SGD",
-      "base": 1018.31125,
-      "buy": 1024.925,
+      "base": 1015.34875,
+      "buy": 1019,
       "sell": 1011.6975,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 1011.6975,
-      "customerSellForeignRate": 1024.925,
-      "midMarketRate": 1018.31125,
+      "customerSellForeignRate": 1019,
+      "midMarketRate": 1015.34875,
       "quoteUnit": "KRW_PER_FOREIGN",
       "quotePerBaseUnit": 0.00098844
     },
@@ -302,14 +302,14 @@
     },
     "JPY": {
       "currency": "JPY",
-      "base": 815.645,
-      "buy": 818.51,
+      "base": 815.39,
+      "buy": 818,
       "sell": 812.78,
       "spbuy": null,
       "spsell": null,
       "customerBuyForeignRate": 812.78,
-      "customerSellForeignRate": 818.51,
-      "midMarketRate": 815.645,
+      "customerSellForeignRate": 818,
+      "midMarketRate": 815.39,
       "quoteUnit": "KRW_PER_100_FOREIGN",
       "quotePerBaseUnit": 0.00123035
     },
@@ -354,7 +354,7 @@
     }
   },
   "schemaVersion": "2.0",
-  "asOf": "2027-01-01T16:47:52.918Z",
+  "asOf": "2027-01-02T00:16:40.729Z",
   "semanticFieldMapping": {
     "schemaVersion": "2.0",
     "semanticsDoc": "https://app.haotool.org/ratewise/open-data/",
