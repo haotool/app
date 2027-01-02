@@ -10,7 +10,8 @@ import { LaunchControl } from './launch.js';
 import { guideText } from './guide.js';
 import { followDisplay } from './display.js';
 import { gateNotice, goals } from './stars.js';
-import { challenge } from './stage.js';
+import { mountainMenu, scoreArchive } from './mountainMenu.js';
+import { timedStage, challenge } from './stage.js';
 import { installGame } from './pwa.js';
 import { addIcons, icon as glyph } from './icons.js';
 import { vehicleFor, vehicles } from './vehicles.js';
@@ -166,11 +167,12 @@ function start() {
   );
   let canvas = $('view'),
     render;
+  const mountainStage = () => (course.pointToPoint ? timedStage(event) : undefined);
   const soft = () => {
     const copy = canvas.cloneNode();
     canvas.replaceWith(copy);
     canvas = copy;
-    render = new Fallback(canvas, course.id, carType);
+    render = new Fallback(canvas, course.id, carType, mountainStage());
   };
   try {
     if (
@@ -182,7 +184,7 @@ function start() {
         preserveDrawingBuffer: true,
       })
     )
-      render = new Graphics(canvas, course.id, carType);
+      render = new Graphics(canvas, course.id, carType, mountainStage());
     else soft();
   } catch (e) {
     console.warn('改用相容模式', e);
@@ -192,14 +194,10 @@ function start() {
     sound = new Sound();
   let road, hud;
   function setCourse() {
-    render.setCourse(course.id);
+    render.setCourse(course.id, mountainStage());
     road = new Road(render.world);
     hud = createHUD(road, event);
-    const { km, svg } = courseMap(
-      ['coast', 'drift', 'summit', 'stars', 'wind', 'rail'].includes(event)
-        ? { id: event }
-        : course,
-    );
+    const { km, svg } = courseMap(timedStage(event) || event === 'drift' ? { id: event } : course);
     document.body.dataset.event = event;
     const [name, , icon] = events[event];
     document.title =
@@ -380,8 +378,8 @@ function start() {
     throttle.clear();
     r = new Session(
       road,
-      p === 'run' &&
-        ['traffic', 'coast', 'drift', 'summit', 'stars', 'wind', 'rail'].includes(event)
+      course.pointToPoint ||
+        (p === 'run' && (timedStage(event) || event === 'traffic' || event === 'drift'))
         ? event
         : race,
       weather,
@@ -438,6 +436,7 @@ function start() {
       else if (r.rail) note('三站倒數  前兩段不撞欄各加 3 秒', 2600);
       else if (r.wind) note('橋上向左吹  最大偏移控制在 1.5 m 內', 2800);
       else if (r.stars) note('每公里摘一星  ' + goals(c.wet).join(' / ') + ' 秒', 2300);
+      else if (r.pointToPoint) note('過綠門 −3 秒 · 擦撞 +2 秒 · 挑戰成績另計', 3300);
       else if (r.stage) {
         const { next, goal } = challenge(r.best, c.wet, r.summit);
         note((r.summit ? '武嶺雨夜 · 3 KM  ' : '3 KM  ') + next + '目標 ' + clock(goal), 2200);
@@ -513,6 +512,16 @@ function start() {
       (c.ready ? btn('into', '入檔出發', true) : '');
   }
   let menuOrigin = null;
+  function mountainPicker(routes) {
+    return mountainMenu(
+      event,
+      (id) => {
+        const pb = saved('tw21.' + carType.id + '.' + id + '.' + (weather ? 'wet' : 'dry'), 0);
+        return Number.isFinite(pb) && pb > 0 ? clock(pb) : '';
+      },
+      routes,
+    );
+  }
   function panel(p) {
     demo = null;
     if (p !== 'install') onboarding = false;
@@ -549,7 +558,7 @@ function start() {
         btn('assist', assist ? '穩定輔助 開' : '穩定輔助 關'),
         btn('manual', c.manual ? '手排' : sixSpeed ? '輔助換檔' : '自排'),
         btn('damper', c.damp ? '硬阻尼' : '標準阻尼'),
-        ...((event === 'practice' || event === 'drift') && !r.cruise
+        ...((event === 'practice' || event === 'drift' || r.pointToPoint) && !r.cruise
           ? [btn('ghost', ghosts ? '幽靈車 開' : '幽靈車 關')]
           : []),
       );
@@ -623,41 +632,48 @@ function start() {
           .map((name, i) => btn('flow-' + i, name, event === 'practice' && density === i))
           .join('') +
         '</div>' +
-        eventButtons(event, glyph),
+        (p === 'events' ? mountainPicker(false) + eventButtons(event, glyph) : ''),
       courses:
-        '<h2>選擇賽道</h2><div class="courses">' +
-        courses
-          .map((q) => {
-            const { svg, km } = courseMap(q);
-            const pb = saved(
-              (q.id === 'ridge' && carType.id === 'revuelto' ? '' : q.id + '.' + carType.id + '.') +
-                (weather ? 'wet' : 'dry'),
-              0,
-            );
-            return (
-              '<button class="route ' +
-              (q === course ? 'picked' : '') +
-              '" data-action="track-' +
-              q.id +
-              '">' +
-              svg +
-              '<div><small>' +
-              q.tag +
-              '</small><strong>' +
-              q.name +
-              '</strong><span>' +
-              q.desc +
-              '</span><b>' +
-              km +
-              ' · ' +
-              q.laps +
-              ' 圈</b>' +
-              (pb ? '<em>BEST ' + clock(pb) + '</em>' : '') +
-              '</div></button>'
-            );
-          })
-          .join('') +
-        '</div><p class="fine"><a class="trial" href="./time-trial/">加碼挑戰 · 台 21 線計時賽 ↗</a></p>',
+        p === 'courses'
+          ? '<h2>選擇賽道</h2>' +
+            mountainPicker(true) +
+            '<div class="courses">' +
+            courses
+              .filter((q) => !q.pointToPoint)
+              .map((q) => {
+                const { svg, km } = courseMap(q);
+                const pb = saved(
+                  (q.id === 'ridge' && carType.id === 'revuelto'
+                    ? ''
+                    : q.id + '.' + carType.id + '.') + (weather ? 'wet' : 'dry'),
+                  0,
+                );
+                return (
+                  '<button class="route ' +
+                  (q === course ? 'picked' : '') +
+                  '" data-action="track-' +
+                  q.id +
+                  '">' +
+                  svg +
+                  '<div><small>' +
+                  q.tag +
+                  '</small><strong>' +
+                  q.name +
+                  '</strong><span>' +
+                  q.desc +
+                  '</span><b>' +
+                  km +
+                  ' · ' +
+                  q.laps +
+                  ' 圈</b>' +
+                  (pb ? '<em>BEST ' + clock(pb) + '</em>' : '') +
+                  '</div></button>'
+                );
+              })
+              .join('') +
+            '</div>' +
+            scoreArchive(clock)
+          : '',
       tune:
         p === 'tune'
           ? steerTestHTML(steering === 'tilt', analogSteering().travel, sensitivity, btn, row)
@@ -721,7 +737,7 @@ function start() {
         '</p><p><b>02  入彎</b>彎前踩煞車，出彎補油。</p><p><b>03  甩尾</b>超過 35 km/h，轉向並點甩尾，再補油。</p></div>' +
         row(btn('go', '開始駕駛', true), btn('controls', '操控設定'), btn('home', '返回')),
       credits:
-        '<h2>路線與製作資料</h2><p>道路｜內政部國土測繪中心、交通部高速公路局（政府資料開放授權條款第 1 版）<br>地形｜Mapzen、USGS、NOAA（SRTM／GMTED2010／ETOPO1）</p><p>花東海岸、東北角、北宜與西濱參考交通小幫手里程點及公路局資料。台 18 線以阿里山公路沿線景觀為參考。路網取樣、地形簡化、縮短里程，並為競速加入閉環接道。沿線建物、招牌和植被為遊戲美術。請勿用於實際導航。</p><p>非原廠授權模擬器。車輛依照片建模，動力與操控參數包含估算值。</p>' +
+        '<h2>路線與製作資料</h2><p>道路｜內政部國土測繪中心、交通部高速公路局（政府資料開放授權條款第 1 版）<br>地形｜Mapzen、USGS、NOAA（SRTM／GMTED2010／ETOPO1）</p><p>花東海岸、東北角、北宜與西濱參考交通小幫手里程點及公路局資料。台 18 線以阿里山公路沿線景觀為參考。路網取樣、地形簡化、縮短里程，並為競速加入閉環接道。沿線建物、招牌和植被為遊戲美術。請勿用於實際導航。</p><p>台 21 線｜內政部國土測繪中心<a href="https://data.gov.tw/dataset/73232" target="_blank" rel="noopener">國道及省道道路中線</a>（政府資料開放授權條款第 1 版）。天冷至長流以中線資料取樣，坡度與場景為遊戲模擬。</p><p>非原廠授權模擬器。車輛依照片建模，動力與操控參數包含估算值。</p>' +
         row(goBack),
       help:
         guideText(supra || mx5 || gr86 || m2 || emira) +
@@ -781,7 +797,7 @@ function start() {
         '</p>' +
         row(btn('back', '完成', true)),
       restart:
-        '<h2>重新開始本場？</h2><p>將清除本場的圈數和重播，保留個人最佳圈速。</p>' +
+        '<h2>重新開始本場？</h2><p>將清除本場進度和重播，保留個人最佳紀錄。</p>' +
         row(btn('again', '重新開始', true), btn('back', '取消')),
       finish:
         results(r, clock) +
@@ -883,12 +899,14 @@ function start() {
       return;
     }
     if (a.startsWith('track-') || a.startsWith('event-')) {
+      if (!course.pointToPoint && course !== runway) save('circuit', course.id);
       if (a.startsWith('track-')) {
         course = courseFor(a.slice(6));
         event = modeAfterTrackChange(event, course.id);
       } else {
         event = a.slice(6);
-        const track = course === runway ? saved('track', 'freeway') : course.id;
+        const track =
+          course === runway || course.pointToPoint ? saved('circuit', 'freeway') : course.id;
         course = eventCourse(event, track);
       }
       if (course !== runway) save('track', course.id);
@@ -1140,7 +1158,7 @@ function start() {
         seat = true;
         left = right = c.doorL = c.doorR = 0;
         phase('run');
-        return note('已回正 · 本圈無效');
+        return note(r.stage ? '已回正 · 本段無效' : '已回正 · 本圈無效');
       case 'swapShift':
         manualChoice = !manualChoice;
         save(carType.id + '.manual', manualChoice);
@@ -1647,7 +1665,13 @@ function start() {
         !!r.traffic,
         !!r.driftRun,
       );
+      const targets = r.targets?.length;
       const ev = r.step(r.traffic && guide ? r.traffic.follow(c, command, r.total) : command);
+      if (r.pointToPoint && r.targets.length > targets)
+        note(
+          r.stage.targets[targets].label + (r.targets[targets] ? ' · 命中 −3 秒' : ' · 錯過'),
+          1350,
+        );
       if (ev === 'finish') panel('finish');
       if (ev === 'bank') note(bankMessage(r), 1450);
       if (ev === 'checkpoint') {
@@ -1659,7 +1683,7 @@ function start() {
             ? railNotice(r.rail)
             : r.stars
               ? gateNotice(r)
-              : n +
+              : (r.stage.km?.[n - 1] ?? n) +
                 ' KM  ' +
                 clock(r.elapsed) +
                 (gap == null
@@ -1807,7 +1831,7 @@ function start() {
         : [];
     if (
       p === 'run' &&
-      (event === 'practice' || (r.driftRun && r.valid)) &&
+      (event === 'practice' || ((r.driftRun || r.pointToPoint) && r.valid)) &&
       !r.cruise &&
       ghosts &&
       r.total

@@ -1,4 +1,5 @@
 /* global document */
+import { tw21Signs, tw21Panel } from './tw21Scenery.js';
 import { aliBoards, cherryTree, aliPanel, mihuStone } from './ali.js';
 import { flatToll } from './tollMesh.js';
 import { tollStations } from './toll47.js';
@@ -522,6 +523,7 @@ export class FlatRoad {
     this.speed = id === 'speed';
     this.cache = new Map();
     this.boards = new Map((signs[id] || []).map((row) => [row[0], row]));
+    if (id === 'tw21') this.boards = tw21Signs;
     if (id === 'ali') this.boards = aliBoards;
     if (id === 'east') this.boards = eastSigns;
     if (id === 'cape') {
@@ -1101,21 +1103,23 @@ export class FlatRoad {
         rectangle(c, steel, -8, -5.52, 16, 0.18);
       }
       const label = this.asset(k, () =>
-        this.id === 'ali'
-          ? surface(1024, 288, (c) => aliPanel(c, row))
-          : this.id === 'east'
-            ? surface(1024, 288, (c) => capePanel(c, row, '11'))
-            : this.id === 'cape'
-              ? surface(1024, 288, (c) => capePanel(c, row))
-              : this.id === 'hehuan'
-                ? surface(1024, 288, (c) => summitPanel(c, row))
-                : this.id === 'beiyi'
-                  ? surface(1024, 288, (c) => passPanel(c, row))
-                  : this.id === 'west'
-                    ? surface(1024, 288, (c) => westPanel(c, row))
-                    : speed
-                      ? speedBoard(row)
-                      : directionBoard(row),
+        this.id === 'tw21'
+          ? surface(1024, 288, (c) => tw21Panel(c, row))
+          : this.id === 'ali'
+            ? surface(1024, 288, (c) => aliPanel(c, row))
+            : this.id === 'east'
+              ? surface(1024, 288, (c) => capePanel(c, row, '11'))
+              : this.id === 'cape'
+                ? surface(1024, 288, (c) => capePanel(c, row))
+                : this.id === 'hehuan'
+                  ? surface(1024, 288, (c) => summitPanel(c, row))
+                  : this.id === 'beiyi'
+                    ? surface(1024, 288, (c) => passPanel(c, row))
+                    : this.id === 'west'
+                      ? surface(1024, 288, (c) => westPanel(c, row))
+                      : speed
+                        ? speedBoard(row)
+                        : directionBoard(row),
       );
       c.drawImage(
         label,

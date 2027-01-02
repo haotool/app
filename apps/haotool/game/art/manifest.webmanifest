@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Revuelto Drive · 台灣環島",
   "short_name": "Revuelto",
-  "description": "十一款跑車、九線隨機車流、台18線阿里山、台2線東北角、合歡山、北宜甩尾追分、西濱風場、東岸衝刺、車流挑戰與極速試車場，支援觸控、傾斜轉向與遊戲手把。",
+  "description": "十一款跑車、十條路線、台21線山道分段計時、九線隨機車流、台18線阿里山、台2線東北角、合歡山、北宜甩尾追分、西濱風場、東岸衝刺、車流挑戰與極速試車場，支援觸控、傾斜轉向與遊戲手把。",
   "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",
@@ -25,6 +25,18 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "台21線 天冷至長流",
+      "url": "./?car=gr86&track=tw21&event=tw21",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any"
+        }
+      ]
+    },
     {
       "name": "Emira 西濱試駕",
       "url": "./?car=emira&track=west&event=practice&flow=0",

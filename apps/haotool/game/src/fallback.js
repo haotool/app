@@ -8,6 +8,7 @@ import { galleries, EAST_START, EAST_END } from './east.js';
 import { drawTraffic } from './traffic.js';
 import { trackData } from './world.js';
 import { vehicles } from './vehicles.js';
+import { tw21Gates, tw21Bridge, archHeight, hillside, flatBonusGate } from './tw21Scenery.js';
 import { FlatRoad } from './flatroad.js';
 import { divided } from './tw-highway.js';
 const { sin, cos, PI, max, min, floor, abs } = Math;
@@ -210,12 +211,12 @@ function showcase(c, W, H, s, g, look, inc, zoom, grain, { drawBody, drawDash })
   );
 }
 export class Fallback {
-  constructor(canvas, course = 'ridge', vehicle = vehicles[0]) {
+  constructor(canvas, course = 'ridge', vehicle = vehicles[0], stage) {
     this.vehicle = vehicle;
     vehicle.drawBody.preload?.();
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
-    this.setCourse(course);
+    this.setCourse(course, stage);
     this.look = 0;
     this.zoom = 1;
     this.incline = 0;
@@ -223,15 +224,17 @@ export class Fallback {
     this.grain = this.ctx.createPattern(texture(), 'repeat');
     this.resize('標準');
   }
-  setCourse(id) {
+  setCourse(id, stage) {
+    this.timingGates = new Set([...tw21Gates, ...(stage?.gates || [])]);
+    this.targets = new Map(stage?.targets?.map((target) => [target.index, target]));
     this.world = trackData(id);
     this.course = id;
     this.furniture =
       id === 'ridge' ? null : new FlatRoad(id, this.world.points.length, this.world.length);
     this.normal = this.world.points.map((_, k, points) => {
       const N = points.length,
-        A = points[(k + N - 1) % N],
-        B = points[(k + 1) % N];
+        A = points[this.world.open ? max(k - 1, 0) : (k + N - 1) % N],
+        B = points[this.world.open ? min(k + 1, N - 1) : (k + 1) % N];
       const x = A.z - B.z,
         z = B.x - A.x,
         n = Math.hypot(x, z);
@@ -252,7 +255,9 @@ export class Fallback {
   draw(s, g) {
     const { drawBody, drawDash } = this.vehicle,
       tw = this.course === 'freeway' || this.course === 'taiwan';
-    const ali = this.course === 'ali',
+    const tw21 = this.course === 'tw21',
+      half = this.world.width / 2,
+      ali = this.course === 'ali',
       eleven = this.course === 'east',
       cape = this.course === 'cape',
       alpine = this.course === 'hehuan',
@@ -293,6 +298,7 @@ export class Fallback {
       N = points.length,
       m = floor(s.index);
     const inland =
+      tw21 ||
       ali ||
       (eleven && !shore(wrap(m, N))) ||
       (cape && !onShore(wrap(m, N))) ||
@@ -335,7 +341,7 @@ export class Fallback {
       c.fillRect(0, horizon, W, H);
     }
     const sample = (i) => {
-      const k = wrap(i, N),
+      const k = this.world.open ? clamp(i, 0, N - 1) : wrap(i, N),
         p = points[k],
         { x: nx, z: nz } = this.normal[k];
       const x = p.x - X,
@@ -379,6 +385,7 @@ export class Fallback {
         k = A.k,
         far = B;
       B = A;
+      if (k === far.k) continue;
       if (max(A.d, far.d) < -0.4 || abs(A.r) > max(4, ((A.d * W) / F) * 0.59) + 33) continue;
       const P = project;
       const band = (x1, x2, y1, y2, color) => {
@@ -423,6 +430,7 @@ export class Fallback {
         c.closePath();
         c.fill();
       };
+      const bridge = tw21 && tw21Bridge(min(k, far.k));
       const inside = ridge && k >= 500 && k < 620;
       const express = tw && divided(this.world, k),
         near = n < 51;
@@ -492,8 +500,29 @@ export class Fallback {
         band(-22.55, -22.55, 0, 0.87, concrete);
       }
       for (const sign of [-1, 1]) {
-        const x = sign * 6.49;
-        if (express || speed || west || (eleven && river(k)))
+        const x = sign * (tw21 ? half - 0.01 : 6.49);
+        if (tw21) {
+          band(x, sign * 6.55, -0.01, -0.05, night ? '#38393b' : '#857e70');
+          if (bridge) {
+            const h = archHeight(k, bridge);
+            band(sign * 6, sign * 6, h, h + 0.54, night ? '#78392d' : '#cc502f');
+            if (k % 2 === 0 && h > 1 && A.d > 1) {
+              const [u, v, z] = P(A, sign * 6);
+              c.fillStyle = concrete;
+              c.fillRect(u - 0.06 * z, v - h * z, 0.12 * z, (h - 0.1) * z);
+            }
+          } else {
+            const h = max(0, hillside(k, sign)) * 4.7;
+            band(
+              sign * 6.55,
+              sign * 7.6,
+              -0.05,
+              h,
+              night ? '#393c42' : k % 3 ? '#969587' : '#848477',
+            );
+            band(sign * 7.6, sign * 21, h, h * 2.8, night ? '#273328' : '#52643b');
+          }
+        } else if (express || speed || west || (eleven && river(k)))
           band(x, sign * 7.7, -0.01, -0.01, night ? '#303442' : '#585957');
         else
           band(
@@ -504,7 +533,8 @@ export class Fallback {
             inside ? '#38373a' : night ? '#433a33' : '#867550',
           );
       }
-      band(-6.52, 6.52, 0, 0, inside ? '#25252a' : road);
+      const asphalt = tw21 ? half + 0.02 : 6.52;
+      band(-asphalt, asphalt, 0, 0, inside ? '#25252a' : road);
       if (speed) {
         if (near) {
           band(-4.17, -4.08, 0, 0, '#e6be77');
@@ -521,7 +551,7 @@ export class Fallback {
           c.lineTo(X, Y);
           c.stroke();
         }
-      } else if (ali || eleven || cape || beiyi || alpine) {
+      } else if (tw21 || ali || eleven || cape || beiyi || alpine) {
         for (const x of [-0.16, 0.16]) band(x - 0.073, x + 0.073, 0.01, 0.01, '#f9be24');
       } else if (k % 4 < 2) {
         if (express) {
@@ -529,14 +559,20 @@ export class Fallback {
           band(1.94, 2.09, 0, 0, lin);
         } else band(-0.073, 0.073, 0, 0, lin);
       }
-      if (((k === 0 && !tw) || (east && (k === EAST_START || k === EAST_END))) && A.d > 1) {
+      if (
+        (tw21
+          ? this.timingGates.has(k)
+          : (k === 0 && !tw) || (east && (k === EAST_START || k === EAST_END))) &&
+        A.d > 1
+      ) {
         const blend = (t) => ({
           ...A,
           d: A.d + (far.d - A.d) * t,
           r: A.r + (far.r - A.r) * t,
           y: A.y + (far.y - A.y) * t,
         });
-        for (let j = -12; j < 12; j++)
+        const tiles = tw21 ? 9 : 12;
+        for (let j = -tiles; j < tiles; j++)
           for (let row = 0; row < 3; row++) {
             const u = blend(row * 0.19),
               v = blend((row + 1) * 0.19),
@@ -549,7 +585,7 @@ export class Fallback {
           }
       }
       for (const sign of [-1, 1]) {
-        const x = sign * 7.35;
+        const x = sign * (tw21 ? this.world.barrier : 7.35);
         if (n < 30 && !inside) {
           if (express || speed) {
             band(sign * 0.61, sign * 1.18, 0, 0, '#0c0c1415');
@@ -563,7 +599,13 @@ export class Fallback {
           }
         }
         if (n < 88)
-          band(sign * 5.93, sign * 6.08, 0, 0, (tw || west) && sign < 0 ? '#ffcb40' : lin);
+          band(
+            sign * (tw21 ? half - 0.6 : 5.93),
+            sign * (tw21 ? half - 0.44 : 6.08),
+            0,
+            0,
+            (tw || west) && sign < 0 ? '#ffcb40' : lin,
+          );
         if (express && near && k % 4 === 3 && A.d > 2) {
           const [u, v, z] = P(A, sign * 2);
           c.fillStyle = night ? '#fff1b5' : '#d8d4be';
@@ -659,19 +701,21 @@ export class Fallback {
           band(sign * 4, 0, 7.2, 7.45, '#1c1e23');
           if (k % 4 < 2) band(sign * 3.37, sign * 3.79, 7.18, 7.18, '#ffe1ab');
         } else {
-          const coast = ali
-            ? false
-            : eleven
-              ? river(k) || (shore(k) && sign < 0)
-              : cape
-                ? onShore(k) && sign < 0
-                : beiyi
-                  ? overlook(k) && sign === -1
-                  : west
-                    ? overBay(k) || (k > 875 && k < 2113 && sign < 0)
-                    : tw
-                      ? this.course === 'taiwan' && k > 1720 && k < 3710 && sign === 1
-                      : sign === -1 && (k < 360 || k > 1260);
+          const coast = tw21
+            ? hillside(k, sign) < -0.34
+            : ali
+              ? false
+              : eleven
+                ? river(k) || (shore(k) && sign < 0)
+                : cape
+                  ? onShore(k) && sign < 0
+                  : beiyi
+                    ? overlook(k) && sign === -1
+                    : west
+                      ? overBay(k) || (k > 875 && k < 2113 && sign < 0)
+                      : tw
+                        ? this.course === 'taiwan' && k > 1720 && k < 3710 && sign === 1
+                        : sign === -1 && (k < 360 || k > 1260);
           const i = sign === 1 ? k : k + 10000;
           if (express || speed) furniture.verge(c, P, A, k, sign, night, W, t, this.quality);
           if (beiyi && sign < 0 && k >= 540 && k < 580) {
@@ -822,6 +866,7 @@ export class Fallback {
             (!cape || (!coast && !inlet(k) && !beach(k) && !cliff(k))) &&
             (!alpine || k < 167 || k > 2230) &&
             !garden &&
+            !bridge &&
             !speed &&
             (!west || (!coast && !(sign > 0 && k >= 30 && k <= 72))) &&
             k % (west ? 12 : express ? 7 : 3) === 0 &&
@@ -899,7 +944,7 @@ export class Fallback {
             const next = sample(k + dir * 5),
               curve = (next.rd * A.dd - next.dd * A.rd) * dir;
             if (sign * curve < 0) {
-              const [px, py, z] = P(A, sign * 8, 1.16);
+              const [px, py, z] = P(A, sign * (tw21 ? 6 : 8), 1.16);
               c.fillStyle = posts;
               c.fillRect(px - 0.09 * z, py, 0.18 * z, 1.22 * z);
               c.fillStyle = '#162331';
@@ -1010,6 +1055,7 @@ export class Fallback {
           }
         }
         furniture.portal(c, P, A, k, night);
+        if (tw21 && this.targets.has(k)) flatBonusGate(c, P, A, this.targets.get(k));
       } else if ((k === 24 || k === 650 || k === 1250) && A.d > 2) {
         const [x, y, z] = P(A);
         c.fillStyle = '#19232c';

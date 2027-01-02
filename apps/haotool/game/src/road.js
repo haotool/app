@@ -2,6 +2,7 @@ export const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 export const mix = (x, y, t) => x + (y - x) * t;
 export const wrap = (a, n) => ((a % n) + n) % n;
 export const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const railInset = { ali: 0.12, hehuan: 0.12, tw21: 0.1, beiyi: 0.08, west: 0.01, ridge: 0.06 };
 
 export class Road {
   points;
@@ -9,23 +10,15 @@ export class Road {
   width;
   spacing;
   length;
+  open;
   edge;
   guide;
   inset;
   constructor(data) {
     // Closest rendered steel crest vs. nominal rail, plus body roll clearance.
-    this.inset =
-      0.045 +
-      (data.id === 'ali' || data.id === 'hehuan'
-        ? 0.12
-        : data.id === 'beiyi'
-          ? 0.08
-          : data.id === 'west'
-            ? 0.01
-            : !data.id || data.id === 'ridge'
-              ? 0.06
-              : 0);
+    this.inset = 0.045 + (railInset[data.id || 'ridge'] ?? 0);
     this.points = data.points;
+    this.open = !!data.open || data.id === 'tw21';
     this.length = data.length;
     this.width = data.width;
     this.edge = data.barrier ?? 7.35;
@@ -34,22 +27,25 @@ export class Road {
     this.guide = new Float64Array(this.n);
     for (let i = 0; i < this.n; i++) {
       const k = Math.abs(angle(this.at(i + 3).a - this.at(i - 3).a)) / (6 * this.spacing);
-      this.guide[i] = Math.min(84, Math.sqrt(8.9 / Math.max(k, 0.0001)));
+      this.guide[i] = Math.min(data.guideSpeed ?? 84, Math.sqrt(8.9 / Math.max(k, 0.0001)));
     }
-    for (let i = 2 * this.n - 1; i >= 0; i--)
+    // On a stage, corners near the start must not slow the car at the finish.
+    for (let i = this.open ? this.n - 2 : 2 * this.n - 1; i >= 0; i--)
       this.guide[i % this.n] = Math.min(
         this.guide[i % this.n],
         Math.sqrt(this.guide[(i + 1) % this.n] ** 2 + 15 * this.spacing),
       );
   }
   at(idx, offset = 0) {
-    const i = wrap(Math.floor(idx), this.n),
-      f = idx - Math.floor(idx),
+    if (this.open) idx = clamp(idx, 0, this.n - 1);
+    const base = Math.floor(idx),
+      i = this.open ? Math.min(base, this.n - 2) : wrap(base, this.n),
+      f = idx - (this.open ? i : base),
       pts = this.points;
     const p = pts[i],
       q = pts[(i + 1) % this.n],
-      m = pts[wrap(i - 1, this.n)],
-      o = pts[(i + 2) % this.n];
+      m = pts[this.open ? Math.max(0, i - 1) : wrap(i - 1, this.n)],
+      o = pts[this.open ? Math.min(this.n - 1, i + 2) : (i + 2) % this.n];
     const dx = mix(q.x - m.x, o.x - p.x, f),
       dz = mix(q.z - m.z, o.z - p.z, f),
       dy = mix(q.y - m.y, o.y - p.y, f);
@@ -65,9 +61,13 @@ export class Road {
     };
   }
   project(x, z, last) {
+    if (this.open) last = clamp(last, 0, this.n - 1);
     let best = Infinity,
       idx = last;
-    for (let i = Math.floor(last) - 3; i <= Math.floor(last) + 3; i++) {
+    const base = Math.floor(last),
+      first = this.open ? Math.max(0, base - 3) : base - 3,
+      end = this.open ? Math.min(this.n - 2, base + 3) : base + 3;
+    for (let i = first; i <= end; i++) {
       const p = this.points[wrap(i, this.n)],
         q = this.points[wrap(i + 1, this.n)];
       const dx = q.x - p.x,

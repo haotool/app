@@ -389,7 +389,7 @@
   }
 }
 
-/* Two rows of five keep all ten events accessible with either thumb. */
+/* Keep the two rows of circuit events below the mountain stages. */
 @media (orientation: landscape) and (max-height: 540px) {
   #panel[data-screen='events'] .events {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -399,7 +399,7 @@
     justify-content: center;
     text-align: center;
     padding: 3px !important;
-    min-height: clamp(50px, calc(44dvh - 75px), 94px);
+    min-height: clamp(48px, calc(43dvh - 98px), 90px);
   }
   #panel[data-screen='events'] .events button.event small {
     font: 600 clamp(10px, 1.55vw, 13px) Digits;

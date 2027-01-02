@@ -1,4 +1,4 @@
-/* global self, URL, caches, fetch */
+/* global self, URL, caches, fetch, Response */
 // Only this game controls its cache. Do not touch the root site's Workbox entries.
 const prefix = 'haotool-revuelto-';
 const name = prefix + '__REV__';
@@ -46,6 +46,10 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     u.search = '';
     u.hash = '';
+    if (u.href === url('time-trial/') || u.href === url('time-trial/index.html')) {
+      event.respondWith(Response.redirect(url('?track=tw21&event=tw21')));
+      return;
+    }
     if (u.href === url('index.html')) u.href = shell[0];
   }
   if (!shell.includes(u.href)) return;
