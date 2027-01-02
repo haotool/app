@@ -8,6 +8,10 @@ import {
   crestShelter,
   station,
   canal,
+  forestJunction,
+  overlook,
+  countyLine,
+  villageEntry,
 } from './tw21Streets.js';
 
 const shops = ['鮮果・山產', '高山茶', '農產行', '山城咖啡'];
@@ -136,12 +140,116 @@ function trafficSign(c, label) {
   }
 }
 
+// Use the final three slots of the street sheet. Local offsets leave the
+// line of travel clear and put the county marker on the bridge railing.
+const landmarks = new Map([
+  [forestJunction + 3, { tile: 21, x: -8.1, y: 1.42, width: 3.6, height: 1.14 }],
+  [countyLine, { tile: 22, x: 6.24, y: 2.07, width: 1.02, height: 2.08 }],
+  [villageEntry, { tile: 23, x: 6.39, y: 0.95, width: 1.38, height: 3.3 }],
+]);
+
+function landmarkFace(c, tile) {
+  const green = '#075643';
+  const white = '#f3f1dc';
+  c.fillStyle = white;
+  if (tile === 21) {
+    c.fillRect(0, 0, 256, 256);
+    c.fillStyle = '#503924';
+    c.fillRect(5, 12, 246, 232);
+    c.fillStyle = white;
+    c.scale(1, 3);
+    c.font = 'bold 36px "Noto Sans CJK TC", sans-serif';
+    c.fillText('← 白毛山林道', 128, 31, 225);
+    c.font = 'bold 15px sans-serif';
+    c.fillText('Baimaoshan Forest Road', 128, 61, 216);
+    return;
+  }
+  const village = tile === 23;
+  if (village) {
+    // Oval landscape badge above the narrow village name board.
+    c.beginPath();
+    c.ellipse(128, 44, 122, 38, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#39829e';
+    c.beginPath();
+    c.ellipse(128, 44, 105, 32, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#31534f';
+    c.beginPath();
+    c.moveTo(36, 53);
+    c.lineTo(85, 30);
+    c.lineTo(136, 46);
+    c.lineTo(186, 29);
+    c.lineTo(215, 53);
+    c.closePath();
+    c.fill();
+  }
+  const x = village ? 55 : 0;
+  const y = village ? 85 : 0;
+  c.fillStyle = white;
+  c.fillRect(x, y, 256 - x * 2, 256 - y);
+  c.fillStyle = green;
+  c.fillRect(x + 6, y + 3, 244 - x * 2, 250 - y);
+  c.fillStyle = white;
+  c.scale(2, 1);
+  const name = village ? '國姓鄉長福村' : '南投縣';
+  c.font = 'bold ' + (village ? 23 : 58) + 'px "Noto Sans CJK TC", sans-serif';
+  for (let j = 0; j < name.length; j++)
+    c.fillText(name[j], 64, village ? 102 + 26 * j : 42 + 64 * j);
+  if (!village) {
+    c.font = 'bold 16px sans-serif';
+    c.fillText('Nantou', 64, 212);
+    c.fillText('County', 64, 232);
+  }
+}
+
+function mountainVerge(w, i, post, street, steel) {
+  const marker = landmarks.get(i);
+  if (marker) {
+    const { tile, x, y, width, height } = marker;
+    const base = i === countyLine ? 1.2 : -0.2;
+    if (i === countyLine) post(i, 5.94, 1.16, 0.73, 0.11, 0.13, 0x939d9e);
+    for (const dx of tile === 21 ? [-1.14, 1.14] : [0])
+      post(i, x + dx, base, 0.13, y - base + height * 0.58, 0.13, 0x899394);
+    const p = (s, t) => w.at(i - 0.07, x + (s * width) / 2, y + t * height);
+    decal(street, tile, p(-1, 0), p(1, 0), p(1, 1), p(-1, 1));
+  }
+  if (i === forestJunction) {
+    // Flared entrance tapering to a one-lane uphill spur.
+    const p = (x, dz, h) => w.at(i + dz, x, h);
+    steel.quad(p(-5.1, -1, -0.01), p(-5.1, 2, -0.01), p(-23, 2.6, 0.7), p(-23, 0.5, 0.7), 0x737376);
+    for (const s of [0, 1]) {
+      const a = s ? 1.8 : -0.8,
+        b = s ? 2.42 : 0.68;
+      steel.quad(
+        p(-5.1, a, 0.018),
+        p(-5.1, a + 0.06, 0.018),
+        p(-23, b + 0.06, 0.734),
+        p(-23, b, 0.734),
+        0xf7f3df,
+      );
+    }
+  }
+  if (i === overlook) {
+    // Follow the 7% descent instead of floating a single flat box above it.
+    for (let j = -5; j <= 5; j++) {
+      post(i + j, -9, -0.33, 6, 0.31, 2.5, 0xb7a182);
+      for (const y of [0.46, 0.91]) post(i + j, -11.6, y, 0.16, 0.12, 2.5, 0x865f40);
+      post(i + j, -11.6, -0.06, 0.21, 1.17, 0.21, 0x624536);
+    }
+    for (const j of [-2.5, 2.5]) {
+      post(i + j, -9.6, 0.39, 0.64, 0.14, 3.12, 0x875436);
+      for (const dz of [-0.47, 0.47]) post(i + j + dz, -9.6, -0.05, 0.58, 0.46, 0.25, 0x64584d);
+    }
+  }
+}
+
 // One 4×6 RGBA sheet shared by all the villages. Alpha cut-outs keep round
 // and triangular signs legible without introducing a draw call per sign.
 export function streetAtlas(c) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  for (let tile = 0; tile < 21; tile++) {
+  for (let tile = 0; tile < 24; tile++) {
     c.save();
     c.translate((tile % 4) * 256, Math.floor(tile / 4) * 256);
     if (tile < 4) facade(c, tile);
@@ -164,7 +272,8 @@ export function streetAtlas(c) {
       c.font = 'bold 40px "Noto Sans CJK TC", sans-serif';
       c.scale(1, 5);
       c.fillText('白 冷 圳 五 號 渡 槽', 128, 25, 247);
-    } else trafficSign(c, signs[tile - 8]);
+    } else if (tile >= 21) landmarkFace(c, tile);
+    else trafficSign(c, signs[tile - 8]);
     c.restore();
   }
 }
@@ -224,46 +333,97 @@ function warning(w, i, label, street, post) {
   decal(street, 8 + signs.indexOf(label), p(-r, h), p(r, h), p(r, h + 1.48), p(-r, h + 1.48));
 }
 
-function tripod(w, i, steel, post) {
-  const x = 6.16;
-  for (const [dx, dz] of [
-    [-0.5, -0.38],
-    [0.5, -0.38],
-    [0, 0.55],
-  ]) {
-    const foot = w.at(i + dz / 2.5, x + dx, -0.05),
-      head = w.at(i, x, 1.41);
-    steel.quad(
-      foot,
-      head,
-      head.clone().setX(head.x + 0.064),
-      foot.clone().setX(foot.x + 0.064),
-      0x202932,
-    );
-    steel.quad(
-      foot,
-      head,
-      head.clone().setZ(head.z + 0.064),
-      foot.clone().setZ(foot.z + 0.064),
-      0x202932,
+// Concentric faceted lens barrel, retainer and coated glass. Reuse the
+// existing roadside batch, including the two downstream-facing video units.
+function lens(w, steel, index, x, y, radius, facing) {
+  const profile = [
+    [1, 0, 0x252e36],
+    [1, 0.8, 0x697680],
+    [0.84, 0.8, 0x10151b],
+    [0.72, 0.67, 0x236281],
+    [0.49, 0.71, 0x102232],
+    [0, 0.76],
+  ];
+  function point(segment, [r, depth]) {
+    const a = (segment * Math.PI) / 8;
+    return w.at(
+      index + (facing * depth * radius) / 2.5,
+      x + radius * r * Math.cos(a),
+      y + radius * r * Math.sin(a),
     );
   }
-  post(i, x + 0.25, 0.112, 0.98, 0.007, 0.64, 0x6c6a65);
-  post(i, x, 1.32, 0.56, 0.13, 0.5, 0x292b30);
-  post(i, x, 1.45, 0.74, 0.54, 0.63, 0xffaa27);
-  post(i - 0.13, x, 1.51, 0.62, 0.42, 0.15, 0x222834);
-  post(i - 0.18, x - 0.12, 1.55, 0.27, 0.3, 0.19, 0x0b1012);
-  post(i - 0.22, x - 0.12, 1.6, 0.17, 0.18, 0.1, 0x4889b5);
-  post(i - 0.17, x + 0.17, 1.66, 0.13, 0.13, 0.1, 0xfbf8de);
+  for (let j = 0; j < 16; j++) {
+    for (let k = 0; k < profile.length - 1; k++) {
+      const from = profile[k],
+        to = profile[k + 1];
+      const glint = k === 3 && (j === 5 || j === 6);
+      steel.quad(
+        point(j, from),
+        point(j + 1, from),
+        point(j + 1, to),
+        point(j, to),
+        glint ? 0xa0d7f0 : from[2],
+      );
+    }
+  }
 }
 
-function cctv(i, post) {
+function tripod(w, i, steel, post) {
+  const x = 6.24;
+  const legs = [
+    [-0.46, -0.31],
+    [0.47, -0.26],
+    [-0.14, 0.52],
+  ];
+  // The curb at this station is 11 cm above the road. Place rubber feet
+  // on its surface and tie the telescoping legs into a central spreader.
+  for (const [dx, dz] of legs) {
+    const pos = (t, u = 0, z = 0) => w.at(i + (dz * t + z) / 2.5, x + dx * t + u, 1.33 - 1.2 * t);
+    for (const [start, end, width, colour] of [
+      [0, 0.55, 0.034, 0x29333c],
+      [0.55, 0.62, 0.043, 0x171e27],
+      [0.62, 1, 0.023, 0x929ba0],
+    ]) {
+      steel.quad(pos(start, -width), pos(start, width), pos(end, width), pos(end, -width), colour);
+      steel.quad(
+        pos(start, 0, -width),
+        pos(start, 0, width),
+        pos(end, 0, width),
+        pos(end, 0, -width),
+        colour,
+      );
+    }
+    post(i + dz / 2.5, x + dx, 0.094, 0.09, 0.07, 0.09, 0x24282b);
+    const centre = w.at(i, x, 0.78);
+    steel.quad(pos(0.59), pos(0.56), centre, centre.clone().setY(0.04 + centre.y), 0x354149);
+  }
+  post(i, x, 0.76, 0.072, 0.63, 0.072, 0x565c61);
+  post(i, x, 1.27, 0.34, 0.14, 0.31, 0x292b30);
+  post(i, x, 1.41, 0.65, 0.48, 0.56, 0xef9c17);
+  post(i - 0.112, x, 1.46, 0.56, 0.38, 0.055, 0x242d36);
+  post(i - 0.05, x, 1.87, 0.69, 0.05, 0.79, 0xffbb38);
+  post(i, x, 1.91, 0.26, 0.05, 0.07, 0x242d36);
+  for (const side of [-1, 1]) {
+    for (let slot = 0; slot < 5; slot++)
+      post(i - 0.05 + slot * 0.024, x + side * 0.325, 1.54, 0.012, 0.15, 0.024, 0x433b2b);
+    post(i - 0.125, x + side * 0.29, 1.46, 0.026, 0.36, 0.022, 0x5c6266);
+  }
+  lens(w, steel, i - 0.12, x - 0.105, 1.65, 0.141, -1);
+  post(i - 0.128, x + 0.15, 1.57, 0.157, 0.157, 0.073, 0x14191e);
+  for (const y of [1.59, 1.63, 1.67]) post(i - 0.145, x + 0.15, y, 0.121, 0.031, 0.014, 0xfff9df);
+}
+
+function cctv(w, i, steel, post) {
+  if (tw21Bridge(i)) post(i, -6.05, -0.48, 0.97, 0.56, 0.84, 0x858684);
   post(i, -6.21, -0.15, 0.26, 7, 0.26, 0x949ea2);
   post(i, -5.18, 6.58, 2.32, 0.17, 0.21, 0xd4d7ce);
   post(i, -4.23, 6.02, 0.15, 0.62, 0.12, 0xb5bfbb);
   post(i, -4.23, 5.69, 0.44, 0.39, 0.84, 0xdadcd5);
   post(i + 0.17, -4.23, 5.72, 0.35, 0.3, 0.1, 0x17212b);
-  post(i + 0.197, -4.23, 5.79, 0.16, 0.16, 0.08, 0x376077);
+  lens(w, steel, i + 0.187, -4.23, 5.87, 0.123, 1);
+  post(i, -6.21, 2.54, 0.68, 0.09, 0.64, 0xa4acad);
+  post(i - 0.117, -6.21, 1.93, 0.52, 0.55, 0.03, 0x8a9398);
+  for (const h of [2.16, 2.24, 2.32]) post(i - 0.125, -6.21, h, 0.33, 0.028, 0.03, 0x3a4347);
   post(i + 0.06, -4.23, 6.05, 0.53, 0.09, 1.18, 0xe3e6db);
   post(i, -6.21, 1.8, 0.61, 0.78, 0.56, 0x667076);
 }
@@ -303,10 +463,11 @@ function powerLine(w, i, steel, post) {
 
 export function streetScene(w, lo, hi, post, steel, street) {
   for (let i = lo; i < hi; i++) {
+    mountainVerge(w, i, post, street, steel);
     if (i % POLE_INTERVAL === 0 && !tw21Bridge(i)) powerLine(w, i, steel, post);
     if (houses.has(i)) house(w, i, houses.get(i), street, post);
     if (roadSigns.has(i)) warning(w, i, roadSigns.get(i), street, post);
-    if (trafficCameras.has(i)) cctv(i, post);
+    if (trafficCameras.has(i)) cctv(w, i, steel, post);
     if (i === TW21_CAMERA.index) tripod(w, i, steel, post);
     if (i === canal) aqueduct(w, i, post, street, steel);
     if (i === templeJunction) templeGate(w, i, post, street, steel);
@@ -328,10 +489,13 @@ export function streetScene(w, lo, hi, post, steel, street) {
 export function flatStreet(c, P, A, night, atlas) {
   const i = A.k;
   const pole = i % POLE_INTERVAL === 0 && !tw21Bridge(i);
+  const landmark = landmarks.get(i);
   const model = houses.get(i),
     sign = roadSigns.get(i);
   if (
     !pole &&
+    !landmark &&
+    i !== overlook &&
     !model &&
     !sign &&
     !trafficCameras.has(i) &&
@@ -356,6 +520,20 @@ export function flatStreet(c, P, A, night, atlas) {
     c.fillStyle = color;
     c.fillRect(x, y, w, h);
   };
+  if (landmark) {
+    const { tile: id, x, y, width, height } = landmark;
+    place(x, () => {
+      const base = i === countyLine ? 1.2 : 0;
+      for (const dx of id === 21 ? [-1.14, 1.14] : [0])
+        rect('#83918c', dx - 0.07, -y - 0.5, 0.14, y + 0.5 - base);
+      tile(id, -width / 2, -y - height, width, height);
+    });
+  }
+  if (i === overlook)
+    place(-9.6, () => {
+      for (const x of [-1.3, 1.3]) rect('#64584d', x - 0.12, -0.44, 0.24, 0.44);
+      rect('#875436', -1.6, -0.55, 3.2, 0.16);
+    });
   if (model)
     place(model.side * 14, () => {
       const { floors, style } = model;
@@ -404,6 +582,7 @@ export function flatStreet(c, P, A, night, atlas) {
     });
   if (trafficCameras.has(i))
     place(-6.21, () => {
+      if (tw21Bridge(i)) rect('#858684', -0.33, -0.08, 0.97, 0.56);
       rect('#787e83', -0.14, -6.75, 0.28, 6.75);
       rect('#bfcbc8', -0.14, -6.75, 2.44, 0.2);
       rect('#c7d1cc', 1.79, -6.55, 0.48, 0.88);
@@ -418,10 +597,22 @@ export function flatStreet(c, P, A, night, atlas) {
       c.lineTo(0, -1.42);
       c.lineTo(0.52, 0);
       c.stroke();
-      rect('#ffae28', -0.38, -2, 0.76, 0.56);
-      rect('#19202a', -0.32, -1.95, 0.64, 0.43);
-      rect('#5093a9', -0.21, -1.85, 0.23, 0.22);
-      rect('#fff8d5', 0.13, -1.83, 0.12, 0.12);
+      rect('#444952', -0.03, -1.4, 0.06, 1.25);
+      rect('#ffae28', -0.33, -1.9, 0.66, 0.49);
+      rect('#19202a', -0.28, -1.84, 0.56, 0.38);
+      rect('#ffc040', -0.35, -1.92, 0.7, 0.05);
+      for (const [radius, tint] of [
+        [0.141, '#758799'],
+        [0.119, '#0c171d'],
+        [0.095, '#306187'],
+        [0.062, '#132735'],
+      ]) {
+        c.fillStyle = tint;
+        c.beginPath();
+        c.arc(-0.105, -1.65, radius, 0, 2 * Math.PI);
+        c.fill();
+      }
+      rect('#fff8d5', 0.09, -1.71, 0.12, 0.12);
     });
 }
 

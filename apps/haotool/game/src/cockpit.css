@@ -195,6 +195,14 @@
   font-weight: 650;
   letter-spacing: 0.06em;
 }
+#panel .pauseTitle time {
+  display: inline-block;
+  margin-inline-start: 0.85em;
+  color: var(--ice);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
 #panel .card .pauseMenu button,
 #panel .settingsDesk button {
   gap: 8px;

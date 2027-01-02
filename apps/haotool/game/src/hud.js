@@ -270,7 +270,10 @@ export function createHUD(road, event) {
       turnInfo(cues[ix], s.speed, s.wet);
     cue.hidden = !next;
     if (next) {
-      label('bendDirection', next.arrow);
+      const arrow = $('bendDirection');
+      const direction = next.right ? '右彎' : '左彎';
+      if (arrow.getAttribute('aria-label') !== direction)
+        arrow.setAttribute('aria-label', direction);
       label('bendDistance', next.text);
       label('bendSequence', next.then);
       if (cue.dataset.risk !== next.risk) cue.dataset.risk = next.risk;

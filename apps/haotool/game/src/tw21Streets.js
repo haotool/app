@@ -78,6 +78,8 @@ for (const [a, b] of hamlets) {
   for (let i = a + 3; i < b - 2; i += 5) {
     if (i % 7 === 0 || (i > station(255) && i < station(400) && i % 3 !== 0)) continue;
     const side = i % 3 === 0 ? -1 : 1;
+    // The school sign projects across the frontage. Reserve its sightline.
+    if (side < 0 && Math.abs(i - station(17746)) < 3) continue;
     houses.set(i, { side, floors: 2 + (i % 4 === 1 ? 2 : i % 2), style: i % 4 });
   }
 }
@@ -88,5 +90,57 @@ houses.set(station(202.5), { side: -1, floors: 4, style: 1 });
 houses.set(station(215), { side: -1, floors: 3, style: 3 });
 
 export const templeJunction = station(685);
-export const crestShelter = station(6900);
 export const canal = station(1100);
+
+// Forestry Agency trailhead and THB sightline improvement. The openings,
+// furniture and sign sizes are scenery approximations, not drivable branches.
+// Projecting the published TWD97 entrance (237441, 2670459) onto the
+// smoothed road gives 7.32–7.33 km, near the historical 7.5 km designation.
+export const forestJunction = station(7325);
+export const crestShelter = station(7310);
+export const overlook = station(10700);
+export const bendMirror = station(7000);
+const gardenStart = station(11700);
+const gardenEnd = station(11900);
+export const floweringVerge = (i) => i >= gardenStart && i < gardenEnd;
+export const countyLine = station(17463);
+export const villageEntry = station(17505);
+
+// The public road photos show a row of arcades opposite the village marker.
+for (const [offset, style] of [
+  [-3, 2],
+  [2, 3],
+  [7, 0],
+]) {
+  houses.set(villageEntry + offset, { side: -1, floors: style === 3 ? 4 : 2, style });
+}
+
+// Distances are in 2.5 m road samples. Grade both banks into their opening
+// and reserve a wider sightline than the break in the guardrail.
+export const sideRoad = (i, side) =>
+  side < 0 ? Math.abs(i - forestJunction) < 2 : Math.abs(i - templeJunction) < 5;
+export const clearVerge = (i, side) =>
+  side < 0
+    ? Math.abs(i - forestJunction) <= 9 || Math.abs(i - overlook) <= 16 || floweringVerge(i)
+    : Math.abs(i - templeJunction) < 6;
+export function vergeGrade(i, side) {
+  const edge =
+    side < 0
+      ? Math.min(
+          Math.abs(i - forestJunction) - 9,
+          Math.abs(i - overlook) - 9,
+          Math.max(gardenStart - i, i - gardenEnd),
+        )
+      : Math.abs(i - templeJunction) - 5;
+  return Math.min(1, Math.max(0, edge / 6));
+}
+
+// Southbound marker sides from the 2019 route photo series. For the missing
+// 11 km view retain the right-hand placement from the original scene.
+const leftPosts = new Set([2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17]);
+export const kilometrePosts = new Map(
+  Array.from({ length: 22 }, (_, km) => [
+    station(km * 1000),
+    { km, x: leftPosts.has(km) ? -6.06 : 6.06 },
+  ]),
+);

@@ -62,7 +62,7 @@ scripts/              generate-sitemap.js（prebuild）、postbuild.js
 首頁與工具總覽的遊戲卡片開啟 `/revuelto-drive/`。遊戲 5.2 提供 11 款車、10 條路線、14 種賽事選項，另有 5 公里極速測試直道。9 條環狀路線可使用隨機車流。台 21 線採單向山道計時，與其他路線共用車庫、WebGL 2、物理、天候、操控與重播。
 
 - 「選擇賽道」先預覽遊戲道路的立體投影，按「選用賽道」才會套用。選台 21 線會進入全程，從山道切回其他路線時恢復自由計時。
-- 「賽事模式」分為山道計時、自由與對決、特色挑戰。山道卡片依各段海拔範圍縮放，數字為起訖海拔。自由與對決會顯示適用的環狀路線，點選車流量即選用對應自由計時。特色挑戰會套用卡片所列道路。
+- 「賽事模式」分為山道計時、自由與對決、特色挑戰。山道卡片依各段海拔範圍縮放，數字為起訖海拔，菱形為中途計時點。賽道預覽依目前模式顯示單圈或零碰撞全程最佳。自由與對決會顯示適用的環狀路線，點選車流量即選用對應自由計時。特色挑戰會套用卡片所列道路。
 - 用方向鍵或 WASD 操駕，空白鍵甩尾，Esc 暫停。手機建議橫握，可同時操作轉向、油門和甩尾。傾斜操控需 HTTPS、感測器與使用者授權，並須同步部署 security-headers Worker 的文件權限。
 - 分享網址如 `/revuelto-drive/?car=emira&track=west&event=race` 會還原車款、路線和模式。社群預覽共用一張封面。若裝置繪圖效能不足，可開啟 `/revuelto-drive/?lite` 使用 Canvas。
 - 主遊戲的 Service Worker 限於遊戲目錄。首次連線載入後，待安裝說明顯示離線就緒即可斷網重開。舊書籤 `time-trial/` 會導向主遊戲的台 21 線。成績存在目前瀏覽器，舊 Sites 網域的本機紀錄無法跨網域讀取。
@@ -75,7 +75,8 @@ scripts/              generate-sitemap.js（prebuild）、postbuild.js
 - 道路線形依內政部國土測繪中心[國道及省道道路中線](https://data.gov.tw/dataset/73232)（2026-11-10，[政府資料開放授權條款第 1 版](https://data.gov.tw/license)）加工。以 TWD97 / TM2 121 取出約 20.97 公里中線，對齊里程、平滑急彎後按 10 公尺取方向，遊戲每 2.5 公尺取樣。兩端各有 200 公尺緩衝，不計入 21 公里賽程。
 - 沿用[交通小幫手里程牌](https://taiwanhelper.com/road/tw21?km=7)的 22 個海拔值，以單調三次插值重建坡度。部分急彎放寬後與原中線偏差可達約 51 公尺。實際行駛採遊戲線形。山谷、店面、路牌、植被及挑戰門為遊戲美術，並非逐棟測繪，請勿用於導航。
 - 以中線的 `BRITUNNAME` 欄位與里程牌推估 14 處橋段，對齊遊戲道路取樣。參照[臺中市政府福興吊橋紀錄](https://www.taichung.gov.tw/941403/post)、[沿線影像](https://mnya.tw/yo/word/899.html)、[公路局白冷圳五號渡槽](https://drivetaiwan.thb.gov.tw/tw/cp-3-7691-4263f-1.html)重建天福大橋旁的人行吊橋與約 1.1 公里的渡槽。影像僅供比對，不隨遊戲發布。
-- 依[公路局省道交控路側設備資料](https://data.gov.tw/dataset/29817)的 RoadID 300210 放置 0.350、17.400 公里的路況攝影機。2027-01-02 核對[警政署測速執法設置點](https://data.gov.tw/dataset/7320)，本段未比對到固定測速桿。長福國小附近的腳架參考[埔里分局歷史測速公告](https://www.ncpd.gov.tw/sub/latestevent/Details.aspx?Parser=9,23,959,305,332,,4404)及縣警局非固定式測照表，以 17.9 公里模擬 17.9–18 公里區域。設備僅供場景辨識，沒有實況串流或執法功能。
+- 依[公路總局 109 年年報，頁 34](https://ws.thb.gov.tw/Download.ashx?n=MTA55bm05bm05aCxLnBkZg%3D%3D&u=LzAwMS9VcGxvYWQvNDU4L3JlbGZpbGUvMTMzNDIvNzM1NjQvODliMjAxNDEtZmI4MC00NWFhLTk5NTQtMGEzODhiZjE4OTI0LnBkZg%3D%3D#page=35)、[林業署白毛山林道](https://www.forest.gov.tw/0003326)及[公路局景觀路段](https://thbu2.thb.gov.tw/cp.aspx?n=4569)比對休憩驛站、林道岔路、花帶與長福橋。林道入口依起點座標投影在遊戲 7.325 公里，與文字描述的 7.5 公里有差距。縣界牌位置為示意。公里牌左右側參照[沿線照片](https://www.mobile01.com/topicdetail.php?f=416&t=5708670)，缺少 11 公里的對照影像，該處沿用右側。
+- 依[公路局省道交控路側設備資料](https://data.gov.tw/dataset/29817)的 RoadID 300210 放置 0.350、17.400 公里的路況攝影機。2027-01-02 核對[警政署測速執法設置點](https://data.gov.tw/dataset/7320)，本段未比對到固定測速桿。長福國小附近的腳架參考[埔里分局歷史測速公告](https://www.ncpd.gov.tw/sub/latestevent/Details.aspx?Parser=9,23,959,305,332,,4404)及[縣警局非固定式測照表](https://www.ncpd.gov.tw/df_ufiles/c/%E5%9B%BA%E5%AE%9A%E5%BC%8F%2B%E9%9D%9E%E5%9B%BA%E5%AE%9A%E5%BC%8F%E7%B8%BD%E8%A1%A81081202.pdf#page=2)，以 17.9 公里模擬 17.9–18 公里區域。設備僅供場景辨識，沒有實況串流或執法功能。
 
 ### 開發與驗證
 

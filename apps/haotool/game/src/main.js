@@ -48,7 +48,7 @@ import {
   turboModes,
   strategies,
 } from './sim.js';
-import { Session, saved, save, recordScope } from './session.js';
+import { Session, saved, save, previewRecord } from './session.js';
 import { Sound } from './sound.js';
 import { $, createHUD, clock } from './hud.js';
 const btn = (action, label, on = false) =>
@@ -511,9 +511,8 @@ function start() {
       ? eventCourse('practice', saved('circuit', 'freeway'))
       : course;
   function bestTime(id, mode = id) {
-    const key = recordScope(eventCourse(mode, id), carType, mode, density);
-    const pb = saved(key + (weather ? 'wet' : 'dry'), 0);
-    return Number.isFinite(pb) && pb > 0 ? clock(pb) : '';
+    const pb = previewRecord(eventCourse(mode, id), carType, mode, density, weather);
+    return pb ? clock(pb) : '';
   }
   function panel(p) {
     demo = null;
@@ -581,9 +580,9 @@ function start() {
         ? '  全準點最佳 ' + clock(r.perfectBest)
         : '  準時過三站'
       : r.race && r.cleanBest
-        ? '  零碰撞最佳 ' + clock(r.cleanBest)
+        ? '  零碰撞全程 ' + clock(r.cleanBest)
         : r.best
-          ? '  最佳 ' +
+          ? (r.race || r.traffic ? '  單圈最佳 ' : '  最佳 ') +
             (r.driftRun ? r.best + ' 分' : r.sprint ? r.best.toFixed(1) + ' km/h' : clock(r.best))
           : '';
     const replay = r.frames.length > 2 ? btn('replay', glyph('replay') + '重播') : '';
@@ -724,15 +723,18 @@ function start() {
         viewPicker +
         row(goBack),
       pause:
-        '<h2>已暫停</h2><p>' +
+        '<h2 class="pauseTitle">已暫停<time>' +
+        clock(r.total) +
+        '</time></h2><p>' +
         course.name +
         '  ' +
         (r.cruise ? '車流・' + densityLabel[density] : events[event][0]) +
         best +
         (r.flying?.best ? '  雙門最佳 ' + r.flying.best.toFixed(3) + ' 秒' : '') +
-        '  甩尾 ' +
-        Math.floor(r.driftRun?.score ?? c.driftScore) +
-        ' 分</p><div class="pauseMenu">' +
+        (r.pointToPoint
+          ? ` · 綠門 ${r.targets.filter(Boolean).length}/${r.stage.targets.length} · 撞欄 ${c.hits} 次${r.valid ? '' : ' · 本次不列入紀錄'}`
+          : ' · 甩尾 ' + Math.floor(r.driftRun?.score ?? c.driftScore) + ' 分') +
+        '</p><div class="pauseMenu">' +
         btn('resume', glyph('go') + '繼續駕駛', true) +
         btn('reset', glyph('reset') + '回正') +
         btn('restart', glyph('restart') + '重新開始') +
@@ -850,8 +852,12 @@ function start() {
     if (a.startsWith('preview-')) {
       preview = courseFor(a.slice(8));
       panel('courses');
-      // On a short stacked layout the confirmation can scroll above the list.
-      if (touch && $('content').scrollTop > 0) $('content').scrollTop = 0;
+      // On short screens keep the primary action and the keyboard focus together.
+      const apply = $('content').querySelector('.routeFocus button');
+      if ($('content').scrollTop > 0) {
+        $('content').scrollTop = 0;
+        apply.focus({ preventScroll: true });
+      }
       return;
     }
     if (a.startsWith('tab-')) {

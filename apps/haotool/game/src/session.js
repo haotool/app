@@ -43,6 +43,15 @@ export function recordScope(course, vehicle, event, density = 0) {
     return base + 'cruise.' + density + '.';
   return base;
 }
+// A race shares lap times with practice. Only a clean finish stores the full race time.
+export function raceRecordKey(key) {
+  return key + '.cleanRace';
+}
+export function previewRecord(course, vehicle, mode, density, wet) {
+  const key = recordScope(course, vehicle, mode, density) + (wet ? 'wet' : 'dry');
+  const time = saved(mode === 'race' ? raceRecordKey(key) : key, 0);
+  return Number.isFinite(time) && time > 0 ? time : null;
+}
 export class Session {
   constructor(
     road,
@@ -119,7 +128,7 @@ export class Session {
     this.timeTrial = this.event === 'practice' && !this.cruise;
     if (course.id === 'freeway' && this.timeTrial) this.loadFlying(wet);
     this.contacts = 0;
-    this.cleanBest = race ? saved(this.recordKey(wet) + '.cleanRace', 0) : 0;
+    this.cleanBest = race ? saved(raceRecordKey(this.recordKey(wet)), 0) : 0;
     this.others = race
       ? [this.make(2, -2.4, wet), this.make(5, 2.4, wet), this.make(8, -2.4, wet)]
       : [];
@@ -206,7 +215,7 @@ export class Session {
     this.ghost.reload(wet);
     this.loadBest(wet);
     this.paceGap = null;
-    if (this.race) this.cleanBest = saved(this.recordKey(wet) + '.cleanRace', 0);
+    if (this.race) this.cleanBest = saved(raceRecordKey(this.recordKey(wet)), 0);
     if (this.driftRun) this.loadDriftTarget();
   }
   loadDriftTarget() {
@@ -437,7 +446,7 @@ export class Session {
         this.done = true;
         if (this.race) {
           this.clean = !this.contacts && !c.hits && this.splits.every((s) => s.valid);
-          const key = this.recordKey(c.wet) + '.cleanRace';
+          const key = raceRecordKey(this.recordKey(c.wet));
           this.cleanBest = saved(key, 0);
           if (this.clean && (!this.cleanBest || this.total < this.cleanBest)) {
             this.cleanRecord = true;

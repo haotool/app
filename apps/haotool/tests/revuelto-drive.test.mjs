@@ -26,8 +26,9 @@ import { scoreArchive } from '../game/src/mountainMenu.js';
 import { Scene } from 'three';
 import { createWorld, trackData } from '../game/src/world.js';
 import { Road } from '../game/src/road.js';
-import { Session, recordScope } from '../game/src/session.js';
+import { Session, recordScope, previewRecord } from '../game/src/session.js';
 import { driver } from '../game/src/sim.js';
+import { turnInfo } from '../game/src/pacenotes.js';
 import { vehicles } from '../game/src/vehicles.js';
 
 const course = courseFor('tw21');
@@ -265,4 +266,31 @@ test('台21線里程、橋位與沿線設備共用相同取樣，區分路況攝
   assert.equal(TW21_CAMERA.speed, 40);
   assert.equal(trafficCameras.has(TW21_CAMERA.index), false);
   assert.equal(roadSigns.get(station(17746)), TW21_CAMERA.label);
+});
+
+test('競速預覽只顯示同車、同路況的零碰撞全程成績，單圈成績另存', (t) => {
+  const db = storage(t);
+  const car = vehicles[0];
+  const q = courseFor('freeway');
+  const key = 'ridge.1.freeway.revuelto.dry';
+  db.set(key, '65');
+  assert.equal(previewRecord(q, car, 'race', 0, false), null);
+  db.set(key + '.cleanRace', '177');
+  assert.equal(previewRecord(q, car, 'race', 0, false), 177);
+  assert.equal(previewRecord(q, car, 'practice', 0, false), 65);
+  assert.equal(previewRecord(q, car, 'race', 0, true), null);
+  assert.equal(previewRecord(q, vehicles[1], 'race', 0, false), null);
+  db.set(key + '.cleanRace', '"bad"');
+  assert.equal(previewRecord(q, car, 'race', 0, false), null);
+});
+
+test('彎道圖示採用方向資料，含連續反向彎及濕地煞車警示', () => {
+  const note = { m: 10, dir: 1, link: -1, peak: 0.3, text: '急彎' };
+  assert.deepEqual(turnInfo(note, 120, true), {
+    right: true,
+    text: '急彎',
+    then: '再左彎',
+    risk: 'brake',
+  });
+  assert.equal(turnInfo({ ...note, dir: -1 }, 10, false).right, false);
 });

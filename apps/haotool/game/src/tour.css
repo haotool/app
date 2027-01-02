@@ -1735,8 +1735,16 @@ body[data-car='horse'] .battery {
   color: white;
 }
 #nextTurn b {
+  display: flex;
   color: #78e9e4;
-  font-family: system-ui, sans-serif;
+}
+#bendDirection svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 3.2;
+}
+#bendDirection[aria-label='左彎'] svg {
+  transform: scaleX(-1);
 }
 #nextTurn[data-risk='tight'] {
   border-color: #ffba4a;
@@ -1769,7 +1777,7 @@ body[data-car='horse'] .battery {
     font-size: 14px;
     gap: 3px;
     padding: 3px 5px;
-    left: calc(50% - 81px);
+    left: calc(50% - 98px);
   }
 }
 

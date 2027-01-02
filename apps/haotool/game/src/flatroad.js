@@ -1,7 +1,14 @@
 /* global document */
 import { flatStreet, streetAtlas } from './tw21Art.js';
-import { station } from './tw21Streets.js';
-import { tw21Signs, tw21Panel } from './tw21Scenery.js';
+import { kilometrePosts, bendMirror, floweringVerge } from './tw21Streets.js';
+import {
+  tw21Signs,
+  tw21Panel,
+  bridgeExit,
+  kilometreFace,
+  mirrorFace,
+  flowerBed,
+} from './tw21Scenery.js';
 import { aliBoards, cherryTree, aliPanel, mihuStone } from './ali.js';
 import { flatToll } from './tollMesh.js';
 import { tollStations } from './toll47.js';
@@ -1053,17 +1060,56 @@ export class FlatRoad {
     if (this.id === 'tw21') {
       const atlas = this.asset('street', () => surface(1024, 1536, streetAtlas));
       flatStreet(c, P, A, night, atlas);
+      if (k === bendMirror && A.d + 6.23 * A.dd > 1) {
+        const [x, y, z] = P(A, 6.23);
+        rectangle(c, '#ff7021', x - 0.065 * z, y - 2.93 * z, 0.13 * z, 2.93 * z);
+        c.drawImage(
+          this.asset('twMirror', () => surface(128, 128, mirrorFace)),
+          x - 0.6 * z,
+          y - 3.49 * z,
+          1.2 * z,
+          1.2 * z,
+        );
+      }
+      if (floweringVerge(k)) {
+        const side = -8.8 - (k % 3);
+        if (A.d + side * A.dd > 1) {
+          const [x, y, z] = P(A, side);
+          const h = 1.1 + (k % 5) * 0.08;
+          c.drawImage(
+            this.asset('twFlowers', () => surface(128, 128, flowerBed)),
+            x - 1.15 * z,
+            y - h * z,
+            2.3 * z,
+            h * z,
+          );
+        }
+      }
+      const marker = kilometrePosts.get(k);
+      if (marker && A.d + marker.x * A.dd > 1) {
+        const [x, y, z] = P(A, marker.x);
+        const face = this.asset(k, () => surface(128, 128, (g) => kilometreFace(g, marker.km)));
+        rectangle(c, '#919584', x - z * 0.05, y - 1.38 * z, z * 0.1, z * 1.38);
+        c.drawImage(face, x - 0.435 * z, y - 2.28 * z, 0.87 * z, 1.05 * z);
+      }
       const row = this.boards.get(k);
       if (row) {
-        const side = k === station(170) ? -7.85 : 7.85;
+        const exit = k === bridgeExit;
+        const side = exit ? -2.48 : 7.85;
         if (A.d + side * A.dd < 1) return;
         const [u, v, z] = P(A, side);
         const label = this.asset(k, () => surface(1024, 288, (c) => tw21Panel(c, row)));
         c.save();
         c.translate(u, v);
         c.scale(z, z);
-        for (const x of [-1.44, 1.44]) rectangle(c, '#767b7c', x, -2.5, 0.13, 2.5);
-        c.drawImage(label, -2.26, -3.18, 4.52, 1.32);
+        if (exit) {
+          rectangle(c, '#767b7c', -3.7, -7.79, 0.25, 7.79);
+          for (const h of [5.64, 6.92]) rectangle(c, '#636666', -3.57, -h, 3.5, 0.15);
+          c.drawImage(label, -1.55, -7.7, 3.1, 2.7);
+        } else {
+          for (const x of [-1.44, 1.44]) rectangle(c, '#767b7c', x, -2.5, 0.13, 2.5);
+          c.drawImage(label, -2.26, -3.18, 4.52, 1.32);
+        }
         c.restore();
       }
       return;

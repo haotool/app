@@ -8,7 +8,16 @@ import { galleries, EAST_START, EAST_END } from './east.js';
 import { drawTraffic } from './traffic.js';
 import { trackData } from './world.js';
 import { vehicles } from './vehicles.js';
-import { bridges, tw21Bridge, village, templeJunction } from './tw21Streets.js';
+import {
+  bridges,
+  tw21Bridge,
+  kilometrePosts,
+  forestJunction,
+  village,
+  sideRoad,
+  clearVerge,
+  overlook as tw21Lookout,
+} from './tw21Streets.js';
 import { tw21Gates, hillside, flatBonusGate } from './tw21Scenery.js';
 import { FlatRoad } from './flatroad.js';
 import { divided } from './tw-highway.js';
@@ -512,6 +521,13 @@ export class Fallback {
               band(-10, -10, 0.35, 0.52, red);
               if (A.d - 10 * A.dd > 1) {
                 const [u, v, z] = P(A, -10);
+                if (k === bridge.start || k === bridge.end - 1) {
+                  c.fillStyle = night ? '#5a5143' : '#d5c6ac';
+                  for (const dx of [-1.3, 0.28])
+                    c.fillRect(u + dx * z, v - 10 * z, 0.47 * z, 11 * z);
+                  for (const h of [4.2, 6.62, 8.94])
+                    c.fillRect(u - 1.3 * z, v - h * z, 2.04 * z, 0.52 * z);
+                }
                 c.fillStyle = red;
                 if (k % 2 === 0) c.fillRect(u - 0.06 * z, v - h * z, 0.12 * z, (h + 0.35) * z);
                 const [x, y] = P(
@@ -883,7 +899,7 @@ export class Fallback {
             (!alpine || k < 167 || k > 2230) &&
             !garden &&
             !bridge &&
-            (!tw21 || village(k) < 0.4) &&
+            (!tw21 || (village(k) < 0.4 && !clearVerge(k, sign))) &&
             !speed &&
             (!west || (!coast && !(sign > 0 && k >= 30 && k <= 72))) &&
             k % (west ? 12 : express ? 7 : 3) === 0 &&
@@ -948,8 +964,12 @@ export class Fallback {
               }
             }
           }
-          if (tw21 && sign > 0 && Math.abs(k - templeJunction) < 5) {
-            band(x, 28, -0.01, -0.03, night ? '#393c42' : '#737376');
+          if (tw21 && sign < 0 && Math.abs(k - tw21Lookout) < 6) {
+            band(x, -12, -0.01, -0.05, night ? '#413b3a' : '#ad9477');
+            band(-11.6, -11.6, 0.82, 0.96, night ? '#342d29' : '#78553a');
+          }
+          if (tw21 && sideRoad(min(k, far.k), sign)) {
+            band(x, sign < 0 ? -22 : 28, -0.01, -0.03, night ? '#393c42' : '#737376');
             continue;
           }
           if (!express && !speed && !west && (!tw21 || village(k) < 0.5) && k % 2 === 0) {
@@ -963,7 +983,11 @@ export class Fallback {
           }
           if (
             !speed &&
-            (!tw21 || (!bridge && village(k) < 0.5)) &&
+            (!tw21 ||
+              (!bridge &&
+                village(k) < 0.5 &&
+                !kilometrePosts.has(k) &&
+                !(sign < 0 && Math.abs(k - forestJunction) <= 4))) &&
             k % 6 === 0 &&
             s.road.guide[k] < 43
           ) {
@@ -973,14 +997,14 @@ export class Fallback {
               const [px, py, z] = P(A, sign * (tw21 ? 6 : 8), 1.16);
               c.fillStyle = posts;
               c.fillRect(px - 0.09 * z, py, 0.18 * z, 1.22 * z);
-              c.fillStyle = '#162331';
+              c.fillStyle = tw21 ? '#ffc337' : '#162331';
               c.fillRect(px - z, py - z * 1.4, 2 * z, z * 1.4);
-              for (const b of [-0.5, 0.4]) {
+              for (const b of tw21 ? [0] : [-0.5, 0.4]) {
                 const r = px + z * b,
                   f = -sign * dir * z;
                 poly(
                   c,
-                  '#ffbd36',
+                  tw21 ? '#16191b' : '#ffbd36',
                   r - f * 0.44,
                   py - 1.4 * z,
                   r,

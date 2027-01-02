@@ -129,6 +129,29 @@
   stroke: none;
   filter: drop-shadow(0 2px 9px #5cfbea52);
 }
+.splitPin text {
+  font: 20px Digits;
+  letter-spacing: 1px;
+}
+.tracer {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tracer {
+    display: block;
+    animation: traceRoute 5s linear infinite;
+  }
+  @keyframes traceRoute {
+    to {
+      stroke-dashoffset: -1000;
+    }
+  }
+}
+.routeDesc b {
+  color: var(--ice);
+  font: 17px Digits;
+  letter-spacing: 0.06em;
+}
 .routeDesc {
   font-size: 15px;
   line-height: 1.5;
@@ -166,8 +189,8 @@
   color: #bbccdc;
   font-size: 16px;
 }
-#panel .raceTabs button[aria-pressed='true'] {
-  background: linear-gradient(90deg, #144553, #163345);
+#app #panel .card .raceTabs button[aria-pressed='true'] {
+  background: linear-gradient(0deg, #16505d, #122c40);
   box-shadow: inset 0 -2px var(--ice);
   color: var(--ice);
 }
@@ -195,6 +218,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 #panel :is(.stageCards, .modeCards) button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   --accent: var(--ice);
   align-items: stretch;
   justify-content: flex-start;
@@ -205,7 +231,11 @@
   padding: clamp(12px, 1.8vw, 24px);
   min-height: 165px;
   background:
-    radial-gradient(ellipse at 95% 0%, #19455791, transparent 76%),
+    radial-gradient(
+      ellipse at 98% -20%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 74%
+    ),
     linear-gradient(125deg, #152739, #0a1521);
 }
 #panel .stageCards button {
@@ -251,6 +281,32 @@
   width: 16px;
   height: 16px;
   color: var(--accent);
+}
+#panel .modeCards .eventArt {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  height: 68%;
+  width: 65%;
+  fill: currentColor;
+  stroke: none;
+  color: var(--accent);
+  opacity: 0.33;
+  mask-image: linear-gradient(210deg, #000 12%, transparent 69%);
+}
+#panel .modeCards.circuit .eventArt {
+  top: 5%;
+  width: 54%;
+  height: 76%;
+  opacity: 0.65;
+  mask-image: linear-gradient(240deg, #000 29%, transparent 74%);
+}
+#panel .modeCards span {
+  text-shadow: 0 1px 4px #000;
+}
+#panel .circuit span {
+  max-width: 64%;
 }
 #panel .modeCards small {
   justify-content: flex-start;
@@ -456,6 +512,7 @@
   }
   .stageHeader span {
     font-size: 11px;
+    text-align: right;
   }
   .stageCards,
   .modeCards {
@@ -473,6 +530,13 @@
   }
   #panel .stageCards button > svg {
     height: 52px;
+  }
+  #panel .circuit span {
+    max-width: none;
+  }
+  #panel .modeCards.circuit .eventArt {
+    height: 41%;
+    opacity: 0.32;
   }
   #panel .modeCards small {
     gap: 5px;
