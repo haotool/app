@@ -1,12 +1,12 @@
 {
   "providerId": "moneybox",
-  "generatedAt": "2027-01-02T00:16:41.253Z",
+  "generatedAt": "2027-01-02T00:47:57.147Z",
   "snapshots": [
     {
       "date": "2027-01-02",
       "raw": {
-        "timestamp": "2027-01-02T00:16:40.729Z",
-        "fetchedAt": "2027-01-02T00:16:40.729Z",
+        "timestamp": "2027-01-02T00:47:56.065Z",
+        "fetchedAt": "2027-01-02T00:47:56.065Z",
         "sourcePublishedAt": null,
         "sourceQuotes": {
           "USD": {
@@ -16,7 +16,7 @@
           },
           "NZD": {
             "buy": "699.571",
-            "sell": "718",
+            "sell": "716",
             "unitAmount": "1"
           },
           "TWD": {
@@ -105,7 +105,7 @@
             "unitAmount": "1"
           }
         },
-        "updateTime": "2027/01/02 09:16:40",
+        "updateTime": "2027/01/02 09:47:56",
         "source": "MoneyBox (明洞換匯所聯盟)",
         "sourceUrl": "https://m-box.com/branch/myeongdong-main",
         "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -121,8 +121,8 @@
           },
           "NZD": {
             "currency": "NZD",
-            "base": 708.7855,
-            "buy": 718,
+            "base": 707.7855,
+            "buy": 716,
             "sell": 699.571,
             "spbuy": null,
             "spsell": null
