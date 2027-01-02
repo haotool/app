@@ -4,7 +4,7 @@ import { windResult } from './wind.js';
 import { starResults } from './stars.js';
 import { driftResults } from './drift.js';
 import { challenge } from './stage.js';
-import { courseFor, runway, courses } from './courses.js';
+import { eventCourse, courses } from './courses.js';
 export const events = {
   practice: ['自由計時', '挑戰單圈或開啟隨機車流。', 'flag', 'TIME TRIAL'],
   race: ['競速對決', '挑戰零碰撞完賽，刷新全程紀錄。', 'go', 'CIRCUIT'],
@@ -18,75 +18,20 @@ export const events = {
   speed: ['極速測試', '5 公里直線，測起跑與極速。', 'speed', 'V MAX'],
 };
 export const origin = 'https://haotool.org/revuelto-drive/';
-export const slug = (id, ev) => (ev === 'practice' ? id : ev === 'race' ? 'race-' + id : ev);
-export function shareCar(path, saved) {
-  const stem = path
-    .split('/')
-    .pop()
-    .replace(/\.html$/, '');
-  if (stem.startsWith('emira-')) return 'emira';
-  if (stem.startsWith('m2-')) return 'm2';
-  if (stem.startsWith('gr86-')) return 'gr86';
-  if (stem.startsWith('mx5-')) return 'mx5';
-  if (stem.startsWith('911-')) return '911';
-  if (stem.startsWith('horse-')) return 'horse';
-  if (stem.startsWith('supra-')) return 'supra';
-  if (stem.startsWith('nismo-')) return 'nismo';
-  if (stem.startsWith('gtb-')) return 'gtb';
-  if (stem.startsWith('zr1-')) return 'zr1';
-  return !stem || stem === 'index' || stem === 'offline' ? saved : 'revuelto';
-}
-export function routeEntry(path, params, track, mode) {
-  const file = path
-    .split('/')
-    .pop()
-    ?.replace(/\.html$/, '');
-  const key =
-    params.get('track') ||
-    file.replace(/^(?:911|zr1|gtb|nismo|supra|horse|mx5|gr86|m2|emira)-/, '');
-  if (key === 'rail') mode = 'rail';
-  else if (key === 'wind') mode = 'wind';
-  else if (key === 'stars') mode = 'stars';
-  else if (key === 'summit') mode = 'summit';
-  else if (key === 'drift') mode = 'drift';
-  else if (key === 'coast') mode = 'coast';
-  else if (key === 'speed') mode = 'speed';
-  else if (key === 'traffic') mode = 'traffic';
-  else if (key?.startsWith('race-')) {
-    mode = 'race';
-    track = key.slice(5);
-  } else if (courses.some((q) => q.id === key)) {
+// HaoTool serves one document. An explicit selection takes priority over local preferences.
+export function routeEntry(params, track, mode) {
+  const key = params.get('track');
+  if (courses.some((q) => q.id === key)) {
     track = key;
     mode = 'practice';
+  } else if (Object.hasOwn(events, key)) {
+    mode = key;
   }
   const pick = params.get('event') || mode;
-  mode = Object.prototype.hasOwnProperty.call(events, pick) ? pick : 'practice';
-  return {
-    mode,
-    course:
-      mode === 'speed'
-        ? runway
-        : courseFor(
-            mode === 'rail'
-              ? 'ali'
-              : mode === 'wind'
-                ? 'west'
-                : mode === 'stars'
-                  ? 'cape'
-                  : mode === 'summit'
-                    ? 'hehuan'
-                    : mode === 'drift'
-                      ? 'beiyi'
-                      : mode === 'coast'
-                        ? 'taiwan'
-                        : mode === 'traffic'
-                          ? 'freeway'
-                          : track,
-          ),
-  };
+  mode = Object.hasOwn(events, pick) ? pick : 'practice';
+  return { mode, course: eventCourse(mode, track) };
 }
 export function invitation(course, ev, car, density = 0) {
-  const key = (car.id === 'revuelto' ? '' : car.id + '-') + slug(course.id, ev);
   const url = driveAddress(origin, course, ev, car, density);
   const title =
     car.name +
@@ -94,7 +39,7 @@ export function invitation(course, ev, car, density = 0) {
     course.name +
     '・' +
     (ev === 'practice' && density ? '車流 ' + (density === 1 ? '稀疏' : '熱鬧') : events[ev][0]);
-  return { key, url, title };
+  return { url, title };
 }
 // Query parameters keep shared races reloadable on static hosts and in the offline shell.
 export function driveAddress(href, course, ev, car, density) {

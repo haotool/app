@@ -303,6 +303,12 @@ export class TouchPads {
       this.assign(contact, null);
     else this.assign(contact, contact.active, y);
   }
+  // Losing one capture must never release another finger or its pedal.
+  endPointer({ pointerId, type }) {
+    const key = this.contacts.get(pointerId)?.active?.dataset.key;
+    this.release(pointerId);
+    return type !== 'pointerup' && key && !this.held(key) ? key : null;
+  }
   release(id) {
     const contact = this.contacts.get(id);
     if (contact) {

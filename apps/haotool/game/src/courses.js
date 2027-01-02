@@ -26,6 +26,25 @@ export const runway = {
   desc: '5 km 加速測試',
   laps: 1,
 };
+// The URL, menu and route miniature must agree on each event's road.
+const fixedTracks = new Map([
+  ['rail', 'ali'],
+  ['wind', 'west'],
+  ['stars', 'cape'],
+  ['summit', 'hehuan'],
+  ['drift', 'beiyi'],
+  ['coast', 'taiwan'],
+  ['traffic', 'freeway'],
+  ['speed', 'speed'],
+]);
+export function eventCourse(mode, track) {
+  const id = fixedTracks.get(mode);
+  return id === runway.id ? runway : courseFor(id ?? track);
+}
+export function modeAfterTrackChange(mode, track) {
+  if (mode === 'traffic' && track === 'freeway') return mode;
+  return fixedTracks.has(mode) ? 'practice' : mode;
+}
 const maps = new Map();
 export function courseMap({ id }) {
   if (id === 'speed')
@@ -35,21 +54,7 @@ export function courseMap({ id }) {
     };
   if (maps.has(id)) return maps.get(id);
   const stage = timedStage(id);
-  const data = trackData(
-    id === 'rail'
-      ? 'ali'
-      : id === 'wind'
-        ? 'west'
-        : id === 'stars'
-          ? 'cape'
-          : id === 'summit'
-            ? 'hehuan'
-            : id === 'drift'
-              ? 'beiyi'
-              : id === 'coast'
-                ? 'taiwan'
-                : id,
-  );
+  const data = trackData(fixedTracks.get(id) ?? id);
   const segment = stage ? [stage.start, stage.end] : id === 'drift' ? [driftStart, driftEnd] : null;
   const points = segment ? data.points.slice(segment[0], segment[1] + 1) : data.points;
   const length = segment ? ((points.length - 1) * data.length) / data.points.length : data.length;

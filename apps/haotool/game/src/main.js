@@ -10,13 +10,12 @@ import { LaunchControl } from './launch.js';
 import { guideText } from './guide.js';
 import { followDisplay } from './display.js';
 import { gateNotice, goals } from './stars.js';
-import { challenge, timedStage } from './stage.js';
+import { challenge } from './stage.js';
 import { installGame } from './pwa.js';
 import { addIcons, icon as glyph } from './icons.js';
 import { vehicleFor, vehicles } from './vehicles.js';
 import {
   driveAddress,
-  shareCar,
   events,
   eventButtons,
   routeEntry,
@@ -25,7 +24,14 @@ import {
   shareRace,
   results,
 } from './events.js';
-import { courseFor, courses, courseMap, runway } from './courses.js';
+import {
+  courseFor,
+  courses,
+  courseMap,
+  runway,
+  eventCourse,
+  modeAfterTrackChange,
+} from './courses.js';
 import { steerTestHTML, demoPad } from './steerTest.js';
 import { TouchPads, Stick, Motion, travelIndex, inputNames } from './controls.js';
 import { coach, driftWindow } from './handling.js';
@@ -61,7 +67,6 @@ function start() {
   addIcons();
   const params = new URLSearchParams(location.search);
   let { course, mode: event } = routeEntry(
-    location.pathname,
     params,
     saved('track', 'freeway'),
     saved('event', 'practice'),
@@ -111,9 +116,7 @@ function start() {
       /* Storage or browser API unavailable. Continue in memory. */
     }
   }
-  const carType = vehicleFor(
-    params.get('car') || shareCar(location.pathname, saved('car', 'revuelto')),
-  );
+  const carType = vehicleFor(params.get('car') || saved('car', 'revuelto'));
   const emira = carType.id === 'emira',
     m2 = carType.id === 'm2',
     gr86 = carType.id === 'gr86',
@@ -882,27 +885,11 @@ function start() {
     if (a.startsWith('track-') || a.startsWith('event-')) {
       if (a.startsWith('track-')) {
         course = courseFor(a.slice(6));
-        if (
-          event === 'speed' ||
-          event === 'rail' ||
-          event === 'wind' ||
-          event === 'stars' ||
-          timedStage(event) ||
-          event === 'drift' ||
-          (event === 'traffic' && course.id !== 'freeway')
-        )
-          event = 'practice';
+        event = modeAfterTrackChange(event, course.id);
       } else {
         event = a.slice(6);
-        if (event === 'speed') course = runway;
-        else if (event === 'drift') course = courseFor('beiyi');
-        else if (event === 'rail') course = courseFor('ali');
-        else if (event === 'wind') course = courseFor('west');
-        else if (event === 'stars') course = courseFor('cape');
-        else if (event === 'summit') course = courseFor('hehuan');
-        else if (event === 'coast') course = courseFor('taiwan');
-        else if (event === 'traffic') course = courseFor('freeway');
-        else if (course === runway) course = courseFor(saved('track', 'freeway'));
+        const track = course === runway ? saved('track', 'freeway') : course.id;
+        course = eventCourse(event, track);
       }
       if (course !== runway) save('track', course.id);
       save('event', event);
@@ -1452,18 +1439,14 @@ function start() {
     }
   });
   function release(e) {
-    if (
-      (e.type === 'pointercancel' || e.type === 'lostpointercapture') &&
-      touches.contacts.has(e.pointerId)
-    ) {
-      driftTap = 0;
+    const cancelled = touches.endPointer(e);
+    if (cancelled === 'Space') driftTap = 0;
+    if (cancelled === 'KeyW' || cancelled === 'KeyS') {
       if (!r.sprint) startControl.cancel(c);
       quick.clear();
       throttle.clear();
-      touches.clear();
     }
     if (joy.id === e.pointerId) joy.reset();
-    touches.release(e.pointerId);
     if (drag?.id === e.pointerId) {
       drag = null;
       if (['run', 'replay'].includes(game.phase)) resetCamera();

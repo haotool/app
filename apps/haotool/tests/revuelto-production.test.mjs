@@ -1,7 +1,8 @@
+import { TouchPads } from '../game/src/controls.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { vehicles, vehicleFor } from '../game/src/vehicles.js';
-import { courses, runway, courseFor } from '../game/src/courses.js';
+import { courses, runway, courseFor, modeAfterTrackChange } from '../game/src/courses.js';
 import { trackData } from '../game/src/world.js';
 import { Road } from '../game/src/road.js';
 import { Session } from '../game/src/session.js';
@@ -32,7 +33,7 @@ test('所有車款與遊戲模式的分享連結留在根站，重新開啟可�
       for (const course of applicable) {
         const u = new URL(invitation(course, mode, car, 2).url);
         assert.equal(u.origin + u.pathname, 'https://haotool.org/revuelto-drive/');
-        const restored = routeEntry(u.pathname, u.searchParams, 'east', 'rail');
+        const restored = routeEntry(u.searchParams, 'east', 'rail');
         assert.equal(restored.mode, mode);
         assert.equal(restored.course.id, course.id);
         assert.equal(u.searchParams.get('car'), car.id);
@@ -93,5 +94,36 @@ test('損壞的影車資料不進入繪圖流程', () => {
   } finally {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
     else delete globalThis.localStorage;
+  }
+});
+
+test('官網指定路線優先於本機設定，離開限定賽事時恢復自由計時', () => {
+  const pick = (query) => routeEntry(new URLSearchParams(query), 'east', 'rail');
+  assert.equal(pick('track=west').mode, 'practice');
+  assert.equal(pick('event=wind&track=ali').course.id, 'west');
+  assert.equal(pick('event=constructor').mode, 'practice');
+  assert.equal(pick('event=speed').course, runway);
+  assert.equal(modeAfterTrackChange('traffic', 'freeway'), 'traffic');
+  assert.equal(modeAfterTrackChange('traffic', 'ali'), 'practice');
+  assert.equal(modeAfterTrackChange('race', 'west'), 'race');
+  assert.equal(modeAfterTrackChange('drift', 'beiyi'), 'practice');
+});
+
+test('甩尾被系統中斷時，油門與轉向維持按住，所有手指離開後不殘留輸入', () => {
+  const button = (key) => ({ dataset: { key }, classList: { add() {}, remove() {} } });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    const pads = new TouchPads();
+    pads.begin(1, button('KeyW'));
+    pads.begin(2, button('Space'));
+    pads.begin(3, button('KeyA'));
+    assert.equal(pads.endPointer({ type, pointerId: 2 }), 'Space');
+    assert.equal(pads.held('Space'), false);
+    assert.equal(pads.pressure('KeyW'), 1);
+    assert.equal(pads.held('KeyA'), true);
+    assert.equal(pads.endPointer({ type: 'pointerup', pointerId: 1 }), null);
+    assert.equal(pads.endPointer({ type: 'lostpointercapture', pointerId: 1 }), null);
+    pads.endPointer({ type: 'pointerup', pointerId: 3 });
+    assert.equal(pads.size, 0);
+    assert.equal(pads.pressure('KeyW'), 0);
   }
 });
