@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-title" content="Revuelto" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" href="./icon-192.png" />
-    <meta name="revuelto-shell" content="5.2" />
+    <meta name="revuelto-shell" content="5.3" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="canonical" href="https://haotool.org/revuelto-drive/" />
@@ -63,7 +63,10 @@
         <div class="cluster">
           <div id="lampHUD" hidden></div>
           <div class="mode"><span id="status"></span> <b id="mode">STRADA</b></div>
-          <div class="rpm"><div id="rpmbar"></div></div>
+          <svg class="rpm" viewBox="0 0 180 54" aria-hidden="true">
+            <path d="M5 49 A113 113 0 0 1 175 49" />
+            <path id="rpmbar" pathLength="100" d="M5 49 A113 113 0 0 1 175 49" />
+          </svg>
           <div class="read">
             <strong id="speed">0</strong>
             <div class="unit"><span id="gear">1</span><b>KM/H</b></div>
@@ -130,11 +133,12 @@
         </div>
       </div>
       <section id="home">
+        <img id="cover" alt="" fetchpriority="high" />
         <a class="wordmark" href="/tools/" aria-label="返回 HaoTool"
           ><i></i>DRIVE <span>TAIWAN</span></a
         >
         <div class="identity">
-          <div class="kicker"><i></i><span id="make">LAMBORGHINI</span></div>
+          <div class="kicker"><span id="make">LAMBORGHINI</span></div>
           <h1>REVUELTO</h1>
           <div class="sub">V12 <em></em> 1,015 CV <em></em> HPEV</div>
         </div>
@@ -167,7 +171,7 @@
             <div><small>操控設定</small><span>搖桿</span></div>
           </button>
           <button id="launch" class="hot" data-action="drive">
-            開始駕駛 <svg viewBox="0 0 24 24"><path d="M4 4l8 8-8 8M13 4l8 8-8 8" /></svg>
+            開始駕駛 <svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8" /></svg>
           </button>
         </div>
         <div class="garageLaunch">

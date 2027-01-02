@@ -13,17 +13,72 @@ import { clamp, wrap, angle } from './road.js';
 export const $ = (id) => document.getElementById(id);
 export const pad = (v, n = 2) => String(Math.floor(v)).padStart(n, '0');
 export const clock = (t) => pad(t / 60) + ':' + pad(t % 60) + '.' + pad((t * 1000) % 1000, 3);
-export function createHUD(road, event) {
-  const stage = timedStage(event),
-    drift = event === 'drift';
-  $('delta').classList.remove('faster', 'slower');
+function drawCar(g) {
+  g.beginPath();
+  g.moveTo(0, -26);
+  g.lineTo(19, 18);
+  g.lineTo(0, 8);
+  g.lineTo(-19, 18);
+  g.closePath();
+  g.strokeStyle = '#090c12';
+  g.lineWidth = 7;
+  g.lineJoin = 'round';
+  g.stroke();
+  g.fillStyle = '#dfff52';
+  g.fill();
+}
+
+// 長距離山道僅繪製車輛附近的道路中線，讓小螢幕也能辨識前方彎道。
+function followStage(g, road, stage, s, others) {
+  const start = Math.max(stage.start, Math.floor(s.index - 130 / road.spacing));
+  const end = Math.min(stage.end, Math.ceil(s.index + 490 / road.spacing));
+  const scale = 0.68;
+  const project = (p) => [(p.x - s.x) * scale, (p.z - s.z) * scale];
+  g.save();
+  g.translate(230, 222);
+  g.save();
+  g.rotate(-s.a);
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let i = start; i <= end; i++) {
+    const p = road.points[i];
+    g.lineTo((p.x - s.x) * scale, (p.z - s.z) * scale);
+  }
+  g.lineWidth = 27;
+  g.strokeStyle = '#090c12e0';
+  g.stroke();
+  g.lineWidth = 15;
+  g.strokeStyle = '#eef1f5';
+  g.stroke();
+  for (const gate of stage.gates) {
+    if (gate < start || gate > end) continue;
+    g.beginPath();
+    g.arc(...project(road.points[gate]), 14, 0, Math.PI * 2);
+    g.fillStyle = gate === stage.end ? '#ffa052' : '#dfff52';
+    g.fill();
+    g.lineWidth = 5;
+    g.strokeStyle = '#090c12';
+    g.stroke();
+  }
+  for (const o of others) {
+    if (o.finished) continue;
+    g.beginPath();
+    g.arc(...project(o), 10, 0, Math.PI * 2);
+    g.fillStyle = '#74baff';
+    g.fill();
+  }
+  g.restore();
+  g.scale(1.45, 1.45);
+  drawCar(g);
+  g.restore();
+}
+function overviewMap(road, stage, drift) {
   const points = drift
     ? road.points.slice(driftStart, driftEnd + 1)
     : stage
       ? road.points.slice(stage.start, stage.end + 1)
       : road.points;
-  const map = $('map'),
-    g = map.getContext('2d');
   const x = points.map((p) => p.x),
     z = points.map((p) => p.z);
   const bounds = (a) => [(Math.max(...a) + Math.min(...a)) / 2, Math.max(...a) - Math.min(...a)];
@@ -33,29 +88,44 @@ export function createHUD(road, event) {
   const loc = (p) => [230 + (p.x - cx) * k, 160 + (p.z - cz) * k];
   const path = new Path2D();
   for (let i = 0; i < points.length; i += 3) path.lineTo(...loc(points[i]));
-  if (!stage && !drift) path.closePath();
+  if (stage || drift) path.lineTo(...loc(points.at(-1)));
+  else path.closePath();
   const bg = document.createElement('canvas');
   bg.width = 460;
   bg.height = 320;
   const ink = bg.getContext('2d');
   ink.lineJoin = 'round';
-  ink.strokeStyle = '#121824b0';
+  ink.strokeStyle = '#090c12da';
   ink.lineWidth = 19;
   ink.stroke(path);
-  ink.strokeStyle = '#f3f6fd';
+  ink.strokeStyle = '#e2e6ed';
   ink.lineWidth = 10;
   ink.stroke(path);
   const [sx, sy] = loc(points[0]);
-  ink.fillStyle = '#2dcfd3';
+  ink.fillStyle = '#fff';
   ink.fillRect(sx - 10, sy - 5, 20, 10);
   if (stage || drift)
     for (const j of drift ? gates : stage.gates) {
       const [x, y] = loc(road.points[j]);
-      ink.fillStyle = j === (drift ? driftEnd : stage.end) ? '#ff7133' : '#2eecfa';
       ink.beginPath();
-      ink.arc(x, y, 11, 0, Math.PI * 2);
+      ink.arc(x, y, 12, 0, Math.PI * 2);
+      ink.fillStyle = j === (drift ? driftEnd : stage.end) ? '#ffa052' : '#f5f7fc';
+      ink.strokeStyle = '#090c12';
+      ink.lineWidth = 5;
       ink.fill();
+      ink.stroke();
     }
+  return { bg, loc };
+}
+
+export function createHUD(road, event) {
+  const stage = timedStage(event),
+    drift = event === 'drift';
+  $('delta').classList.remove('faster', 'slower', 'closing');
+  const revArc = $('rpmbar');
+  const map = $('map'),
+    g = map.getContext('2d');
+  const overview = stage?.pointToPoint ? null : overviewMap(road, stage, drift);
   const cues = event === 'speed' ? [] : paceNotes(road, drift ? driftEnd : stage?.end);
   let radarActive = false,
     lastMap = -1;
@@ -71,13 +141,15 @@ export function createHUD(road, event) {
       const nearby = race && game.radar && proximity(s, game.others, radarActive);
       radarActive = !!nearby?.length;
       if (radarActive) drawRadar(g, nearby);
+      else if (stage?.pointToPoint) followStage(g, road, stage, s, game.others);
       else {
+        const { bg, loc } = overview;
         g.drawImage(bg, 0, 0);
         if (r.rail)
           for (const [i, row] of r.rail.arrivals.entries()) {
             g.beginPath();
             g.arc(...loc(road.points[stage.gates[i]]), 16, 0, Math.PI * 2);
-            g.fillStyle = row.margin >= 0 ? '#45f8bf' : '#ff6b5b';
+            g.fillStyle = row.margin >= 0 ? '#dfff52' : '#ff6b5b';
             g.fill();
             g.lineWidth = 4;
             g.strokeStyle = '#07131e';
@@ -94,23 +166,13 @@ export function createHUD(road, event) {
           if (o.finished) continue;
           g.beginPath();
           g.arc(...loc(o), 9, 0, Math.PI * 2);
-          g.fillStyle = ['#2cb7ff', '#a8a6c0', '#c4eb38'][i];
+          g.fillStyle = ['#74baff', '#d3aaff', '#ff9c55'][i];
           g.fill();
         }
         g.save();
         g.translate(...loc(s));
         g.rotate(s.a);
-        g.beginPath();
-        g.moveTo(0, -23);
-        g.lineTo(15, 15);
-        g.lineTo(0, 8);
-        g.lineTo(-15, 15);
-        g.closePath();
-        g.strokeStyle = '#171d23';
-        g.lineWidth = 4;
-        g.stroke();
-        g.fillStyle = '#ff7829';
-        g.fill();
+        drawCar(g);
         g.restore();
       }
     }
@@ -206,8 +268,10 @@ export function createHUD(road, event) {
     label('rpmtext', s.ev ? 'EV  ' + Math.round(s.power) + ' kW' : Math.round(s.rpm) + ' RPM');
     label('pct', s.iceOnly ? 'RWD' : Math.round(s.soc * 100) + '%');
     $('soc').style.width = s.soc * 100 + '%';
-    $('rpmbar').style.clipPath =
-      'inset(0 ' + (100 - clamp(s.ev ? s.power / 140 : s.rpm / s.redlineRpm) * 100) + '% 0 0)';
+    // 以相同弧長比例顯示引擎轉速和電動輸出。
+    const load = clamp(s.ev ? s.power / 140 : s.rpm / s.redlineRpm);
+    revArc.style.strokeDashoffset = String(100 - load * 100);
+    revArc.classList.toggle('redline', !s.ev && (load > 0.88 || s.upshiftCue));
     const on = s.signal && flashPhase(s) < 0.5;
     const lamps = $('lampHUD');
     const lampsText = [
@@ -288,7 +352,7 @@ export function createHUD(road, event) {
           : s.rumble > 0.5
             ? '注意路肩'
             : '');
-    if (r.rail) $('delta').classList.toggle('closing', r.rail.deadline - elapsed < 5);
+    $('delta').classList.toggle('closing', !!warn || (deadline != null && deadline - elapsed < 5));
     const target = r.pointToPoint && stage.targets[r.targets.length];
     const distance = target && Math.round((target.index - s.index) * road.spacing);
     const gateHint =
