@@ -7,6 +7,7 @@ import { driftStart, driftEnd, gates, driftLabel } from './drift.js';
 import { windText } from './wind.js';
 import { liveTarget } from './stars.js';
 import { timedStage } from './stage.js';
+import { elevations } from './tw21Data.js';
 import { sectorName } from './courses.js';
 import { clamp, wrap, angle } from './road.js';
 export const $ = (id) => document.getElementById(id);
@@ -133,7 +134,7 @@ export function createHUD(road, event) {
           [0, 1, 2]
             .map(
               (i) =>
-                (r.rail ? stops[i] : 'KM ' + (i + 1)) +
+                (r.rail ? stops[i] : 'KM ' + (stage.km?.[i] ?? i + 1)) +
                 '  ' +
                 (r.marks[i] ? (r.marks[i] - (r.marks[i - 1] || 0)).toFixed(2) + ' s' : '—'),
             )
@@ -285,8 +286,19 @@ export function createHUD(road, event) {
             ? '注意路肩'
             : '');
     if (r.rail) $('delta').classList.toggle('closing', r.rail.deadline - elapsed < 5);
+    const target = r.pointToPoint && stage.targets[r.targets.length];
+    const distance = target && Math.round((target.index - s.index) * road.spacing);
+    const gateHint =
+      target && distance >= 0 && distance < 210
+        ? (target.offset < 0 ? '左門 ' : '右門 ') + target.label + ' · ' + distance + ' m'
+        : '';
     const pace =
-      (r.timeTrial || r.summit) && r.paceGap != null && valid && !warn && game.phase === 'run';
+      (r.timeTrial || r.summit) &&
+      r.paceGap != null &&
+      valid &&
+      !warn &&
+      !gateHint &&
+      game.phase === 'run';
     if (r.timeTrial || r.summit) {
       $('delta').classList.toggle('faster', pace && r.paceGap <= 0);
       $('delta').classList.toggle('slower', pace && r.paceGap > 0);
@@ -298,13 +310,16 @@ export function createHUD(road, event) {
         : count > 0
           ? String(Math.ceil(count))
           : warn ||
+            gateHint ||
             (pace
               ? '個人最佳  ' +
                 (r.paceGap <= 0 ? '快 ' : '慢 ') +
                 Math.abs(r.paceGap).toFixed(2) +
                 ' 秒'
               : !valid
-                ? '本圈無效'
+                ? r.pointToPoint
+                  ? '本段無效'
+                  : '本圈無效'
                 : r.rail
                   ? railClock(r.rail, elapsed, s.hits)
                   : r.wind
@@ -315,9 +330,14 @@ export function createHUD(road, event) {
                         ? r.sprint.time
                           ? ''
                           : '按住油門起跑'
-                        : s.launch
-                          ? '待發  踩油門後鬆開煞車'
-                          : ''),
+                        : r.pointToPoint
+                          ? sectorName(road.course, ix) +
+                            ' · 海拔 ' +
+                            Math.round(elevations[0] + s.y) +
+                            ' m'
+                          : s.launch
+                            ? '待發  踩油門後鬆開煞車'
+                            : ''),
     );
     label(
       'hint',
@@ -337,11 +357,17 @@ export function createHUD(road, event) {
                 ? 'W 加速  S 煞車  A / D 轉向  C 視角'
                 : r.driftRun
                   ? '甩尾  ' + (r.best ? 'BEST ' + r.best + ' 分' : '入彎輕點空白鍵')
-                  : best
-                    ? 'BEST   ' + clock(best)
-                    : road.course === 'ridge'
-                      ? 'S' + Math.min(gate + 1, 3) + ' / 3'
-                      : '往 ' + sectorName(road.course, ix),
+                  : r.pointToPoint
+                    ? '命中 ' +
+                      r.targets.filter(Boolean).length +
+                      '/3 · 挑戰 ' +
+                      clock(Math.max(0, r.adjusted)) +
+                      (r.adjustedBest ? ' · BEST ' + clock(r.adjustedBest) : '')
+                    : best
+                      ? 'BEST   ' + clock(best)
+                      : road.course === 'ridge'
+                        ? 'S' + Math.min(gate + 1, 3) + ' / 3'
+                        : '往 ' + sectorName(road.course, ix),
     );
   };
 }

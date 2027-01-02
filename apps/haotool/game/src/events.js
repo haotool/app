@@ -1,3 +1,4 @@
+import { tw21Stages } from './mountainStages.js';
 /* global URL, location, navigator, window */
 import { ticket } from './railRun.js';
 import { windResult } from './wind.js';
@@ -6,6 +7,9 @@ import { driftResults } from './drift.js';
 import { challenge } from './stage.js';
 import { eventCourse, courses } from './courses.js';
 export const events = {
+  ...Object.fromEntries(
+    Array.from(tw21Stages, ([id, s]) => [id, [s.name, s.range, 'mountain', 'TAIWAN 21']]),
+  ),
   practice: ['自由計時', '挑戰單圈或開啟隨機車流。', 'flag', 'TIME TRIAL'],
   race: ['競速對決', '挑戰零碰撞完賽，刷新全程紀錄。', 'go', 'CIRCUIT'],
   rail: ['林鐵追時', '阿里山 2.25 公里，三站準時抵達。', 'rail', 'RAIL RUN'],
@@ -29,6 +33,7 @@ export function routeEntry(params, track, mode) {
   }
   const pick = params.get('event') || mode;
   mode = Object.hasOwn(events, pick) ? pick : 'practice';
+  if (track === 'tw21' && (mode === 'practice' || mode === 'race')) mode = 'tw21';
   return { mode, course: eventCourse(mode, track) };
 }
 export function invitation(course, ev, car, density = 0) {
@@ -91,6 +96,7 @@ export function eventButtons(selected, glyph) {
   return (
     '<div class="events">' +
     Object.entries(events)
+      .filter(([id]) => !tw21Stages.has(id))
       .map(
         ([key, [name, desc, icon, code]]) =>
           '<button class="event ' +
@@ -112,7 +118,7 @@ export function eventButtons(selected, glyph) {
   );
 }
 function splitGap(r, i) {
-  if (!r.summit || !r.reference[i] || !r.valid) return '';
+  if (!(r.summit || r.pointToPoint) || !r.reference[i] || !r.valid) return '';
   const gap = r.marks[i] - (r.marks[i - 1] || 0) - r.reference[i] + (r.reference[i - 1] || 0);
   return (
     '<small class="' +
@@ -129,15 +135,17 @@ export function results(r, clock) {
   if (r.stars) return starResults(r, clock);
   if (r.driftRun) return driftResults(r);
   if (r.stage) {
-    const { award, next, goal } = challenge(r.elapsed, r.car.wet, r.summit);
+    const { award, next, goal } = r.pointToPoint ? {} : challenge(r.elapsed, r.car.wet, r.summit);
     const record = r.improvement ? '  快了 ' + r.improvement.toFixed(3) + ' 秒' : '';
-    const chase = award === '金牌' ? '' : '  ' + next + '目標 ' + clock(goal);
+    const chase = r.pointToPoint || award === '金牌' ? '' : '  ' + next + '目標 ' + clock(goal);
     const caption = r.valid ? '最佳 ' + clock(r.best) + record + chase : '本次未列入紀錄';
     const segments = r.marks
       .map(
         (t, i) =>
-          '<div>KM 0' +
-          (i + 1) +
+          '<div>' +
+          (r.pointToPoint
+            ? (r.stage.km[i - 1] ?? 0) + '–' + r.stage.km[i] + ' KM'
+            : 'KM 0' + (i + 1)) +
           '<b>' +
           (t - (r.marks[i - 1] || 0)).toFixed(3) +
           ' s</b>' +
@@ -152,6 +160,16 @@ export function results(r, clock) {
       clock(r.elapsed) +
       '</h2><p>' +
       caption +
+      (r.pointToPoint && r.valid
+        ? '<br>挑戰 ' +
+          clock(r.adjusted) +
+          ' · 命中 ' +
+          r.targets.filter(Boolean).length +
+          '/3 · 擦撞 ' +
+          r.car.hits +
+          ' 次 · 最佳 ' +
+          clock(r.adjustedBest)
+        : '') +
       '  甩尾 ' +
       Math.floor(r.car.driftScore) +
       ' 分</p><div class="splits">' +

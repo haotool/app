@@ -1,233 +1,179 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cars, routes } from '../public/revuelto-drive/time-trial/catalog.js';
-import { createRace, result, traceCap } from '../public/revuelto-drive/time-trial/race.js';
-import { createRecords } from '../public/revuelto-drive/time-trial/records.js';
-import { packGhost, unpackGhost, validTrack } from '../public/revuelto-drive/time-trial/ghost.js';
-import { createLayout, names } from '../public/revuelto-drive/time-trial/layout.js';
-import { createTilt } from '../public/revuelto-drive/time-trial/tilt.js';
-import { createControls } from '../public/revuelto-drive/time-trial/controls.js';
-import { clamp } from '../public/revuelto-drive/time-trial/math.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { courseFor, courseMap, modeAfterTrackChange, eventCourse } from '../game/src/courses.js';
+import { routeEntry, results } from '../game/src/events.js';
+import { clock } from '../game/src/hud.js';
+import { tw21Stages } from '../game/src/mountainStages.js';
+import { scoreArchive, mountainMenu } from '../game/src/mountainMenu.js';
+import { Scene } from 'three';
+import { createWorld, trackData } from '../game/src/world.js';
+import { Road } from '../game/src/road.js';
+import { Session } from '../game/src/session.js';
+import { driver } from '../game/src/sim.js';
+import { vehicles } from '../game/src/vehicles.js';
 
-function finish({ car, route, wet }) {
-  const race = createRace(car, route, wet);
-  const { state } = race;
-  // 固定控制器每 19 步修正方向，路線含車流時讓自動避讓接手。
-  while (!state.done && state.t < 1700) {
-    const gate = route.gates[state.passed];
-    const target = gate && gate[0] - state.s < state.v * 1.25 ? gate[1] : 0;
-    const dir =
-      route.traffic || !gate ? 0 : clamp((target - state.x - 0.15 * state.u) * 1.72, -1, 1);
-    for (let j = 0; j < 19 && !state.done; j++) race.step({ dir });
-  }
-  assert.equal(state.s, route.len);
-  assert.equal(state.sectors.length, route.gates.length);
-  return state;
-}
-
-function memory() {
-  const data = new Map();
-  return { getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value) };
-}
-
-test('所有車款、路線和乾濕地均可完賽，最佳成績與影車可獨立讀回', () => {
-  assert.equal(new Set(cars.map((car) => car.id)).size, 6);
-  assert.equal(new Set(routes.map((route) => route.id)).size, 10);
-  const storage = memory(),
-    records = createRecords(storage);
-  for (const car of cars)
-    for (const route of routes)
-      for (const wet of [false, true]) {
-        const config = { car, route, wet };
-        assert.equal(records.best(config), undefined);
-        const state = finish(config);
-        assert.equal(
-          state.trace.some((value) => Object.is(value, -0)),
-          false,
-        );
-        assert.equal(records.save(config, state), '');
-        const fresh = createRecords(storage);
-        assert.equal(fresh.best(config)[3], result(state));
-        assert.deepEqual(fresh.loadGhost(config), state.trace);
-      }
-});
-
-const config = { car: cars[0], route: routes[0], wet: false };
-test('舊版影車可讀取，損壞、超長或不符成績的存檔不能當作回放', () => {
-  const state = finish(config),
-    score = result(state);
-  const valid = (p) => validTrack(p, config.route, config.car);
-  const cap = traceCap(config.route);
-  const legacy = JSON.stringify({ score, track: state.trace });
-  assert.deepEqual(unpackGhost(legacy, score, cap, valid, 1), state.trace);
-  const packed = packGhost(score, state.trace);
-  const data = JSON.parse(packed);
-  assert.equal(unpackGhost(packed, score + 1, cap, valid, 2), null);
-  assert.equal(unpackGhost(packed, score, 6, valid, 2), null);
-  assert.equal(unpackGhost(JSON.stringify({ ...data, c: data.c + 1 }), score, cap, valid, 2), null);
-  assert.equal(unpackGhost(packed.slice(0, -1), score, cap, valid, 2), null);
-});
-
-test('停用儲存時仍保留當頁最佳成績，較慢成績不覆蓋紀錄', () => {
-  const state = finish(config);
-  const records = createRecords({
-    getItem() {
-      throw Error('disabled');
+const course = courseFor('tw21');
+const road = new Road(trackData(course.id));
+const run = (id, wet = false, vehicle = vehicles[0]) => new Session(road, id, wet, course, vehicle);
+function storage(t) {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const records = new Map();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k) => records.get(k) ?? null,
+      setItem: (k, v) => records.set(k, v),
     },
   });
-  assert.ok(records.save(config, state));
-  const score = result(state);
-  records.save(config, { ...state, t: state.t + 1 });
-  assert.equal(records.best(config)[3], score);
-  assert.deepEqual(records.loadGhost(config), state.trace);
+  t.after(() => {
+    if (prior) Object.defineProperty(globalThis, 'localStorage', prior);
+    else delete globalThis.localStorage;
+  });
+  return records;
+}
+
+test('3D 場景與相容模式共用道路和彎道輔助資訊', () => {
+  const world = createWorld(new Scene(), course.id, tw21Stages.get('tw21'));
+  const rendered = new Road(world);
+  assert.equal(rendered.open, true);
+  assert.equal(rendered.spacing, road.spacing);
+  assert.equal(rendered.edge, road.edge);
+  assert.equal(Math.max(...rendered.guide), 35);
+  assert.deepEqual(rendered.guide, road.guide);
+  assert.deepEqual(rendered.points, road.points);
 });
 
-test('車流擦撞導致物理位置短暫後退時，影車仍可儲存重播', () => {
-  const { state, step } = createRace(config.car, config.route, false);
-  let rolledBack = false;
-  while (!state.done && state.t < 300) {
-    const before = state.s;
-    step({ dir: Math.floor(state.frame / 90) % 2 === 0 ? 0.5 : -0.5, gas: true }, false);
-    if (state.s < before) rolledBack = true;
-  }
-  assert.ok(rolledBack && state.done);
-  const storage = memory();
-  assert.equal(createRecords(storage).save(config, state), '');
-  assert.deepEqual(createRecords(storage).loadGhost(config), state.trace);
-});
-
-test('手動起跑、給油甩尾、煞車及碰撞冷卻', () => {
-  const { step, state } = createRace(config.car, config.route, false);
-  const advance = (input, count) => {
-    for (let i = 0; i < count; i++) step({ dir: 0, ...input }, false);
-  };
-  advance({}, 20);
-  assert.equal(state.s, 0);
-  advance({ gas: true }, 180);
-  advance({ gas: true, slide: true }, 30);
-  assert.ok(state.drift > 0.5);
-  const speed = state.v;
-  advance({ brake: true }, 30);
-  assert.ok(state.v < speed);
-  for (let i = 0; i < 2; i++) {
-    state.x = config.route.wall + 1;
-    advance({}, 1);
-  }
-  assert.equal(state.hits, 1);
-  assert.equal(result(state), state.t + 2);
-});
-
-test('手機直橫向和桌機按鍵均不重疊，重疊的舊設定會自動調整', () => {
-  for (const [w, h] of [
-    [320, 300],
-    [390, 620],
-    [530, 180],
-    [844, 246],
-    [1440, 788],
-  ]) {
-    const { settle, clash } = createLayout(w, h);
-    for (const custom of [{}, { gas: [0.5, 0.5], slide: [0.5, 0.5] }]) {
-      const pads = settle(custom);
-      for (const name of names) {
-        const [x, y, d] = pads[name];
-        assert.ok(d >= 44 && x >= d / 2 && x <= w - d / 2 && y >= d / 2 && y <= h - d / 2);
-        assert.equal(clash(name, pads[name], pads), false);
-      }
-    }
-  }
-});
-
-test('三指同時轉向、給油與甩尾，取消其中一指不會鬆開油門', () => {
-  const events = {};
-  const target = {
-    addEventListener: (k, fn) => {
-      events[k] = fn;
-    },
-  };
-  const buttons = Object.fromEntries(
-    [...names, 'edit', 'flip', 'reset', 'cancel', 'save'].map((k) => [
-      k,
-      { style: {}, classList: { toggle() {} }, setPointerCapture() {} },
-    ]),
+test('台21線共用連續道路，終點不跨接起點，7K 和 14K 都能接續', () => {
+  const [full, rise, bends, valley] = tw21Stages.values();
+  assert.equal(road.open, true);
+  assert.equal(road.spacing, 2.5);
+  assert.equal(road.n, 8561);
+  assert.deepEqual(
+    [rise.start, rise.end, bends.start, bends.end, valley.start, valley.end],
+    [full.start, 2880, 2880, 5680, 5680, full.end],
   );
-  const controls = createControls({
-    buttons,
-    target,
-    canvas: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
-    ui: { mode: 'run' },
-    find: () => ({ style: {} }),
-    tilt: { direction: () => null },
-  });
-  controls.resize({ width: 844, height: 246 });
-  function event(key, pointerId, offset = 0) {
-    const { left, top } = buttons[key].style;
-    return {
-      pointerId,
-      pointerType: 'touch',
-      clientX: parseFloat(left) + offset,
-      clientY: parseFloat(top),
-      preventDefault() {},
-    };
+  assert.equal(road.at(-1).idx, 0);
+  assert.equal(road.at(road.n + 1).idx, road.n - 1);
+  assert.equal(road.at(rise.end).y.toFixed(2), '358.19');
+  assert.equal(road.at(valley.end).y.toFixed(2), '-166.39');
+  for (const s of tw21Stages.values()) {
+    const { km, svg } = courseMap(s);
+    assert.equal(km, s === full ? '21.00 KM' : '7.00 KM');
+    assert.ok(!svg.includes('Z"') && !svg.includes('NaN'));
+    assert.equal(s.end, s.gates.at(-1));
+    assert.deepEqual(
+      s.gates.map((i) => ((i - s.start) * road.spacing) / 1000),
+      s.km,
+    );
+    assert.ok(s.targets.every(({ index }) => index > s.start && index < s.end));
+    let distance = 0;
+    for (let i = s.start; i < s.end; i++) {
+      const a = road.points[i],
+        b = road.points[i + 1];
+      const step = Math.hypot(b.x - a.x, b.z - a.z);
+      assert.ok(Math.abs(step - 2.5) < 1e-8 && Math.abs(b.y - a.y) < 0.25);
+      distance += step;
+    }
+    assert.ok(Math.abs(distance - (s === full ? 21000 : 7000)) < 1e-6);
   }
-  buttons.stick.onpointerdown(event('stick', 1, 50));
-  buttons.gas.onpointerdown(event('gas', 2));
-  buttons.slide.onpointerdown(event('slide', 3));
-  const input = controls.input();
-  assert.ok(input.dir > 0.5 && input.gas && input.slide);
-  events.pointercancel({ pointerId: 3 });
-  assert.ok(controls.input().gas && !controls.input().slide);
-  events.pointermove(event('slide', 2));
-  assert.ok(controls.input().gas && controls.input().slide);
-  controls.clear();
-  assert.equal(controls.input().gas, false);
 });
 
-test('四個方向在 700 毫秒斷訊後不會沿用舊角度，逾時回到搖桿', async () => {
-  let now = 0,
-    read,
-    timeout;
-  const button = { setAttribute() {} };
-  const device = {
-    DeviceOrientationEvent: {},
-    addEventListener: (_, f) => {
-      read = f;
-    },
-    removeEventListener() {},
-    orientation: 0,
-    setTimeout(f) {
-      assert.equal(this, device);
-      timeout = f;
-    },
-    clearTimeout() {
-      assert.equal(this, device);
-    },
-  };
-  const tilt = createTilt({
-    button,
-    device,
-    pause() {},
-    message() {},
-    refresh() {},
-    clock: { now: () => now },
-  });
-  await button.onclick();
-  for (const angle of [0, 90, 180, 270]) {
-    device.orientation = angle;
-    for (const gap of [699, 700, 701, 800, 900, 901, 2499]) {
-      now += 3000;
-      read({ beta: 0, gamma: 0 });
-      now += 100;
-      read({ beta: 24, gamma: 24 });
-      assert.ok(Math.abs(tilt.direction()) > 0.6);
-      now += gap;
-      if (gap >= 700) assert.equal(tilt.direction(), null);
-      read({ beta: 12, gamma: 12 });
-      if (gap >= 700) assert.equal(tilt.direction(), 0);
-      else assert.ok(Math.abs(tilt.direction()) > 0);
-    }
+test('舊入口只做導向，主選單與分享網址不會把山道當成環狀賽道', () => {
+  const path = new URL('../public/revuelto-drive/time-trial/', import.meta.url);
+  assert.deepEqual(readdirSync(path), ['index.html']);
+  const redirect = readFileSync(new URL('index.html', path), 'utf8');
+  assert.match(redirect, /url=\.\.\/\?track=tw21&amp;event=tw21/);
+  const menu = mountainMenu('tw21-rise', () => '', true);
+  assert.doesNotMatch(menu, /href=/);
+  assert.match(menu, /track-tw21/);
+  assert.match(menu, /event-tw21-rise" aria-pressed="true"/);
+  for (const id of ['race', ...tw21Stages.keys()])
+    assert.equal(modeAfterTrackChange(id, 'tw21'), 'tw21');
+  assert.equal(modeAfterTrackChange('tw21-valley', 'east'), 'practice');
+  assert.equal(eventCourse('race', 'tw21').id, 'freeway');
+  for (const query of ['track=tw21', 'track=tw21&event=race', 'track=tw21&event=constructor']) {
+    const entry = routeEntry(new URLSearchParams(query), 'west', 'wind');
+    assert.equal(entry.course, course);
+    assert.equal(entry.mode, 'tw21');
   }
-  now += 2500;
-  timeout();
-  assert.equal(tilt.direction(), null);
-  assert.equal(button.textContent, '傾斜');
+  assert.equal(run(true).event, 'tw21');
+  assert.equal(routeEntry(new URLSearchParams(), 'tw21', 'tw21-bends').mode, 'tw21-bends');
+  for (const vehicle of vehicles)
+    for (const [id, stage] of tw21Stages) {
+      const s = run(id, false, vehicle);
+      assert.equal(s.car.index, stage.start);
+      assert.equal(s.vehicle, vehicle);
+      assert.equal(s.race, false);
+      assert.ok(!s.traffic);
+    }
+});
+
+test('21 公里實際操駕、分段結算、挑戰計分、重播、影車及乾濕地存檔', (t) => {
+  const records = storage(t);
+  const s = run('tw21');
+  const checkpoints = [];
+  for (let i = 0; i < 240000 && !s.done; i++) {
+    const input = driver(s.car, s.stage.targets[s.targets.length]?.offset ?? 0, 0.75);
+    if (s.step(input) === 'checkpoint') checkpoints.push(s.marks.length);
+  }
+  assert.ok(s.done && s.valid && s.elapsed > 900);
+  assert.deepEqual(checkpoints, [1, 2]);
+  assert.equal(s.marks[2], s.elapsed);
+  assert.deepEqual(s.targets, [true, true, true]);
+  assert.equal(s.adjusted, s.elapsed + s.car.hits * 2 - 9);
+  const html = results(s, clock);
+  assert.match(html, /14–21 KM/);
+  assert.match(html, /命中 3\/3/);
+  assert.doesNotMatch(html, /金牌|NaN|undefined/);
+  const replay = s.replay(1e8);
+  assert.equal(s.frames.length, 2700);
+  assert.equal(replay.session.adjusted, s.adjusted);
+  assert.equal(replay.session.elapsed, s.elapsed);
+  const pb = run('tw21');
+  assert.equal(pb.best, s.elapsed);
+  assert.equal(pb.adjustedBest, s.adjusted);
+  assert.deepEqual(pb.reference, s.marks);
+  assert.equal(pb.ghost.ref.time, s.elapsed);
+  assert.ok(pb.ghost.pose(s.elapsed - 0.1).index > pb.stage.end - 10);
+  assert.ok(records.get(pb.ghost.key).length < 300000);
+  for (const other of [run('tw21', true), run('tw21-rise'), run('tw21', false, vehicles[1])]) {
+    assert.equal(other.best, 0);
+    assert.equal(other.ghost.ref, null);
+  }
+  records.set(pb.ghost.key, JSON.stringify({ time: s.elapsed, stage1: '%' }));
+  assert.equal(run('tw21').ghost.ref, null);
+});
+
+test('重置或途中改變路況後，無效成績不能覆寫個人紀錄', (t) => {
+  const records = storage(t);
+  for (const id of ['tw21-rise', 'tw21-bends', 'tw21-valley']) {
+    const s = run(id);
+    for (let i = 0; i < 180; i++) s.step({ gas: 1, brake: 0, turn: 0 });
+    if (id === 'tw21-rise') s.changeWeather(true);
+    else for (let i = 0; i < 100; i++) s.reset();
+    assert.equal(s.valid, false);
+    assert.ok(s.car.index >= s.stage.start);
+    for (const index of s.stage.gates) {
+      s.car.place(index + 1, 0);
+      s.step({ gas: 1, brake: 0, turn: 0 });
+    }
+    assert.ok(s.done);
+    assert.match(results(s, clock), /未列入紀錄/);
+  }
+  assert.equal(records.size, 0);
+});
+
+test('舊成績可讀取，忽略損壞紀錄，禁止將舊車庫與新影車混用', (t) => {
+  const records = storage(t);
+  records.set(
+    'rd26.finish.v1',
+    JSON.stringify({ '6.1.0': [1, 2, 3, 1234], '6.1.1': [1, 2, 3, '<b>'], '<img>': [1, 2, 3, 4] }),
+  );
+  const text = scoreArchive(clock);
+  assert.match(text, /天冷至長流 · Vantage S · 乾地/);
+  assert.doesNotMatch(text, /濕地|<img>/);
+  assert.equal(run('tw21').best, 0);
+  records.set('rd26.finish.v1', '{');
+  assert.equal(scoreArchive(clock), '');
 });

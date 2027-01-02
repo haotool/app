@@ -59,15 +59,23 @@ scripts/              generate-sitemap.js（prebuild）、postbuild.js
 
 ## Revuelto Drive 台灣公路賽車
 
-首頁與工具總覽的遊戲卡片開啟 `/revuelto-drive/`。遊戲 5.0 提供 11 款車、9 條路線和 10 種模式，另有 5 公里極速測試直道。車輛、成績及道路均為遊戲模擬。從賽道選單還能開啟原六車版的台 21 線計時挑戰。
+首頁與工具總覽的遊戲卡片開啟 `/revuelto-drive/`。遊戲 5.1 提供 11 款車、10 條路線、14 種賽事選項，另有 5 公里極速測試直道。9 條環狀路線可使用隨機車流。台 21 線採單向山道計時，於賽道或賽事選單選取，與其他路線共用車庫、WebGL 2、物理、天候、操控與重播。
 
 - 用方向鍵或 WASD 操駕，空白鍵甩尾，Esc 暫停。手機建議橫握，可同時操作轉向、油門和甩尾。傾斜操控需 HTTPS、感測器與使用者授權，並須同步部署 security-headers Worker 的文件權限。
 - 分享網址如 `/revuelto-drive/?car=emira&track=west&event=race` 會還原車款、路線和模式。社群預覽共用一張封面。若裝置繪圖效能不足，可開啟 `/revuelto-drive/?lite` 使用 Canvas。
-- 主遊戲的 Service Worker 限於遊戲目錄。首次連線載入後，待安裝說明顯示離線就緒即可斷網重開。額外的 `time-trial/` 未預載。成績存在目前瀏覽器，舊 Sites 網域的本機紀錄無法跨網域讀取。
+- 主遊戲的 Service Worker 限於遊戲目錄。首次連線載入後，待安裝說明顯示離線就緒即可斷網重開。舊書籤 `time-trial/` 會導向主遊戲的台 21 線。成績存在目前瀏覽器，舊 Sites 網域的本機紀錄無法跨網域讀取。
+
+### 台 21 線山道計時
+
+- 全程 `?track=tw21&event=tw21` 從天冷至長流，於 7、14、21 公里計時。分段 `tw21-rise`、`tw21-bends`、`tw21-valley` 分別行駛 0–7、7–14、14–21 公里，於各段的 2、5、7 公里計時。
+- 通過綠門各減 3 秒，碰撞護欄各加 2 秒，另列挑戰成績。實際時間、挑戰與影車依車款、賽段與乾濕地分開儲存。主遊戲保留最近 90 秒重播，山道影車上限為 40 分鐘。重置位置或途中切換路況會使該場成績失效。
+- 六車版獨立遊戲已退役。同網域舊成績可在賽道選單查閱。兩版使用不同線形與物理，舊版影車和秒數不參與新紀錄。
+- 道路線形依內政部國土測繪中心[國道及省道道路中線](https://data.gov.tw/dataset/73232)（2026-11-10，[政府資料開放授權條款第 1 版](https://data.gov.tw/license)）加工。以 TWD97 / TM2 121 取出約 20.97 公里中線，對齊里程、平滑急彎後按 10 公尺取方向，遊戲每 2.5 公尺取樣。兩端各有 200 公尺緩衝，不計入 21 公里賽程。
+- 沿用[交通小幫手里程牌](https://taiwanhelper.com/road/tw21?km=7)的 22 個海拔值，以單調三次插值重建坡度。部分急彎放寬後與原中線偏差可達約 51 公尺。橋位、山谷、植被及挑戰門為遊戲設計，僅供模擬，請勿用於導航。
 
 ### 開發與驗證
 
 在倉庫根目錄執行 `pnpm --filter @app/haotool dev`，開啟 `/revuelto-drive/index.html`。變更遊戲原始碼後，執行 `node apps/haotool/scripts/build-game.mjs` 並重新載入。正式建置使用 `pnpm --filter @app/haotool build`。
 
-- 主遊戲維護於 `game/`，由 esbuild 產生獨立 HTML、帶內容指紋的 JS 和 CSS，以及離線資源清單。輸出至 `public/revuelto-drive/`，僅子目錄 `time-trial/` 為直接維護的原始碼。
+- 主遊戲維護於 `game/`，由 esbuild 產生獨立 HTML、帶內容指紋的 JS 和 CSS，以及離線資源清單。輸出至 `public/revuelto-drive/`，子目錄 `time-trial/` 只保留相容舊書籤的 HTML 轉址。
 - `node --test apps/haotool/tests/revuelto*.test.mjs` 驗證賽事、重播、分享、操控及紀錄。`pnpm --filter @app/haotool test --run` 驗證網站入口。

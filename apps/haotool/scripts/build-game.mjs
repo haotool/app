@@ -22,7 +22,7 @@ const bundle = async (entry, options = {}) => {
   });
   return outputFiles[0].text;
 };
-// Only generated assets live under art. The separate time trial remains source controlled.
+// Only generated assets live under art. Keep the redirect for old time-trial bookmarks.
 await rm(join(output, 'art'), { recursive: true, force: true });
 await mkdir(join(output, 'art'), { recursive: true });
 const assets = [];

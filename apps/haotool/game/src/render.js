@@ -177,7 +177,7 @@ const supraPresets = [
   ['引擎艙', [0, 2.07, -2.76], [0, 0.69, -1.39], 39],
 ];
 export class Graphics {
-  constructor(view, course = 'ridge', vehicle = vehicles[0]) {
+  constructor(view, course = 'ridge', vehicle = vehicles[0], stage) {
     this.vehicle = vehicle;
     const renderer = (this.renderer = new T.WebGLRenderer({
       canvas: view,
@@ -214,7 +214,8 @@ export class Graphics {
     pm.dispose();
     env.dispose();
     this.traffic = showTraffic(scene);
-    this.world = createWorld(scene, course);
+    this.stage = stage;
+    this.world = createWorld(scene, course, stage);
     this.course = course;
     this.marks = tyreMarks(scene);
     this.car = vehicle.exterior();
@@ -284,8 +285,8 @@ export class Graphics {
     this.heading = 0;
     this.resize(innerWidth > 1100 ? '高' : '標準');
   }
-  setCourse(id) {
-    if (id === this.course) return;
+  setCourse(id, stage) {
+    if (id === this.course && stage === this.stage) return;
     const old = this.world.root,
       trash = new Set();
     old.removeFromParent();
@@ -300,7 +301,8 @@ export class Graphics {
       if (o.isInstancedMesh) trash.add(o);
     });
     trash.forEach((item) => item.dispose());
-    this.world = createWorld(this.scene, id);
+    this.stage = stage;
+    this.world = createWorld(this.scene, id, stage);
     this.course = id;
   }
   resize(quality) {

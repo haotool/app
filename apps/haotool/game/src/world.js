@@ -1,4 +1,6 @@
 /* global document */
+import { tw21Track } from './tw21.js';
+import { tw21Scenery } from './tw21Scenery.js';
 import { aliTrack, aliScenery } from './ali.js';
 import { eastTrack, eastZone, archStart, archEnd } from './east11.js';
 import { capeTrack, capeScenery } from './cape.js';
@@ -9,8 +11,8 @@ import { sprintRoad, stripScenery } from './sprint.js';
 import * as THREE from 'three';
 import { taiwanTrack, taiwanScenery } from './taiwan.js';
 
-// The coastal loop is sampled once by distance. Rendering, car dynamics, recovery,
-// route display and racing opponents all use this same closed curve.
+// Every course is sampled by distance. The same points drive scenery, physics,
+// recovery and opponents, including open stages with a lead-in and runout.
 const ROAD_WIDTH = 13;
 const BARRIER = 7.35;
 const LENGTH = 4680;
@@ -60,6 +62,7 @@ const AXES = [
 ];
 
 export function trackData(id) {
+  if (id === 'tw21') return tw21Track();
   if (id === 'ali') return aliTrack();
   if (id === 'east') return eastTrack();
   if (id === 'cape') return capeTrack();
@@ -121,18 +124,20 @@ function noise(x, z) {
   return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b);
 }
 function prepare(scene, id) {
-  const { points, width, length, barrier } = trackData(id);
+  const data = trackData(id);
+  const { points, open = false } = data;
   const COUNT = points.length,
     taiwan = id === 'taiwan' || id === 'freeway';
+  const wrap = open ? (i) => clamp(i, 0, COUNT - 1) : (i) => ((i % COUNT) + COUNT) % COUNT;
   const right = points.map((p, i) => {
-    const h = points[(i + 1) % COUNT].clone().sub(points[(i + COUNT - 1) % COUNT]);
+    const h = points[wrap(i + 1)].clone().sub(points[wrap(i - 1)]);
     return new V(-h.z, 0, h.x).normalize();
   });
-  const wrap = (i) => ((i % COUNT) + COUNT) % COUNT;
+
   const at = (idx, x = 0, y = 0) => {
     const d = wrap(idx),
       i = Math.floor(d),
-      j = (i + 1) % COUNT,
+      j = wrap(i + 1),
       f = d - i;
     const a = points[i],
       b = points[j],
@@ -145,6 +150,7 @@ function prepare(scene, id) {
     );
   };
   const near =
+    open ||
     taiwan ||
     id === 'ali' ||
     id === 'east' ||
@@ -157,13 +163,15 @@ function prepare(scene, id) {
       : (i) => smooth((i - T0 + 7) / 9) * smooth((T1 - i + 7) / 9);
   const group = new THREE.Group();
   group.name =
-    id === 'taiwan'
-      ? '臺灣環島 · 9.600 km'
-      : id === 'freeway'
-        ? '北部雙國道 · 6.000 km'
-        : 'Riviera · 4.680 km';
+    id === 'tw21'
+      ? '台21線 · 天冷至長流 · 21 km'
+      : id === 'taiwan'
+        ? '臺灣環島 · 9.600 km'
+        : id === 'freeway'
+          ? '北部雙國道 · 6.000 km'
+          : 'Riviera · 4.680 km';
   scene.add(group);
-  return { group, id, taiwan, points, right, width, length, barrier, at, near, wrap };
+  return { ...data, data, group, id, taiwan, open, right, at, near, wrap };
 }
 
 // Batching keeps guardrail posts, kerbs and landscape details inexpensive.
@@ -313,7 +321,59 @@ function asphaltTexture(divided = false) {
   if (texture) asphaltSource[key] = texture;
   return texture;
 }
+function laneMaterial() {
+  return new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+}
+function checkers(w, paint, index) {
+  const cell = (w.width - 1) / 32;
+  for (let row = 0; row < 3; row++)
+    for (let j = 0; j < 32; j++) {
+      const l = (j - 16) * cell,
+        r = l + cell;
+      paint.quad(
+        w.at(index + (row * cell) / 2.5, l, 0.017),
+        w.at(index + (row * cell) / 2.5, r, 0.017),
+        w.at(index + ((row + 1) * cell) / 2.5, r, 0.017),
+        w.at(index + ((row + 1) * cell) / 2.5, l, 0.017),
+        (row + j) % 2 ? 0x202329 : 0xfaeed6,
+      );
+    }
+}
+function doubleYellow(w, paint, lo, hi) {
+  for (const x of [-0.16, 0.16])
+    strip(w, paint, x - 0.073, x + 0.073, 0.014, 0.014, 0xffc52b, 1, lo, hi);
+}
+
+function openRoad(w, roadMat, group, lo, hi, gates, shade) {
+  const road = new Batch(true),
+    paint = new Batch(),
+    half = w.width / 2;
+  strip(w, road, -half, half, 0, 0, shade, 8, lo, hi);
+  doubleYellow(w, paint, lo, hi);
+  for (const x of [0.52 - half, half - 0.52])
+    strip(w, paint, x - 0.078, x + 0.078, 0.012, 0.012, 0xfaf5e3, 1, lo, hi);
+  for (const i of gates) if (i >= lo && i < hi) checkers(w, paint, i);
+  road.add(group, 'Racing surface', roadMat).receiveShadow = true;
+  paint.add(group, 'Lane paint and timing lines', w.laneMaterial).receiveShadow = true;
+}
+
 function motorway(w) {
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: asphaltTexture(w.taiwan),
+    color: typeof document === 'undefined' ? 0x575859 : 0xffffff,
+    vertexColors: true,
+    roughness: 0.9,
+  });
+  if (w.open) {
+    w.laneMaterial = laneMaterial();
+    return roadMat;
+  }
   const COUNT = w.points.length;
   const road = new Batch(true),
     paint = new Batch(),
@@ -324,12 +384,6 @@ function motorway(w) {
     );
   const white = (i) => col(0xfaf5e3).multiplyScalar(1 - 0.72 * w.near(i));
   strip(w, road, -6.5, 6.5, 0, 0, shade, 8);
-  const roadMat = new THREE.MeshStandardMaterial({
-    map: asphaltTexture(w.taiwan),
-    color: typeof document === 'undefined' ? 0x575859 : 0xffffff,
-    vertexColors: true,
-    roughness: 0.9,
-  });
   if (w.taiwan) {
     // Both carriageways share asphalt and rain. The raised median remains the race limit.
     const sections =
@@ -432,8 +486,7 @@ function motorway(w) {
     w.id === 'hehuan' ||
     w.id === 'beiyi'
   ) {
-    for (const x of [-0.16, 0.16])
-      strip(w, paint, x - 0.073, x + 0.073, 0.014, 0.014, 0xffc52b, 1, 1, COUNT, 1);
+    doubleYellow(w, paint, 1, COUNT);
   } else
     for (let i = 0; i < COUNT; i += 4) {
       if (!w.taiwan && (i > COUNT - 25 || i < 10)) continue;
@@ -448,19 +501,7 @@ function motorway(w) {
           white(i),
         );
     }
-  if (!w.taiwan)
-    for (let row = 0; row < 3; row++)
-      for (let j = 0; j < 32; j++) {
-        const l = (j - 16) * 0.375,
-          r = l + 0.375;
-        paint.quad(
-          w.at(row * 0.15, l, 0.017),
-          w.at(row * 0.15, r, 0.017),
-          w.at((row + 1) * 0.15, r, 0.017),
-          w.at((row + 1) * 0.15, l, 0.017),
-          (row + j) % 2 ? 0x202329 : 0xfaeed6,
-        );
-      }
+  if (!w.taiwan) checkers(w, paint, 0);
   if (!w.taiwan)
     for (let i = 0; i < 14; i++) {
       const x = i % 2 ? -2.85 : 2.85,
@@ -478,27 +519,33 @@ function motorway(w) {
       line(k - 0.36, k, x + 1.23, x + 1.35);
     }
   land.add(w.group, 'Gravel verges');
-  const lines = paint.add(
-    w.group,
-    'Lane paint, start and rumble strips',
-    new THREE.MeshLambertMaterial({
-      vertexColors: true,
-      side: THREE.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    }),
-  );
+  const lines = paint.add(w.group, 'Lane paint, start and rumble strips', laneMaterial());
   lines.receiveShadow = true;
   if (w.id === 'hehuan') w.laneMaterial = lines.material;
   return roadMat;
 }
 
-export function createWorld(scene, id) {
+export function createWorld(scene, id, stage) {
   const w = prepare(scene, id);
-  const road = motorway(w);
   const updates = [];
-  if (id === 'cape' || id === 'east')
+  const road = motorway(w);
+  if (id === 'tw21')
+    tw21Scenery(
+      w,
+      updates,
+      {
+        buildRoad: openRoad.bind(null, w, road),
+        Batch,
+        strip,
+        box,
+        paintTexture,
+        forestAtlas,
+        treeCards,
+        randomSequence,
+      },
+      stage,
+    );
+  else if (id === 'cape' || id === 'east')
     capeScenery(
       w,
       updates,
@@ -568,11 +615,9 @@ export function createWorld(scene, id) {
   atmosphere(w, updates);
   let lastWet;
   return {
+    // Keep all physics metadata in sync with the fallback renderer.
+    ...w.data,
     id: w.id,
-    points: w.points,
-    width: w.width,
-    length: w.length,
-    barrier: w.barrier,
     root: w.group,
     update(s = {}) {
       if (lastWet !== !!s.wet) {
@@ -641,7 +686,7 @@ function atmosphere(w, updates) {
     sky+=vec3(1.,.77,.42)*(.68*exp(-a*9.)+1.65*exp(-a*53.)+4.*(1.-smoothstep(.013,.016,a)));
     // Irregular, desaturated silhouettes of the distant mainland.
     vec2 az=normalize(d.xz+vec2(.00001));
-    float rise=${w.id === 'ali' ? '1.26-.78*smoothstep(-.82,.83,az.x)' : w.id === 'hehuan' ? '1.24-.53*smoothstep(-.8,.8,az.x)' : w.id === 'beiyi' ? '1.35-1.22*smoothstep(.22,.94,az.x)' : w.id === 'west' ? '.045+.25*smoothstep(-.12,.81,az.x)' : w.id === 'east' ? '.02+1.3*smoothstep(-.11,.68,-az.x+.18*az.y)' : w.id === 'cape' ? '0.06+1.13*smoothstep(-.35,.5,-az.x+.54*az.y)' : w.id === 'taiwan' ? '.07+.6*smoothstep(.15,.79,-az.x)' : '.25+.75*smoothstep(-.87,-.1,az.x)'};
+    float rise=${w.id === 'tw21' ? '1.22-.32*smoothstep(-.5,.86,az.y)' : w.id === 'ali' ? '1.26-.78*smoothstep(-.82,.83,az.x)' : w.id === 'hehuan' ? '1.24-.53*smoothstep(-.8,.8,az.x)' : w.id === 'beiyi' ? '1.35-1.22*smoothstep(.22,.94,az.x)' : w.id === 'west' ? '.045+.25*smoothstep(-.12,.81,az.x)' : w.id === 'east' ? '.02+1.3*smoothstep(-.11,.68,-az.x+.18*az.y)' : w.id === 'cape' ? '0.06+1.13*smoothstep(-.35,.5,-az.x+.54*az.y)' : w.id === 'taiwan' ? '.07+.6*smoothstep(.15,.79,-az.x)' : '.25+.75*smoothstep(-.87,-.1,az.x)'};
     float b0=rise*(.057+.29*field(az*4.)+.044*field(az*39.)+.016*vn(az*133.))-.04;
     float b1=rise*(.026+.21*field(az*6.+7.)+.035*field(az*21.)+.013*vn(az*113.));
     vec3 haze=mix(vec3(.42,.551,.667),vec3(.077,.088,.163),twilight);
@@ -650,6 +695,17 @@ function atmosphere(w, updates) {
     sky=mix(sky,range,1.-smoothstep(b0-.0015,b0+.0004,h));
     sky=mix(sky,haze*art*.76,1.-smoothstep(b1-.0009,b1+.0002,h));
     sky=mix(sky,horiz()*.76,.25*(1.-smoothstep(0.,.12,h)));
+    ${
+      w.id === 'tw21'
+        ? `
+    // Forested foothills extend below the horizon, even in a steep descent.
+    float foothill=.19*field(az*5.7)+.034*field(az*53.)-.062;
+    float canopy=field(az*59.+d.y*27.);
+    vec3 fir=mix(vec3(.056,.14,.102),vec3(.022,.03,.059),twilight);
+    vec3 valley=mix(fir,haze,.29*smoothstep(-.18,.09,d.y));
+    sky=mix(sky,valley*(.78+.47*canopy),1.-smoothstep(foothill-.002,foothill,d.y));`
+        : ''
+    }
     // Only the timed pass uses twilight above the regular dusk setting.
     sky=mix(sky,sky*vec3(.115,.23,.45),smoothstep(.85,.94,twilight));
     gl_FragColor=vec4(sky,1.);
@@ -661,6 +717,12 @@ function atmosphere(w, updates) {
   sky.renderOrder = 10;
   sky.frustumCulled = false;
   w.group.add(sky);
+  updates.push(({ time = 0, night = 0, position }) => {
+    uniforms.twilight.value = clamp(+night);
+    uniforms.clock.value = time;
+    if (position) sky.position.copy(position);
+  });
+  if (w.id === 'tw21') return;
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(4300, 4300),
     new THREE.ShaderMaterial({
@@ -709,14 +771,8 @@ function atmosphere(w, updates) {
           : 'Ligurian Sea';
   if (w.id === 'ali' || w.id === 'hehuan') sea.name = '高山雲海';
   w.group.add(sea);
-  updates.push(({ time = 0, night = 0, position }) => {
-    uniforms.twilight.value = clamp(+night);
-    uniforms.clock.value = time;
-    if (position) {
-      sky.position.copy(position);
-      sea.position.x = position.x;
-      sea.position.z = position.z;
-    }
+  updates.push(({ position }) => {
+    if (position) sea.position.set(position.x, sea.position.y, position.z);
   });
 }
 

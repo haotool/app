@@ -15,6 +15,11 @@ import { Traffic } from './traffic.js';
 import { Ghost } from './ghost.js';
 import { Car, driver, dt } from './sim.js';
 import { clamp } from './road.js';
+
+// The bonus challenge never shifts the clock used for splits and ghosts.
+const targetTime = (elapsed, hits, targets) =>
+  elapsed + hits * 2 - targets.filter(Boolean).length * 3;
+
 export function saved(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem('ridge.1.' + key)) ?? fallback;
@@ -39,6 +44,11 @@ export class Session {
     density = 0,
     random = Math.random,
   ) {
+    this.pointToPoint = course.id === 'tw21';
+    const requested = timedStage(race);
+    // Restoring a saved menu must never turn an open road into a circuit.
+    if (this.pointToPoint && !requested?.pointToPoint) race = 'tw21';
+    if (!this.pointToPoint && requested?.pointToPoint) race = false;
     this.driftRun = race === 'drift' ? driftRun() : null;
     this.wind = race === 'wind';
     this.bridgePeak = 0;
@@ -79,8 +89,8 @@ export class Session {
       this.scope += this.event + '.';
       if (this.event === 'rail') this.loadRail(wet);
       this.marks = [];
+      if (this.pointToPoint) this.targets = [];
       if (this.stars) this.loadSectors(wet);
-      this.reference = saved(this.recordKey(wet) + '.marks', []);
       if (this.summit) {
         const ref = saved(this.recordKey(wet) + '.pace', null);
         this.pace = [0];
@@ -89,7 +99,7 @@ export class Session {
       }
     }
     road.course = course.id;
-    this.ghost = new Ghost(wet, this.scope);
+    this.ghost = new Ghost(wet, this.scope, this.pointToPoint ? road : null);
     this.road = road;
     this.car = this.make(
       this.driftRun ? driftStart : (this.stage?.start ?? 0),
@@ -112,7 +122,7 @@ export class Session {
     this.lap = 1;
     this.elapsed = 0;
     this.valid = true;
-    this.best = saved(this.recordKey(wet), 0);
+    this.loadBest(wet);
     if (this.driftRun) this.loadDriftTarget();
     this.gate = 0;
     this.count = race ? 3 : 0;
@@ -134,8 +144,44 @@ export class Session {
               : 2700;
     this.splits = [];
     this.clock = 0;
+    this.cursor = 0;
     this.rate = 1;
     this.freeze = false;
+  }
+  loadBest(wet) {
+    const key = this.recordKey(wet);
+    const best = saved(key, 0);
+    this.best = Number.isFinite(best) && best > 0 ? best : 0;
+    if (this.stage) this.reference = saved(key + '.marks', []);
+    if (!this.pointToPoint) return;
+    const adjusted = saved(key + '.adjusted', 0);
+    this.adjustedBest = Number.isFinite(adjusted) && adjusted > 0 ? adjusted : 0;
+    this.adjustedRecord = false;
+    // Storage can fill between saving the time, splits and the larger ghost.
+    if (this.ghost.ref?.time !== this.best) this.ghost.ref = null;
+    if (
+      !Array.isArray(this.reference) ||
+      this.reference.length !== this.stage.gates.length ||
+      !this.reference.every(Number.isFinite) ||
+      this.reference.at(-1) !== this.best
+    )
+      this.reference = [];
+  }
+  get adjusted() {
+    return this.pointToPoint ? targetTime(this.elapsed, this.car.hits, this.targets) : this.elapsed;
+  }
+  updateTargets() {
+    const target = this.stage.targets[this.targets.length];
+    if (target && this.car.index >= target.index)
+      this.targets.push(Math.abs(this.car.offset - target.offset) < 1.65);
+  }
+  finishTargets(record) {
+    if (this.valid && (!this.adjustedBest || this.adjusted < this.adjustedBest)) {
+      this.adjustedRecord = true;
+      this.adjustedBest = this.adjusted;
+      save(this.recordKey(this.car.wet) + '.adjusted', this.adjustedBest);
+    }
+    this.ghost.finish(this.elapsed, record);
   }
   loadRail(wet) {
     this.rail = schedule(wet);
@@ -153,9 +199,8 @@ export class Session {
     if (this.rail && !this.total) this.loadRail(wet);
     if (this.flying) this.loadFlying(wet);
     if (this.stars) this.loadSectors(wet);
-    if (this.stage) this.reference = saved(this.recordKey(wet) + '.marks', []);
     this.ghost.reload(wet);
-    this.best = saved(this.recordKey(wet), 0);
+    this.loadBest(wet);
     this.paceGap = null;
     if (this.race) this.cleanBest = saved(this.recordKey(wet) + '.cleanRace', 0);
     if (this.driftRun) this.loadDriftTarget();
@@ -195,7 +240,12 @@ export class Session {
     });
   }
   reset() {
-    const index = Math.floor(this.car.index) - 1;
+    let index = Math.floor(this.car.index) - 1;
+    if (this.pointToPoint) {
+      index = Math.max(this.stage.start, index);
+      this.paceGap = null;
+      this.ghost.reset();
+    }
     const spot = this.cruise ? this.traffic.recover(index) : { index, lane: 0 };
     this.car.laneGoal = spot.lane;
     this.car.laneHold = 0;
@@ -246,6 +296,12 @@ export class Session {
     const prev = c.index,
       prior = c.driftScore;
     c.step(this.sprint ? this.sprint.input(c, input) : input);
+    // Stop 80 m (32 samples) behind the start, leaving room for the chase camera.
+    if (this.pointToPoint && c.index < this.stage.start - 32) {
+      c.place(this.stage.start - 32, c.offset);
+      this.valid = false;
+      this.ghost.reset();
+    }
     if (this.total || this.race || c.speed > 0.5) {
       this.total += dt;
       this.elapsed += dt;
@@ -300,6 +356,10 @@ export class Session {
     this.place = 1 + this.others.filter((o) => o.finished || o.index > c.index).length;
     if (this.total && !this.stage && !this.sprint && !this.cruise) this.ghost.tick(c, this.elapsed);
     if (this.stage) {
+      if (this.pointToPoint) {
+        this.updateTargets();
+        if (this.total && this.valid) this.ghost.tick(c, this.elapsed);
+      }
       // Each 10 samples cover 25 m. Preserve the first passage on backtracking.
       if (this.summit) {
         while (this.pace.length <= 120 && c.index >= this.stage.start + 10 * this.pace.length) {
@@ -309,6 +369,9 @@ export class Session {
         }
       }
       if (c.index < this.stage.gates[this.marks.length]) return;
+      if (this.pointToPoint && this.valid && this.reference.length) {
+        this.paceGap = this.elapsed - this.reference[this.marks.length];
+      }
       if (this.rail) stamp(this.rail, this.elapsed, c.hits);
       this.marks.push(this.elapsed);
       if (this.marks.length < this.stage.gates.length) return 'checkpoint';
@@ -326,13 +389,15 @@ export class Session {
         }
         if (this.valid && this.stars) save(this.recordKey(c.wet) + '.sectors', sectorBests(this));
         this.splits.push({ tm: this.elapsed, valid: this.valid });
-        if (this.valid && (!this.best || this.elapsed < this.best)) {
+        const record = this.valid && (!this.best || this.elapsed < this.best);
+        if (record) {
           this.improvement = this.best ? this.best - this.elapsed : 0;
           this.best = this.elapsed;
           save(this.recordKey(c.wet), this.best);
           save(this.recordKey(c.wet) + '.marks', this.marks);
           if (this.summit) save(this.recordKey(c.wet) + '.pace', this.pace);
         }
+        if (this.pointToPoint) this.finishTargets(record);
         return 'finish';
       }
       return;
@@ -396,6 +461,7 @@ export class Session {
           ? {
               rail: this.rail ? { ...this.rail, arrivals: this.rail.arrivals.slice() } : undefined,
               marks: this.marks.slice(),
+              targets: this.targets?.slice(),
               bridgePeak: this.bridgePeak,
               paceGap: this.paceGap,
             }
@@ -486,6 +552,9 @@ export class Session {
         ...frame.info,
         total,
         elapsed,
+        adjusted: this.pointToPoint
+          ? targetTime(elapsed, this.view.hits, frame.info.targets)
+          : elapsed,
         lap: frame.lap,
         gate: frame.gate,
         place: frame.place,

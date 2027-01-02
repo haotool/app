@@ -44,7 +44,7 @@ export default function RevueltoCard() {
       <div className="flex-1">
         <h2 className="text-xl font-bold text-text">Revuelto Drive 台灣公路賽車</h2>
         <p className="mt-2 text-text-muted">
-          11 款跑車、9 條台灣公路。挑戰西濱雙圈、北宜甩尾與阿里山林鐵追時。
+          11 款跑車、10 條台灣公路。挑戰台 21 線山道計時、北宜甩尾與阿里山林鐵追時。
         </p>
       </div>
       <span className="shrink-0 font-semibold text-primary-strong">

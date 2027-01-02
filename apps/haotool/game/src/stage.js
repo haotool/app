@@ -1,3 +1,4 @@
+import { tw21Stages } from './mountainStages.js';
 import { railStage } from './railRun.js';
 // Centreline sample indices on the Taiwan course, in the direction of travel.
 export const EAST_START = 2060,
@@ -7,18 +8,15 @@ export const mountain = { start: 520, end: 1720, gates: [920, 1320, 1720] };
 export const east = { start: EAST_START, end: EAST_END, gates: checks };
 export const headland = { start: 0, end: 1200, gates: [400, 800, 1200] };
 export const bayRun = { start: 0, end: 1200, gates: [400, 800, 1200] };
-export const timedStage = (id) =>
-  id === 'rail'
-    ? railStage
-    : id === 'wind'
-      ? bayRun
-      : id === 'stars'
-        ? headland
-        : id === 'summit'
-          ? mountain
-          : id === 'coast'
-            ? east
-            : null;
+const stages = new Map([
+  ...tw21Stages,
+  ['rail', railStage],
+  ['wind', bayRun],
+  ['stars', headland],
+  ['summit', mountain],
+  ['coast', east],
+]);
+export const timedStage = (id) => stages.get(id) ?? null;
 const awards = ['金牌', '銀牌', '銅牌'];
 export function challenge(seconds, wet, summit = false) {
   const times = summit ? [110, 118, 135] : wet ? [90, 98, 114] : [74, 81, 93];

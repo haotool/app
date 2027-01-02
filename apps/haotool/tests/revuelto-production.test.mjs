@@ -13,9 +13,13 @@ import { readFileSync } from 'node:fs';
 
 test('所有車款與遊戲模式的分享連結留在根站，重新開啟可還原設定', () => {
   assert.equal(vehicles.length, 11);
-  assert.equal(courses.length, 9);
-  assert.equal(Object.keys(events).length, 10);
+  assert.equal(courses.length, 10);
+  assert.equal(Object.keys(events).length, 14);
   const track = {
+    tw21: 'tw21',
+    'tw21-rise': 'tw21',
+    'tw21-bends': 'tw21',
+    'tw21-valley': 'tw21',
     rail: 'ali',
     wind: 'west',
     stars: 'cape',
@@ -28,7 +32,7 @@ test('所有車款與遊戲模式的分享連結留在根站，重新開啟可�
   for (const car of vehicles)
     for (const mode of Object.keys(events)) {
       const applicable = ['practice', 'race'].includes(mode)
-        ? courses
+        ? courses.filter((q) => !q.pointToPoint)
         : [mode === 'speed' ? runway : courseFor(track[mode])];
       for (const course of applicable) {
         const u = new URL(invitation(course, mode, car, 2).url);
@@ -42,7 +46,7 @@ test('所有車款與遊戲模式的分享連結留在根站，重新開啟可�
         count++;
       }
     }
-  assert.equal(count, 286);
+  assert.equal(count, 330);
 });
 test('西濱雙圈使用 Emira，完賽後可重播且不會改變成績', () => {
   const course = courseFor('west');

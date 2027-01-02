@@ -1,3 +1,4 @@
+import { kilometre, tw21Stages } from './mountainStages.js';
 import { driftStart, driftEnd } from './drift.js';
 import { timedStage } from './stage.js';
 import { trackData } from './world.js';
@@ -17,6 +18,14 @@ export const courses = [
     laps: 2,
   },
   { id: 'ali', name: '台18阿里山', tag: 'ALISHAN', desc: '隙頂・石棹・十字路', laps: 2 },
+  {
+    id: 'tw21',
+    name: '台21線',
+    tag: 'TAIWAN 21',
+    desc: '天冷・長流｜山道計時',
+    pointToPoint: true,
+    laps: 1,
+  },
 ];
 export const courseFor = (id) => courses.find((a) => a.id === id) || courses[0];
 export const runway = {
@@ -28,6 +37,7 @@ export const runway = {
 };
 // The URL, menu and route miniature must agree on each event's road.
 const fixedTracks = new Map([
+  ...Array.from(tw21Stages.keys(), (id) => [id, 'tw21']),
   ['rail', 'ali'],
   ['wind', 'west'],
   ['stars', 'cape'],
@@ -39,9 +49,13 @@ const fixedTracks = new Map([
 ]);
 export function eventCourse(mode, track) {
   const id = fixedTracks.get(mode);
-  return id === runway.id ? runway : courseFor(id ?? track);
+  if (id === runway.id) return runway;
+  const course = courseFor(id ?? track);
+  // Generic lap modes require a circuit. The mountain road has no return leg.
+  return !id && course.pointToPoint ? courses[0] : course;
 }
 export function modeAfterTrackChange(mode, track) {
+  if (track === 'tw21') return 'tw21';
   if (mode === 'traffic' && track === 'freeway') return mode;
   return fixedTracks.has(mode) ? 'practice' : mode;
 }
@@ -57,7 +71,11 @@ export function courseMap({ id }) {
   const data = trackData(fixedTracks.get(id) ?? id);
   const segment = stage ? [stage.start, stage.end] : id === 'drift' ? [driftStart, driftEnd] : null;
   const points = segment ? data.points.slice(segment[0], segment[1] + 1) : data.points;
-  const length = segment ? ((points.length - 1) * data.length) / data.points.length : data.length;
+  const length = stage?.pointToPoint
+    ? stage.km.at(-1) * 1000
+    : segment
+      ? ((points.length - 1) * data.length) / data.points.length
+      : data.length;
   const span = (k) => {
     const a = points.map((p) => p[k]),
       l = Math.min(...a),
@@ -68,14 +86,19 @@ export function courseMap({ id }) {
     [cz, h] = span('z'),
     scale = Math.min(137 / w, 85 / h);
   const xy = (p) => [(77 + (p.x - cx) * scale).toFixed(1), (50 + (p.z - cz) * scale).toFixed(1)];
+  const stride = Math.max(7, Math.ceil(points.length / 400));
   const path =
     'M' +
     points
-      .filter((_, i) => i % 7 === 0)
+      .filter((_, i) => i % stride === 0 || i === points.length - 1)
       .map(xy)
       .join('L') +
     (segment ? '' : 'Z');
   const [x, y] = xy(points[0]);
+  const [fx, fy] = xy(points.at(-1));
+  const endMarker = stage?.pointToPoint
+    ? '<circle cx="' + fx + '" cy="' + fy + '" r="5" fill="#ff7021" />'
+    : '';
   const svg =
     '<svg aria-hidden="true" viewBox="0 0 154 100"><path d="' +
     path +
@@ -83,7 +106,9 @@ export function courseMap({ id }) {
     x +
     '" cy="' +
     y +
-    '" r="5" fill="white" stroke="#ff7021" /></svg>';
+    '" r="5" fill="white" stroke="#ff7021" />' +
+    endMarker +
+    '</svg>';
   const item = { svg, km: (length / 1e3).toFixed(2) + ' KM' };
   maps.set(id, item);
   return item;
@@ -182,6 +207,7 @@ const locations = {
   ],
 };
 export function sectorName(id, k) {
+  if (id === 'tw21') return '台21線 ' + kilometre(k).toFixed(1) + ' K';
   const list = locations[id];
   k += id === 'freeway' ? 64 : 28;
   if (!list) return '暮光山脊';
