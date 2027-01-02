@@ -1,5 +1,14 @@
 /* global document */
-import { tw21Signs, tw21Panel } from './tw21Scenery.js';
+import { flatStreet, streetAtlas } from './tw21Art.js';
+import { kilometrePosts, bendMirror, floweringVerge } from './tw21Streets.js';
+import {
+  tw21Signs,
+  tw21Panel,
+  bridgeExit,
+  kilometreFace,
+  mirrorFace,
+  flowerBed,
+} from './tw21Scenery.js';
 import { aliBoards, cherryTree, aliPanel, mihuStone } from './ali.js';
 import { flatToll } from './tollMesh.js';
 import { tollStations } from './toll47.js';
@@ -1048,6 +1057,63 @@ export class FlatRoad {
   portal(c, P, A, k, night) {
     if (this.id === 'taiwan') this.east(c, P, A, k);
     if (A.d < 2) return;
+    if (this.id === 'tw21') {
+      const atlas = this.asset('street', () => surface(1024, 1536, streetAtlas));
+      flatStreet(c, P, A, night, atlas);
+      if (k === bendMirror && A.d + 6.23 * A.dd > 1) {
+        const [x, y, z] = P(A, 6.23);
+        rectangle(c, '#ff7021', x - 0.065 * z, y - 2.93 * z, 0.13 * z, 2.93 * z);
+        c.drawImage(
+          this.asset('twMirror', () => surface(128, 128, mirrorFace)),
+          x - 0.6 * z,
+          y - 3.49 * z,
+          1.2 * z,
+          1.2 * z,
+        );
+      }
+      if (floweringVerge(k)) {
+        const side = -8.8 - (k % 3);
+        if (A.d + side * A.dd > 1) {
+          const [x, y, z] = P(A, side);
+          const h = 1.1 + (k % 5) * 0.08;
+          c.drawImage(
+            this.asset('twFlowers', () => surface(128, 128, flowerBed)),
+            x - 1.15 * z,
+            y - h * z,
+            2.3 * z,
+            h * z,
+          );
+        }
+      }
+      const marker = kilometrePosts.get(k);
+      if (marker && A.d + marker.x * A.dd > 1) {
+        const [x, y, z] = P(A, marker.x);
+        const face = this.asset(k, () => surface(128, 128, (g) => kilometreFace(g, marker.km)));
+        rectangle(c, '#919584', x - z * 0.05, y - 1.38 * z, z * 0.1, z * 1.38);
+        c.drawImage(face, x - 0.435 * z, y - 2.28 * z, 0.87 * z, 1.05 * z);
+      }
+      const row = this.boards.get(k);
+      if (row) {
+        const exit = k === bridgeExit;
+        const side = exit ? -2.48 : 7.85;
+        if (A.d + side * A.dd < 1) return;
+        const [u, v, z] = P(A, side);
+        const label = this.asset(k, () => surface(1024, 288, (c) => tw21Panel(c, row)));
+        c.save();
+        c.translate(u, v);
+        c.scale(z, z);
+        if (exit) {
+          rectangle(c, '#767b7c', -3.7, -7.79, 0.25, 7.79);
+          for (const h of [5.64, 6.92]) rectangle(c, '#636666', -3.57, -h, 3.5, 0.15);
+          c.drawImage(label, -1.55, -7.7, 3.1, 2.7);
+        } else {
+          for (const x of [-1.44, 1.44]) rectangle(c, '#767b7c', x, -2.5, 0.13, 2.5);
+          c.drawImage(label, -2.26, -3.18, 4.52, 1.32);
+        }
+        c.restore();
+      }
+      return;
+    }
     if (this.id === 'freeway' && tollStations.has(k)) {
       const [x, y, z] = P(A);
       c.save();
@@ -1103,23 +1169,21 @@ export class FlatRoad {
         rectangle(c, steel, -8, -5.52, 16, 0.18);
       }
       const label = this.asset(k, () =>
-        this.id === 'tw21'
-          ? surface(1024, 288, (c) => tw21Panel(c, row))
-          : this.id === 'ali'
-            ? surface(1024, 288, (c) => aliPanel(c, row))
-            : this.id === 'east'
-              ? surface(1024, 288, (c) => capePanel(c, row, '11'))
-              : this.id === 'cape'
-                ? surface(1024, 288, (c) => capePanel(c, row))
-                : this.id === 'hehuan'
-                  ? surface(1024, 288, (c) => summitPanel(c, row))
-                  : this.id === 'beiyi'
-                    ? surface(1024, 288, (c) => passPanel(c, row))
-                    : this.id === 'west'
-                      ? surface(1024, 288, (c) => westPanel(c, row))
-                      : speed
-                        ? speedBoard(row)
-                        : directionBoard(row),
+        this.id === 'ali'
+          ? surface(1024, 288, (c) => aliPanel(c, row))
+          : this.id === 'east'
+            ? surface(1024, 288, (c) => capePanel(c, row, '11'))
+            : this.id === 'cape'
+              ? surface(1024, 288, (c) => capePanel(c, row))
+              : this.id === 'hehuan'
+                ? surface(1024, 288, (c) => summitPanel(c, row))
+                : this.id === 'beiyi'
+                  ? surface(1024, 288, (c) => passPanel(c, row))
+                  : this.id === 'west'
+                    ? surface(1024, 288, (c) => westPanel(c, row))
+                    : speed
+                      ? speedBoard(row)
+                      : directionBoard(row),
       );
       c.drawImage(
         label,

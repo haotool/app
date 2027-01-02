@@ -44,7 +44,6 @@ export function paceNotes(road, finish = null) {
       dir,
       peak,
       link,
-      arrow: dir > 0 ? '↱' : '↰',
       text: m > 10 ? m + ' M' : peak >= 0.245 ? '急彎' : '入彎',
     };
   }
@@ -56,7 +55,7 @@ export function turnInfo(note, speed, wet) {
   const brake =
     Math.max(0, (speed * speed - limit * limit) / 12.96 / (wet ? 10 : 14)) + (speed / 3.6) * 0.6;
   return {
-    arrow: note.arrow,
+    right: note.dir > 0,
     text: note.text,
     then: note.link && note.m <= 65 ? (note.link > 0 ? '再右彎' : '再左彎') : '',
     risk: speed > limit + 4 && note.m <= brake ? 'brake' : note.peak >= 0.245 ? 'tight' : 'normal',

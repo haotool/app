@@ -1,5 +1,14 @@
 /* global document */
 const icons = {
+  wind: 'M3 9h11a3 3 0 1 0-3-3M2 13h17a2.5 2.5 0 1 0-2-4M5 17h8a2.5 2.5 0 1 1-2 3',
+  star: 'M12 2l3 7 7 .5-5.5 5 2 7L12 18l-6.5 3.5 2-7-5.5-5L9 9z',
+  wave: 'M2 11q3-3 6 0t6 0 7 0M2 17q3-3 6 0t6 0 7 0M6 6a6 6 0 0 1 12 0',
+  car: 'M3 11l3-6h12l3 6v8h-3v-2H6v2H3zM3 11h18M6 14h2m8 0h2M2 9h2m16 0h2',
+  camera: 'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  home: 'M2 11 12 3l10 8M5 10v11h5v-7h4v7h5V10',
+  restart: 'M4 11a8 8 0 1 1 2 7M4 5v6h6',
+  replay: 'M4 11a8 8 0 1 1 2 7M4 5v6h4m3-2 5 4-5 3z',
+  reset: 'M3 21 7 3m14 18L17 3m-5 17V8m-3 3 3-4 3 4',
   rail: 'M5 16V6q0-3 3-3h8q3 0 3 3v10q0 2-2 2H7q-2 0-2-2zM5 7h14M5 12h14M12 7v5M8 15h1m6 0h1M9 18l-4 4m10-4 4 4M7 20h10',
   mountain: 'M2 20 10 4l5 10 3-5 5 11H2M7 10l3 2 3-2',
   share:

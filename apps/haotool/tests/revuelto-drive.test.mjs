@@ -1,16 +1,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { courseFor, courseMap, modeAfterTrackChange, eventCourse } from '../game/src/courses.js';
-import { routeEntry, results } from '../game/src/events.js';
+import {
+  courses,
+  courseFor,
+  courseMap,
+  modeAfterTrackChange,
+  eventCourse,
+} from '../game/src/courses.js';
+import { events, routeEntry, results } from '../game/src/events.js';
 import { clock } from '../game/src/hud.js';
 import { tw21Stages } from '../game/src/mountainStages.js';
-import { scoreArchive, mountainMenu } from '../game/src/mountainMenu.js';
+import { modePicker, routePicker, groupOf } from '../game/src/selection.js';
+import {
+  TW21_CAMERA,
+  trafficCameras,
+  station,
+  bridges,
+  tw21Bridge,
+  canal,
+  roadSigns,
+  templeJunction,
+} from '../game/src/tw21Streets.js';
+import { scoreArchive } from '../game/src/mountainMenu.js';
 import { Scene } from 'three';
 import { createWorld, trackData } from '../game/src/world.js';
 import { Road } from '../game/src/road.js';
-import { Session } from '../game/src/session.js';
+import { Session, recordScope, previewRecord } from '../game/src/session.js';
 import { driver } from '../game/src/sim.js';
+import { turnInfo } from '../game/src/pacenotes.js';
 import { vehicles } from '../game/src/vehicles.js';
 
 const course = courseFor('tw21');
@@ -84,10 +102,6 @@ test('舊入口只做導向，主選單與分享網址不會把山道當成環�
   assert.deepEqual(readdirSync(path), ['index.html']);
   const redirect = readFileSync(new URL('index.html', path), 'utf8');
   assert.match(redirect, /url=\.\.\/\?track=tw21&amp;event=tw21/);
-  const menu = mountainMenu('tw21-rise', () => '', true);
-  assert.doesNotMatch(menu, /href=/);
-  assert.match(menu, /track-tw21/);
-  assert.match(menu, /event-tw21-rise" aria-pressed="true"/);
   for (const id of ['race', ...tw21Stages.keys()])
     assert.equal(modeAfterTrackChange(id, 'tw21'), 'tw21');
   assert.equal(modeAfterTrackChange('tw21-valley', 'east'), 'practice');
@@ -176,4 +190,107 @@ test('舊成績可讀取，忽略損壞紀錄，禁止將舊車庫與新影車�
   assert.equal(run('tw21').best, 0);
   records.set('rd26.finish.v1', '{');
   assert.equal(scoreArchive(clock), '');
+});
+
+test('賽道只列道路，預覽和套用分開，賽事只出現在各自的分類', () => {
+  const flow = ['關', '稀疏', '熱鬧'];
+  const best = () => '';
+  for (const q of courses) {
+    const page = routePicker(q, 'tw21', best, 0, flow);
+    assert.doesNotMatch(page, /NaN|Infinity|undefined|data-action="event-|href="https?:/);
+    assert.equal(page.match(/data-action="preview-/g).length, courses.length);
+    assert.equal(page.match(/data-action="track-/g).length, 1);
+    assert.ok(page.includes('data-action="preview-' + q.id + '" aria-pressed="true"'));
+    assert.ok(page.includes('data-action="track-' + q.id + '"'));
+    assert.ok(page.includes('id="roadLine" d="M'));
+  }
+  const found = [];
+  for (const tab of ['mountain', 'circuit', 'special']) {
+    const page = modePicker({
+      tab,
+      selected: 'tw21-rise',
+      circuit: courseFor('west'),
+      best,
+      flow,
+      density: 2,
+    });
+    assert.doesNotMatch(page, /NaN|Infinity|undefined|data-action="(?:preview-|track-)/);
+    for (const [, id] of page.matchAll(/data-action="event-([^"]+)"/g)) {
+      assert.equal(groupOf(id), tab);
+      found.push(id);
+    }
+    if (tab === 'mountain') {
+      assert.match(page, /event-tw21-rise" aria-pressed="true"/);
+      assert.match(page, /511 m → 870 m/);
+      assert.match(page, /508 m → 345 m/);
+    }
+    assert.equal(page.includes('data-action="flow-2" aria-pressed="true"'), tab === 'circuit');
+  }
+  assert.deepEqual(found.sort(), Object.keys(events).sort());
+});
+
+test('預覽圈數與成績跟隨車流、賽事和歷史單圈紀錄', () => {
+  const car = { id: 'revuelto' },
+    ridge = courseFor('ridge'),
+    freeway = courseFor('freeway');
+  const preview = (q, mode, density) =>
+    routePicker(q, mode, () => '', density, ['關', '稀疏', '熱鬧']);
+  assert.match(preview(ridge, 'practice', 0), /不限圈數/);
+  assert.match(preview(ridge, 'race', 1), /3 圈/);
+  assert.match(preview(ridge, 'practice', 2), /1 圈/);
+  assert.match(preview(ridge, 'practice', 2), /車流・熱鬧/);
+  assert.match(preview(freeway, 'traffic', 2), /2 圈/);
+  assert.equal(recordScope(ridge, car, 'practice', 0), '');
+  assert.equal(recordScope(ridge, car, 'practice', 2), 'cruise.2.');
+  assert.equal(recordScope(freeway, car, 'traffic', 1), 'freeway.revuelto.traffic.');
+  for (const id of tw21Stages.keys())
+    assert.equal(recordScope(course, car, id, 2), 'tw21.revuelto.' + id + '.');
+});
+
+test('台21線里程、橋位與沿線設備共用相同取樣，區分路況攝影與歷史移動測速', () => {
+  assert.equal(bridges.length, 14);
+  for (const [i, b] of bridges.entries()) {
+    assert.ok(b.start < b.end && (!i || b.start >= bridges[i - 1].end));
+    assert.equal(tw21Bridge(b.start), b);
+    assert.notEqual(tw21Bridge(b.end), b);
+  }
+  assert.equal(tw21Bridge(station(70)).name, '天福大橋');
+  assert.equal(tw21Bridge(station(17400)).name, '長福橋');
+  assert.equal(canal, station(1100));
+  assert.equal(templeJunction, station(685));
+  assert.equal(tw21Stages.get('tw21').targets[0].index, canal);
+  assert.equal(tw21Bridge(tw21Stages.get('tw21-bends').targets[2].index).name, '二櫃橋');
+  assert.deepEqual([...trafficCameras], [station(350), station(17400)]);
+  assert.equal(TW21_CAMERA.kind, 'mobile');
+  assert.equal(TW21_CAMERA.index, station(17900));
+  assert.equal(TW21_CAMERA.speed, 40);
+  assert.equal(trafficCameras.has(TW21_CAMERA.index), false);
+  assert.equal(roadSigns.get(station(17746)), TW21_CAMERA.label);
+});
+
+test('競速預覽只顯示同車、同路況的零碰撞全程成績，單圈成績另存', (t) => {
+  const db = storage(t);
+  const car = vehicles[0];
+  const q = courseFor('freeway');
+  const key = 'ridge.1.freeway.revuelto.dry';
+  db.set(key, '65');
+  assert.equal(previewRecord(q, car, 'race', 0, false), null);
+  db.set(key + '.cleanRace', '177');
+  assert.equal(previewRecord(q, car, 'race', 0, false), 177);
+  assert.equal(previewRecord(q, car, 'practice', 0, false), 65);
+  assert.equal(previewRecord(q, car, 'race', 0, true), null);
+  assert.equal(previewRecord(q, vehicles[1], 'race', 0, false), null);
+  db.set(key + '.cleanRace', '"bad"');
+  assert.equal(previewRecord(q, car, 'race', 0, false), null);
+});
+
+test('彎道圖示採用方向資料，含連續反向彎及濕地煞車警示', () => {
+  const note = { m: 10, dir: 1, link: -1, peak: 0.3, text: '急彎' };
+  assert.deepEqual(turnInfo(note, 120, true), {
+    right: true,
+    text: '急彎',
+    then: '再左彎',
+    risk: 'brake',
+  });
+  assert.equal(turnInfo({ ...note, dir: -1 }, 10, false).right, false);
 });

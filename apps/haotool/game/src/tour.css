@@ -419,50 +419,11 @@
   color: #ffb478;
   border-color: #ff9640;
 }
-.events,
 .pauseMenu,
 .splits {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-#panel[data-screen='events'] .card {
-  width: min(92vw, 720px);
-}
-.event {
-  display: flex;
-  text-align: left;
-  padding: 16px !important;
-  justify-content: start;
-  gap: 13px;
-  white-space: normal;
-}
-.event svg {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  color: var(--sun);
-}
-.event div {
-  display: grid;
-  gap: 4px;
-}
-.event small {
-  font: 15px Digits;
-  letter-spacing: 0.16em;
-  color: #ffab72;
-}
-.event strong {
-  font-size: 18px;
-}
-.event span {
-  color: #bfccd9;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.event.picked {
-  background: #ff883218;
-  border-color: #ff9857;
 }
 .pauseMenu,
 .splits {
@@ -508,46 +469,11 @@ body[data-event='traffic'] #telemetry {
   font: 650 14px system-ui;
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  #panel:is([data-screen='events'], [data-screen='pause']) .top {
-    position: absolute;
-    top: 6px;
-    right: 10px;
-  }
-  #panel:is([data-screen='events'], [data-screen='pause']) .top .logo {
-    display: none;
-  }
-  .event {
-    padding: 9px 12px !important;
-  }
-  .event span {
-    font-size: 12px;
-  }
-  .event div {
-    gap: 2px;
-  }
-  .event svg {
-    width: 25px;
-  }
-  .event small {
-    font-size: 13px;
-  }
-  .event strong {
-    font-size: 16px;
-  }
-  #panel[data-screen='events'] h2 {
-    margin-bottom: 16px;
-  }
   #panel[data-screen='pause'] .pauseMenu {
     gap: 6px;
   }
 }
 @media (max-width: 540px) {
-  .events {
-    grid-template-columns: 1fr;
-  }
-  .event {
-    padding: 10px 12px !important;
-  }
   .pauseMenu {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -803,27 +729,6 @@ button.carTile {
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  #panel[data-screen='events'] .card {
-    width: min(95vw, 880px);
-  }
-  .events {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-  .event {
-    padding: 8px !important;
-    gap: 7px;
-  }
-  .event svg {
-    display: none;
-  }
-  .event span {
-    font-size: 12px;
-    line-height: 1.34;
-  }
-  .card .event div {
-    gap: 1px;
-  }
   #panel[data-screen='cars'] .card {
     width: min(85vw, 604px);
   }
@@ -910,9 +815,6 @@ body[data-car='zr1'] #home .kicker i {
   #panel[data-screen='cars'] .card {
     width: min(940px, 94vw);
   }
-  .card .courses {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   .carTile i {
     background-size: 145% auto;
     background-position: 92% 53%;
@@ -939,15 +841,6 @@ body[data-car='zr1'] #home .kicker i {
   }
 }
 @media (max-height: 430px) and (orientation: landscape) {
-  .card .route {
-    padding: 6px 4px;
-  }
-  .card .route span {
-    font-size: 11px;
-  }
-  .card .route strong {
-    font-size: 16px;
-  }
   .carTile i {
     height: 26vh;
   }
@@ -1028,18 +921,8 @@ body[data-car='gtb'] #home {
   --image: var(--rosso);
 }
 @media (orientation: landscape) {
-  #panel:is([data-screen='courses'], [data-screen='cars']) .card {
-    width: min(1110px, 97vw);
-  }
   .carTile strong {
     font-size: clamp(17px, 2.6vw, 30px);
-  }
-  .card .route {
-    min-width: 0;
-    padding-inline: 5px;
-  }
-  .route svg {
-    min-width: 0;
   }
   .carTile i {
     background-size: 155% auto;
@@ -1047,20 +930,11 @@ body[data-car='gtb'] #home {
   }
 }
 @media (orientation: landscape) and (max-width: 790px) {
-  .card .courses,
   .vehicleGrid {
     gap: 5px;
   }
-  .card .route span,
   .carTile span {
     display: none;
-  }
-  .card .route small {
-    font-size: 12px;
-    letter-spacing: 0.04em;
-  }
-  .card .route :is(b, em) {
-    font-size: 12px;
   }
 }
 @media (orientation: portrait) {
@@ -1099,10 +973,6 @@ body[data-car='nismo'] .battery {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
   }
-  .card .courses {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 5px;
-  }
   .carTile strong {
     font-size: clamp(14px, 2.22vw, 27px);
   }
@@ -1113,21 +983,12 @@ body[data-car='nismo'] .battery {
     background-size: cover;
     background-position: 83% 53%;
   }
-  .card .route strong {
-    font-size: clamp(13px, 1.74vw, 19px);
-  }
-  .card .route span {
-    font-size: 12px;
-  }
 }
 @media (orientation: landscape) and (max-width: 960px) {
-  .card .route span,
   .carTile span {
     display: none;
   }
-  .card .route small,
-  .carTile small,
-  .card .route :is(b, em) {
+  .carTile small {
     font-size: 12px;
     letter-spacing: 0;
   }
@@ -1150,20 +1011,7 @@ body[data-event='drift'] .right .slideKey.ready {
   box-shadow: 0 0 14px #ff8c3873;
 }
 
-@media (orientation: landscape) and (max-width: 940px) {
-  .card .route div {
-    grid-template-columns: minmax(0, 1fr);
-    white-space: normal;
-  }
-  .card .route em {
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-}
 @media (orientation: landscape) and (max-width: 590px) {
-  .card .courses {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .card .vehicleGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1185,40 +1033,6 @@ body:is([data-car='nismo'], [data-car='supra'], [data-car='horse'])
   color: #ffcb95;
 }
 @media (orientation: landscape) and (max-height: 560px) {
-  #panel[data-screen='events'] .card {
-    width: min(97vw, 989px);
-    padding: 14px 16px;
-  }
-  #panel[data-screen='events'] h2 {
-    font-size: 22px;
-    margin-bottom: 9px;
-  }
-  .events {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .card .events .event {
-    min-width: 0;
-    align-items: start;
-    padding: 9px !important;
-  }
-  .event svg {
-    display: none;
-  }
-  .event span {
-    font-size: 12px;
-    line-height: 1.3;
-  }
-  .event small {
-    font-size: 12px;
-    letter-spacing: 0.08em;
-  }
-  .event strong {
-    font-size: 16px;
-  }
-  .card .events .event.picked {
-    box-shadow: inset 0 -3px var(--sun);
-  }
   body:is([data-car='nismo'], [data-car='supra'], [data-car='horse']) .garagebar button {
     padding-inline: 9px;
   }
@@ -1274,44 +1088,9 @@ body[data-car='supra'] .battery {
   .carTile strong {
     font-size: clamp(13px, 1.92vw, 25px);
   }
-  .card .courses {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-  }
-  .card .route {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    padding: 9px;
-  }
-  .card .route svg {
-    width: 32%;
-    height: clamp(52px, 13vh, 105px);
-    flex-shrink: 0;
-  }
-  .card .route div {
-    min-width: 0;
-    gap: 2px;
-  }
 }
 @media (orientation: landscape) and (max-width: 1050px) {
-  .card .route {
-    padding: 6px;
-    gap: 4px;
-  }
-  .card .route small {
-    font-size: 11px;
-    letter-spacing: 0;
-  }
-  .card .route strong {
-    font-size: 13px;
-  }
-  .card .route svg {
-    width: 27%;
-  }
-  .carTile span,
-  .card .route span {
+  .carTile span {
     display: none;
   }
   .carTile strong {
@@ -1321,24 +1100,7 @@ body[data-car='supra'] .battery {
     font-size: 13px;
   }
 }
-@media (orientation: landscape) and (max-height: 370px) {
-  #panel[data-screen='courses'] .card {
-    padding: 9px 12px;
-  }
-  #panel[data-screen='courses'] h2 {
-    margin: 3px 0;
-  }
-  #panel .card .courses {
-    margin-top: 8px;
-    gap: 5px;
-  }
-  .card .route svg {
-    width: 23%;
-  }
-  .card .route small {
-    display: none;
-  }
-}
+
 @media (orientation: portrait) and (max-width: 500px) {
   body:is([data-car='supra'], [data-car='horse']) .garageLaunch button {
     min-width: 44px;
@@ -1471,20 +1233,6 @@ body[data-event='stars'] .splits b {
   border-color: #ff954a;
   box-shadow: inset 0 -2px #ff7b36;
 }
-.flowSelect {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 12px;
-}
-.flowSelect b {
-  font-size: 14px;
-  color: #c8d8ec;
-  margin-right: auto;
-}
-.flowSelect button {
-  min-width: 64px;
-}
 #garageActions button {
   min-height: 44px;
 }
@@ -1509,13 +1257,6 @@ body[data-event='stars'] .splits b {
   #panel #content {
     padding: 10px 13px 15px;
   }
-  .flowSelect {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .flowSelect b {
-    grid-column: 1/-1;
-  }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   #panel[data-screen] .card .top {
@@ -1524,39 +1265,11 @@ body[data-event='stars'] .splits b {
   #panel #content {
     padding: 8px 13px 13px;
   }
-  #panel .flowSelect {
-    margin-bottom: 6px;
-  }
-  #panel .events {
-    gap: 6px;
-  }
-  #panel .event {
-    padding: 7px !important;
-    min-height: 67px;
-  }
-  #panel .event span {
-    line-height: 1.25;
-  }
-  #panel .courses {
-    margin-top: 0 !important;
-  }
-  #panel .card .route {
-    min-height: 64px;
-  }
   #panel .carTile i {
     height: clamp(73px, 25vh, 117px);
   }
 }
 @media (orientation: landscape) and (max-height: 380px) {
-  #panel .event span {
-    display: none;
-  }
-  #panel .event {
-    min-height: 58px;
-  }
-  #panel .card .route {
-    min-height: 56px;
-  }
   #panel .card .pauseMenu {
     gap: 5px;
   }
@@ -1641,34 +1354,6 @@ body[data-event='stars'] .splits b {
     top: calc(var(--top) + 62px);
   }
   body[data-cruise='true'] .mapbox {
-    display: none;
-  }
-}
-@media (orientation: landscape) and (max-width: 590px) {
-  #panel .card .route {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    padding: 5px;
-    min-height: 60px;
-  }
-  #panel .card .route svg {
-    width: 26%;
-    height: 46px;
-    flex-shrink: 0;
-  }
-  #panel .card .route div {
-    min-width: 0;
-    gap: 1px;
-  }
-  #panel .card .route :is(b, em) {
-    font-size: 11px;
-  }
-  #panel .card .route strong {
-    font-size: 13px;
-  }
-  #panel .card .route small {
     display: none;
   }
 }
@@ -2050,8 +1735,16 @@ body[data-car='horse'] .battery {
   color: white;
 }
 #nextTurn b {
+  display: flex;
   color: #78e9e4;
-  font-family: system-ui, sans-serif;
+}
+#bendDirection svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 3.2;
+}
+#bendDirection[aria-label='左彎'] svg {
+  transform: scaleX(-1);
 }
 #nextTurn[data-risk='tight'] {
   border-color: #ffba4a;
@@ -2084,7 +1777,7 @@ body[data-car='horse'] .battery {
     font-size: 14px;
     gap: 3px;
     padding: 3px 5px;
-    left: calc(50% - 81px);
+    left: calc(50% - 98px);
   }
 }
 
@@ -2317,47 +2010,6 @@ body[data-car='m2'] .battery {
   margin: 0 0.38em 0.12em 0;
 }
 
-/* One row per three routes, with the existing sticky dialog header. */
-@media (orientation: landscape) {
-  #panel[data-screen='courses'] .card .courses {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #panel[data-screen='courses'] .card .route {
-    display: flex;
-    flex-direction: row;
-    gap: 8px;
-    align-items: center;
-    min-width: 0;
-  }
-  #panel[data-screen='courses'] .route svg {
-    width: 26%;
-    height: clamp(46px, 12dvh, 98px);
-    flex-shrink: 0;
-  }
-  #panel[data-screen='courses'] .route strong {
-    font-size: clamp(13px, 2.2vw, 24px);
-  }
-  #panel[data-screen='courses'] .route div {
-    min-width: 0;
-  }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  #panel[data-screen='courses'] .card .route {
-    min-height: 52px;
-    padding: 4px;
-    gap: 4px;
-  }
-  #panel[data-screen='courses'] .route :is(small, span) {
-    display: none;
-  }
-  #panel[data-screen='courses'] .route b,
-  #panel[data-screen='courses'] .route em {
-    font-size: 11px;
-  }
-  #panel[data-screen='courses'] .fine {
-    margin-block: 3px;
-  }
-}
 :root {
   --emira: url(./emira.webp);
 }

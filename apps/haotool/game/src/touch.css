@@ -376,54 +376,12 @@
   background: #ff973b;
   transform: translateX(-50%);
 }
-@media (orientation: landscape) and (max-height: 530px) {
-  #panel .events {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #panel .events button.event {
-    min-height: clamp(44px, calc(33dvh - 51px), 76px);
-    padding: 3px 8px !important;
-  }
-  #panel .events .event span {
-    display: none;
-  }
-}
 
-/* Keep the two rows of circuit events below the mountain stages. */
 @media (orientation: landscape) and (max-height: 540px) {
-  #panel[data-screen='events'] .events {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 5px;
-  }
-  #panel[data-screen='events'] .events button.event {
-    justify-content: center;
-    text-align: center;
-    padding: 3px !important;
-    min-height: clamp(48px, calc(43dvh - 98px), 90px);
-  }
-  #panel[data-screen='events'] .events button.event small {
-    font: 600 clamp(10px, 1.55vw, 13px) Digits;
-    letter-spacing: 0.04em;
-  }
-  #panel[data-screen='events'] .events button.event strong {
-    font-size: clamp(13px, 2.2vw, 17px);
-  }
-  #panel[data-screen='events'] .event svg,
-  #panel[data-screen='events'] .event span {
-    display: none;
-  }
   #panel[data-screen='controls'] button[data-action^='pad-'] {
     padding: 0 1px;
     font-size: clamp(12px, 1.9vw, 14px);
   }
-}
-#panel .events button[data-action='event-rail'] {
-  background: linear-gradient(120deg, #21544e88, #132f33aa);
-  border-color: #48c69e;
-}
-#panel .events button[data-action='event-rail'].picked {
-  box-shadow: inset 0 -3px var(--sun);
-  border-color: var(--sun);
 }
 #mobile .pedal.gas[data-power='巡航'] {
   box-shadow: inset 0 0 0 2px #6ceccd;

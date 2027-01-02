@@ -1,0 +1,508 @@
+/* Shared surfaces. Keep the control rectangles and pressure overlays in touch.css. */
+:root {
+  --ice: #63f4e2;
+  --line: #86b8d842;
+  --panel-button: linear-gradient(125deg, #172e42, #0d1a2b);
+  --ignition: linear-gradient(108deg, #ffb25c, #ff7d37 65%, #ff6728);
+  --glass: linear-gradient(120deg, #08182af5, #091526ca);
+}
+#app button:focus-visible,
+#app a:focus-visible,
+#app summary:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -4px;
+}
+#app button {
+  transition:
+    box-shadow 0.16s,
+    border-color 0.16s,
+    filter 0.16s;
+}
+#app button:active {
+  filter: brightness(1.25);
+}
+#app #home:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #020b18d6, transparent 34%),
+    linear-gradient(102deg, #03101dda, transparent 51%);
+}
+#home .wordmark {
+  letter-spacing: 0.085em;
+}
+#home .identity h1 {
+  text-shadow: 0 8px 28px #000a;
+  font-style: italic;
+}
+#home .identity .kicker {
+  color: #b6fff7;
+}
+#home .identity .kicker i {
+  background: repeating-linear-gradient(90deg, var(--ice) 0 22%, transparent 22% 36%);
+  box-shadow: none;
+}
+#home .identity .sub {
+  color: #f1faff;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+#home .identity .sub em {
+  background: var(--ice);
+  border-radius: 0;
+  transform: skew(-20deg);
+}
+#home .topMenu button,
+#home .garageLaunch button,
+#garage .garagebar button:not(.hot),
+#photo button:not(.hot),
+.hud .toolbar button,
+#mobile .mid button,
+#film button {
+  border: 1px solid #a6d2e960;
+  background: var(--glass);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px #00102030;
+}
+#home .garageLaunch button svg,
+#home .topMenu #density svg {
+  color: var(--ice);
+}
+#home .garageLaunch button.switchCar {
+  background: linear-gradient(125deg, #104c55, #092133fa);
+  border-color: #66ebdfb0;
+}
+#app #home .launchpad button:not(#launch) {
+  position: relative;
+  inset: auto;
+  background: linear-gradient(108deg, #102c41fa, #0a1627eb);
+  border: 1px solid #84bed273;
+  box-shadow:
+    inset 0 1px #9ee5ff23,
+    0 8px 22px #020d1c77;
+  border-radius: 6px;
+}
+#app #home .launchpad button:not(#launch):after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 9%;
+  width: 20%;
+  height: 2px;
+  background: var(--ice);
+  box-shadow: 0 1px 12px #47eedc85;
+  transform: skew(-40deg);
+}
+#app #home .launchpad button:not(#launch) > svg:first-child {
+  color: var(--ice);
+  filter: drop-shadow(0 0 8px #38fbff42);
+}
+#app #home .launchpad small {
+  color: #bbd8ec;
+  letter-spacing: 0.13em;
+}
+#app #home #launch,
+#panel .card button.hot:not([aria-pressed]),
+#garage button.hot,
+#photo button.hot {
+  background: var(--ignition);
+  color: #211107;
+  border-color: #ffb773;
+  box-shadow:
+    inset 0 1px #ffdbab,
+    0 4px 20px #ff640b21;
+  border-radius: 6px;
+  font-weight: 850;
+}
+#app #home #launch {
+  background:
+    linear-gradient(
+      115deg,
+      transparent 64%,
+      #ffde9d40 64% 67%,
+      transparent 67% 69%,
+      #ffde9d30 69% 72%,
+      transparent 72%
+    ),
+    var(--ignition);
+  border-top-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+#panel {
+  background: radial-gradient(ellipse at 50% 100%, #0c283c55, #010814b8);
+}
+#app #panel .card {
+  border-radius: 14px;
+  border: 1px solid #6498bc77;
+  background:
+    radial-gradient(ellipse at top left, #14344c94, transparent 60%),
+    linear-gradient(120deg, #0b1a2afb, #060e1afb);
+  box-shadow:
+    0 30px 104px #000b,
+    inset 0 1px #caecff36;
+}
+#app #panel .card .top {
+  background:
+    linear-gradient(102deg, #12445877, transparent 49%),
+    repeating-linear-gradient(116deg, transparent 0 10px, #a6e6ff08 10px 11px);
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+#app #panel .card .top:before {
+  content: '';
+  height: 20px;
+  width: 19px;
+  background: repeating-linear-gradient(90deg, var(--ice) 0 5px, transparent 5px 7px);
+  transform: skew(-21deg);
+  filter: drop-shadow(0 0 6px #00ffe163);
+  flex-shrink: 0;
+}
+#app #panel .card .top h2 {
+  letter-spacing: 0.065em;
+}
+#app #panel #close {
+  background: #0d2132;
+  color: #d9eefc;
+  border-color: #7098bc65;
+  border-radius: 50%;
+}
+#panel .card button {
+  border-color: var(--line);
+  border-radius: 6px;
+}
+#panel
+  .card
+  :is(.row, .viewPicker, .controlGrid, .pauseMenu, .platforms, .routeList, .trafficLevel, .applyRow)
+  button:not(.hot) {
+  background: var(--panel-button);
+  box-shadow: inset 0 1px #a6ddff0d;
+}
+#app #panel .card button[aria-pressed='true'] {
+  color: #e3fffd;
+  border-color: #65eedd;
+  background: linear-gradient(115deg, #12525f, #0b283a);
+  box-shadow:
+    inset 3px 0 var(--ice),
+    inset 0 0 16px #2ad3d216;
+}
+#panel #content {
+  scrollbar-color: #679ba966 transparent;
+}
+#panel .card h3 {
+  color: #b7dfed;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+#panel .pauseTitle time {
+  display: inline-block;
+  margin-inline-start: 0.85em;
+  color: var(--ice);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+#panel .card .pauseMenu button,
+#panel .settingsDesk button {
+  gap: 8px;
+}
+#panel .pauseMenu button:not(.hot) svg,
+#panel .settingsDesk button svg {
+  color: var(--ice);
+}
+#panel .pauseMenu button svg,
+#panel .settingsDesk button svg {
+  width: 20px;
+  height: 20px;
+}
+#panel .pauseMenu button {
+  min-height: 62px;
+}
+#panel[data-screen='settings'] .card {
+  width: min(94vw, 995px);
+}
+.settingsDesk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.settingsDesk > div + div {
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+}
+.settingsDesk .row,
+.settingsDesk .applyRow {
+  display: flex;
+  gap: 6px;
+}
+.settingsDesk .row button {
+  flex: 1;
+}
+#panel .settingsDesk button {
+  padding-inline: 8px;
+}
+#panel .settingsDesk h3:first-child {
+  margin-top: 0;
+}
+#panel .settingsDesk p {
+  font-size: 13px;
+  color: #aec6dc;
+  margin-bottom: 0;
+}
+.settingsDesk .applyRow {
+  margin-top: 14px;
+  align-items: center;
+}
+.settingsDesk .applyRow small {
+  color: #b1cfdf;
+}
+.settingsDesk .applyRow button {
+  flex: 1;
+  margin-left: 12px;
+}
+#app .card button.carTile {
+  border-color: #7aadca54;
+  background: linear-gradient(125deg, #172b3c, #081423);
+  border-radius: 9px;
+}
+#app .card .carTile small {
+  color: #a9cde1;
+  letter-spacing: 0.1em;
+}
+#app .card .carTile.picked small,
+#app .card .carTile.picked strong {
+  color: var(--ice);
+}
+#app .card .carTile.picked:after {
+  background: var(--ice);
+  color: #071720;
+  border: 1px solid #c0fff3;
+}
+#panel .card .carTile i {
+  box-shadow: inset 0 -12px 18px -9px #081221a8;
+}
+#panel .card .shareChoices button {
+  background: var(--panel-button);
+  border-color: var(--line);
+}
+#panel .shareChoices b span,
+#panel .pinGuide strong,
+#panel .lessons b,
+#panel .archive summary,
+#panel details summary {
+  color: var(--ice);
+}
+#panel .card .lessons p,
+#panel .card .splits > div,
+#panel .card .pinGuide li {
+  border-color: var(--line);
+}
+#panel .card details[open] summary {
+  color: #ffad67;
+}
+#garage .garagebar {
+  background: linear-gradient(0deg, #041225ea, transparent);
+}
+#garage #garTitle p {
+  color: #d3fff9;
+}
+#garage .garagebar button.hot {
+  border-color: var(--ice);
+  background: linear-gradient(140deg, #105160, #092434);
+  color: #c6fff6;
+}
+#garage .garagebar button[data-action='into'] {
+  background: var(--ignition);
+  border-color: #ffb679;
+  color: #19100e;
+}
+#app .hud .time,
+#app .hud #nextTurn:not([data-risk='tight'], [data-risk='brake']),
+#app .hud .cluster,
+#app .hud #film {
+  background: var(--glass);
+  border: 1px solid #7ec3db69;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px #90daec26,
+    0 4px 18px #0411203b;
+}
+#app #lap,
+#app #mode,
+#app #nextTurn:not([data-risk='tight'], [data-risk='brake']) #bendDirection {
+  color: var(--ice);
+}
+#app #progress {
+  background: var(--ice);
+  box-shadow: 0 0 10px #29ffeec4;
+}
+#app #speed {
+  font-style: italic;
+  text-shadow: 0 2px 12px #76dfff44;
+}
+#app #rpmbar {
+  background: linear-gradient(90deg, #27dfec 20%, #a4fdec 66%, #ffb63e 82%, #ff5329);
+}
+#app #mobile .right .slideKey:not(.held, .ready) {
+  background: linear-gradient(125deg, #0b3b44ef, #0a1423e8);
+  color: #c4fff7;
+  border-color: #63f4e2a8;
+  border-radius: 8px;
+}
+#app #mobile .right .pedal {
+  border-radius: 8px 8px 16px 16px;
+  box-shadow:
+    inset 0 2px #eafaff4f,
+    inset 0 -4px #0613203d;
+}
+#app #mobile .right .pedal.held {
+  box-shadow:
+    inset 0 0 0 2px #fffb,
+    0 1px 18px #fe8b4670;
+}
+#app #mobile #outer {
+  border-color: #b4eaff90;
+  box-shadow:
+    inset 0 0 0 4px #00152233,
+    inset 0 0 0 5px #7cd8ff45,
+    0 0 18px #07172266;
+}
+#app #mobile #outer #nub {
+  border-color: #adfff8;
+  background: radial-gradient(circle at 40% 23%, #6bfae9, #148794 65%, #0c475d);
+  box-shadow:
+    0 0 16px #33ebdf80,
+    inset 0 -3px 0 #00162155;
+}
+#app #mobile .active #outer {
+  border-color: var(--ice);
+  box-shadow: inset 0 0 14px #33ebdf80;
+}
+#boot #load,
+#toast {
+  color: #d1fdfb;
+}
+@media (hover: hover) {
+  #app :is(#panel, #garage, #home, #photo) button:not(:disabled):hover {
+    border-color: #91f2ec;
+    filter: brightness(1.17);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel:not([hidden]) .card {
+    animation: openConsole 0.18s ease-out;
+  }
+  @keyframes openConsole {
+    from {
+      opacity: 0.5;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (max-width: 900px) {
+  #panel .settingsDesk button {
+    padding-inline: 4px;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .settingsDesk {
+    gap: 10px;
+  }
+  .settingsDesk > div + div {
+    padding-left: 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #app #panel .card .top {
+    padding: 4px 12px 4px 17px;
+  }
+  #app #panel #content {
+    padding: 10px 14px 12px;
+  }
+  #panel .pauseMenu button {
+    min-height: 44px;
+  }
+  #panel .settingsDesk h3 {
+    margin: 8px 0 6px;
+  }
+  #panel .settingsDesk .row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  #panel .settingsDesk .row + .row {
+    margin-top: 6px;
+  }
+  #panel .settingsDesk .viewPicker {
+    gap: 6px;
+  }
+}
+@media (max-width: 639px) {
+  #panel .settingsDesk {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .settingsDesk > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+  #app #panel .card .top {
+    gap: 7px;
+    padding-inline: 12px;
+  }
+  #app #panel #content {
+    padding-inline: 10px;
+  }
+  #app #panel .card .top:before {
+    width: 12px;
+    height: 14px;
+  }
+  #panel .pauseMenu button {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 440px) {
+  #app #panel[data-screen='cars'] .top:before {
+    display: none;
+  }
+  #app #panel .card .top h2 {
+    letter-spacing: 0.02em;
+  }
+  #panel .pauseMenu button svg {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 520px) {
+  #home .garageLaunch {
+    gap: 5px;
+  }
+  #home .garageLaunch button,
+  #home .garageLaunch #preset {
+    flex: auto;
+    min-width: 44px;
+    padding-inline: 4px;
+    gap: 3px;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  #home .garageLaunch:has(#shiftToggle:not([hidden])) button svg {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  #app #home .launchpad button:not(#launch) {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  #home .garageLaunch button,
+  #home .garageLaunch #preset {
+    font-size: 12px;
+  }
+  #home .launchpad button b,
+  #home .launchpad #scheme span {
+    font-size: 14px;
+  }
+}

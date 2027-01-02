@@ -620,62 +620,6 @@ button {
   color: #a7b5c6;
   margin: 15px 0 0;
 }
-#panel[data-screen='courses'] .card {
-  width: min(850px, 92vw);
-}
-.courses {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-button.route {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 9px;
-  padding: 15px 15px 17px;
-  text-align: left;
-  background: linear-gradient(125deg, #51657738, #09111cf5);
-  border: 1px solid #c4dff833;
-}
-.route.picked,
-.route:hover {
-  background: linear-gradient(125deg, #fd803a20, #271c1b8f);
-  border-color: var(--sun);
-}
-.route svg {
-  height: clamp(80px, 15vh, 156px);
-  width: 100%;
-  stroke-width: 2.8;
-  filter: drop-shadow(0 2px 4px #0006);
-}
-.route.picked svg {
-  color: var(--sun);
-}
-.route div {
-  display: grid;
-  gap: 4px;
-}
-.route small {
-  font: 14px Digits;
-  letter-spacing: 0.13em;
-  color: #b2c8dd;
-}
-.route strong {
-  font-size: 20px;
-}
-.route span {
-  font-size: 13px;
-  color: #c4cdd5;
-}
-.route b,
-.route em {
-  font:
-    15px Digits,
-    system-ui;
-  color: #ffb580;
-}
 .lessons {
   display: flex;
   gap: 18px;
@@ -1347,12 +1291,6 @@ header {
     gap: 1px;
     font-size: 12px;
   }
-  .route span {
-    font-size: 11px;
-  }
-  button.route {
-    padding: 10px;
-  }
   #slide {
     top: calc(var(--top) + 53px);
     left: var(--edge);
@@ -1386,42 +1324,14 @@ header {
   .card .row + .row {
     margin-top: 9px;
   }
-  .card button:not(.route) {
-    font-size: 14px;
-    padding: 0 12px;
-  }
   #panel[data-screen='controls'] .card {
     width: min(88vw, 730px);
-  }
-  #panel:is([data-screen='controls'], [data-screen='courses'], [data-screen='tips']) .top {
-    position: absolute;
-    right: 12px;
-    top: 8px;
-  }
-  #panel:is([data-screen='controls'], [data-screen='courses'], [data-screen='tips']) .top .logo {
-    display: none;
   }
   .card {
     position: relative;
   }
   .card .top #close {
     font-size: 23px;
-  }
-  .card .courses {
-    margin-top: 15px;
-  }
-  button.route {
-    padding: 8px 12px;
-    gap: 6px;
-  }
-  .route svg {
-    height: clamp(55px, 22vh, 102px);
-  }
-  .route strong {
-    font-size: 17px;
-  }
-  .route div {
-    gap: 2px;
   }
 }
 @media (orientation: portrait) and (max-width: 1040px) {
@@ -1523,25 +1433,6 @@ header {
   #paddles {
     left: var(--edge);
   }
-  .courses {
-    grid-template-columns: 1fr;
-  }
-  button.route {
-    flex-direction: row;
-    align-items: center;
-    padding: 12px;
-    gap: 16px;
-  }
-  .route svg {
-    width: 35%;
-    height: 94px;
-  }
-  .route strong {
-    font-size: 18px;
-  }
-  .route div {
-    gap: 2px;
-  }
   .lessons {
     display: grid;
     gap: 3px;
@@ -1594,9 +1485,6 @@ header {
   .time {
     padding: 3px;
     font-size: 17px;
-  }
-  .route span {
-    font-size: 11px;
   }
 }
 @media (hover: none) {

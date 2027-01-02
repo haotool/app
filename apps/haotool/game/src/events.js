@@ -14,10 +14,10 @@ export const events = {
   race: ['競速對決', '挑戰零碰撞完賽，刷新全程紀錄。', 'go', 'CIRCUIT'],
   rail: ['林鐵追時', '阿里山 2.25 公里，三站準時抵達。', 'rail', 'RAIL RUN'],
   traffic: ['國道車流', '跑兩圈，挑戰無碰撞超車。', 'traffic', 'OVERTAKE'],
-  wind: ['崙尾追風', '西濱 3 公里，橋上抵抗左向側風。', 'flag', 'CROSSWIND'],
-  stars: ['海角摘星', '東北角 3 公里，每公里一星。', 'flag', 'STAR RUN'],
+  wind: ['崙尾追風', '西濱 3 公里，橋上抵抗左向側風。', 'wind', 'CROSSWIND'],
+  stars: ['海角摘星', '東北角 3 公里，每公里一星。', 'star', 'STAR RUN'],
   summit: ['武嶺雨夜', '雨夜下坡 3 公里，拚段速。', 'mountain', 'NIGHT RUN'],
-  coast: ['東岸衝刺', '沿海衝刺 3 公里拿金牌。', 'go', 'COAST'],
+  coast: ['東岸衝刺', '沿海衝刺 3 公里拿金牌。', 'wave', 'COAST'],
   drift: ['北宜甩尾', '三段各拿 50 分，挑戰最佳甩尾路線。', 'slide', 'DRIFT'],
   speed: ['極速測試', '5 公里直線，測起跑與極速。', 'speed', 'V MAX'],
 };
@@ -91,31 +91,6 @@ export async function shareRace(course, ev, note, car, density = 0, home = false
   } catch (e) {
     if (e.name !== 'AbortError') window.prompt('複製試駕連結', url);
   }
-}
-export function eventButtons(selected, glyph) {
-  return (
-    '<div class="events">' +
-    Object.entries(events)
-      .filter(([id]) => !tw21Stages.has(id))
-      .map(
-        ([key, [name, desc, icon, code]]) =>
-          '<button class="event ' +
-          (key === selected ? 'picked' : '') +
-          '" data-action="event-' +
-          key +
-          '">' +
-          glyph(icon) +
-          '<div><small>' +
-          code +
-          '</small><strong>' +
-          name +
-          '</strong><span>' +
-          desc +
-          '</span></div></button>',
-      )
-      .join('') +
-    '</div>'
-  );
 }
 function splitGap(r, i) {
   if (!(r.summit || r.pointToPoint) || !r.reference[i] || !r.valid) return '';
