@@ -1,17 +1,17 @@
 {
   "providerId": "moneybox",
-  "generatedAt": "2027-01-02T04:47:50.721Z",
+  "generatedAt": "2027-01-02T08:47:57.127Z",
   "snapshots": [
     {
       "date": "2027-01-02",
       "raw": {
-        "timestamp": "2027-01-02T04:47:50.162Z",
-        "fetchedAt": "2027-01-02T04:47:50.162Z",
+        "timestamp": "2027-01-02T08:47:56.338Z",
+        "fetchedAt": "2027-01-02T08:47:56.338Z",
         "sourcePublishedAt": null,
         "sourceQuotes": {
           "USD": {
-            "buy": "1331",
-            "sell": "1337",
+            "buy": "1332",
+            "sell": "1340",
             "unitAmount": "1"
           },
           "NZD": {
@@ -30,7 +30,7 @@
             "unitAmount": "1"
           },
           "CAD": {
-            "buy": "916",
+            "buy": "920",
             "sell": "935",
             "unitAmount": "1"
           },
@@ -51,7 +51,7 @@
           },
           "CNY": {
             "buy": "198.8485",
-            "sell": "200",
+            "sell": "200.5",
             "unitAmount": "1"
           },
           "MYR": {
@@ -66,7 +66,7 @@
           },
           "SGD": {
             "buy": "1013.211",
-            "sell": "1019",
+            "sell": "1020",
             "unitAmount": "1"
           },
           "HKD": {
@@ -75,7 +75,7 @@
             "unitAmount": "1"
           },
           "GBP": {
-            "buy": "1670",
+            "buy": "1675",
             "sell": "1699",
             "unitAmount": "1"
           },
@@ -96,7 +96,7 @@
           },
           "PHP": {
             "buy": "20.2",
-            "sell": "20.8",
+            "sell": "20.7",
             "unitAmount": "1"
           },
           "AUD": {
@@ -105,7 +105,7 @@
             "unitAmount": "1"
           }
         },
-        "updateTime": "2027/01/02 13:47:50",
+        "updateTime": "2027/01/02 17:47:56",
         "source": "MoneyBox (明洞換匯所聯盟)",
         "sourceUrl": "https://m-box.com/branch/myeongdong-main",
         "apiUrl": "https://user-api.m-box.com/api/user/assets/myeongdong-main",
@@ -113,9 +113,9 @@
         "rates": {
           "USD": {
             "currency": "USD",
-            "base": 1334,
-            "buy": 1337,
-            "sell": 1331,
+            "base": 1336,
+            "buy": 1340,
+            "sell": 1332,
             "spbuy": null,
             "spsell": null
           },
@@ -145,9 +145,9 @@
           },
           "CAD": {
             "currency": "CAD",
-            "base": 925.5,
+            "base": 927.5,
             "buy": 935,
-            "sell": 916,
+            "sell": 920,
             "spbuy": null,
             "spsell": null
           },
@@ -177,8 +177,8 @@
           },
           "CNY": {
             "currency": "CNY",
-            "base": 199.42425,
-            "buy": 200,
+            "base": 199.67425,
+            "buy": 200.5,
             "sell": 198.8485,
             "spbuy": null,
             "spsell": null
@@ -201,8 +201,8 @@
           },
           "SGD": {
             "currency": "SGD",
-            "base": 1016.1055,
-            "buy": 1019,
+            "base": 1016.6055,
+            "buy": 1020,
             "sell": 1013.211,
             "spbuy": null,
             "spsell": null
@@ -217,9 +217,9 @@
           },
           "GBP": {
             "currency": "GBP",
-            "base": 1684.5,
+            "base": 1687,
             "buy": 1699,
-            "sell": 1670,
+            "sell": 1675,
             "spbuy": null,
             "spsell": null
           },
@@ -249,8 +249,8 @@
           },
           "PHP": {
             "currency": "PHP",
-            "base": 20.5,
-            "buy": 20.8,
+            "base": 20.45,
+            "buy": 20.7,
             "sell": 20.2,
             "spbuy": null,
             "spsell": null
