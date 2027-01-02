@@ -28,8 +28,7 @@ function drawCar(g) {
   g.fill();
 }
 
-// Long, open stages use a heading-up navigation window. Draw a bounded slice of
-// the actual centreline, so the route remains legible even on small touchscreens.
+// 長距離山道僅繪製車輛附近的道路中線，讓小螢幕也能辨識前方彎道。
 function followStage(g, road, stage, s, others) {
   const start = Math.max(stage.start, Math.floor(s.index - 130 / road.spacing));
   const end = Math.min(stage.end, Math.ceil(s.index + 490 / road.spacing));
@@ -269,7 +268,7 @@ export function createHUD(road, event) {
     label('rpmtext', s.ev ? 'EV  ' + Math.round(s.power) + ' kW' : Math.round(s.rpm) + ' RPM');
     label('pct', s.iceOnly ? 'RWD' : Math.round(s.soc * 100) + '%');
     $('soc').style.width = s.soc * 100 + '%';
-    // SVG pathLength normalises the same sweep for engine rpm and EV output.
+    // 以相同弧長比例顯示引擎轉速和電動輸出。
     const load = clamp(s.ev ? s.power / 140 : s.rpm / s.redlineRpm);
     revArc.style.strokeDashoffset = String(100 - load * 100);
     revArc.classList.toggle('redline', !s.ev && (load > 0.88 || s.upshiftCue));

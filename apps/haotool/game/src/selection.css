@@ -291,7 +291,6 @@
 #panel .modeCards.circuit button {
   min-height: clamp(230px, 39dvh, 375px);
 }
-/* One continuous crop across both cards. */
 .circuit .eventArt {
   background-size: calc(200% + var(--gap)) auto;
   background-position: left center;

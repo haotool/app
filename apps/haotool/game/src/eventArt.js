@@ -1,10 +1,10 @@
-// One local WebGL capture per course, including the speed test.
+// 各賽道與極速試車場皆使用獨立的遊戲實拍圖。
 export function eventArt(course) {
   const { id } = course;
   return `<span aria-hidden="true" class="eventArt" style="background-image:url(./art/route-${id}.webp)"></span>`;
 }
 
-// The two circuit modes share a panorama and have their own instrument or flag.
+// 兩種環狀賽事共用全景圖，以碼錶和旗幟區分。
 export function circuitMark(mode) {
   const dial = `<g fill="none" stroke="currentColor">
     <circle cx="80" cy="57" r="40" stroke-width="3"/>

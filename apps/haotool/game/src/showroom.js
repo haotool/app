@@ -1,8 +1,7 @@
 import { icon } from './icons.js';
 import { vehicles } from './vehicles.js';
 
-// Posters are existing, locally bundled game assets. The vehicle ID remains
-// the key used by the garage, drive links and time records.
+// 圖片沿用既有檔名，車庫、分享連結與成績共用車款識別碼。
 const filenames = { revuelto: 'hero', 911: 'nine', mx5: 'mx' };
 export const poster = ({ id }) => './art/' + (filenames[id] ?? id) + '.webp';
 export function nextVehicle(current, offset) {
@@ -41,7 +40,7 @@ export function showroom(active, preview) {
     <div class="models" role="group" aria-label="預覽車款">${choices}</div>`;
 }
 
-// Changing a preview never reloads the renderer or the scrollable filmstrip.
+// 預覽只替換主圖與選取狀態，保留縮圖捲動位置與渲染器。
 export function syncPreview(container, active, preview) {
   container.querySelector('.modelView').innerHTML = hero(preview, active);
   container.querySelector('.modelNav b').textContent = position(preview);

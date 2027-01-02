@@ -1,4 +1,3 @@
-/* Shared finishes and interaction states. The only bright surface is the primary action. */
 :root {
   --ice: #dfff52;
   --sun: var(--ice);
