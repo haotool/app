@@ -19,7 +19,7 @@ import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
- * - v7.4: 根站 Revuelto Drive 遊戲文件可使用同源加速度計和陀螺儀
+ * - v7.4: 根站與 app 子網域的 Revuelto Drive 遊戲文件可使用同源加速度計和陀螺儀
  * - v7.3: 匯率 API v3 summary.json 精簡牌告表與 RFC 8631 探索 Link 標頭（alternate／service-desc／service-doc）
  * - v7.2: status.json 資料來源健康度（合併 fx-status 心跳與 release）與 pointer Last Known Good（X-FX-Last-Known-Good、no-store）
  * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）與 RFC 9457 problem+json 錯誤
@@ -647,10 +647,10 @@ function resolveHtmlProfile(url) {
 	if (url.pathname.startsWith('/quake-school/')) {
 		return QUAKE_SCHOOL_HTML_PROFILE;
 	}
+	if (ROOT_SITE_HOSTS.has(url.host) && REVUELTO_DOCUMENTS.has(url.pathname)) {
+		return REVUELTO_HTML_PROFILE;
+	}
 	if (ROOT_SITE_HTML_HOSTS.has(url.host)) {
-		if (REVUELTO_DOCUMENTS.has(url.pathname)) {
-			return REVUELTO_HTML_PROFILE;
-		}
 		return HAOTOOL_HTML_PROFILE;
 	}
 	if (url.host === APP_HOST && HAOTOOL_ROOT_HTML_PATHS.has(normalizeHtmlPath(url.pathname))) {

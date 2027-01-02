@@ -1,5 +1,5 @@
 import { sections, paint } from './bodywork.js';
-const { sin, cos, abs, PI } = Math;
+const { sin, cos, PI } = Math;
 export function mesh(car) {
   const ci = car.id;
   const rimColor = ['#858e96', '#dcdee1', '#9aa8b0', '#313842', '#595b60', '#1d2632'][ci];

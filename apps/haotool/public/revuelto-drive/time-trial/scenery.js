@@ -1,4 +1,4 @@
-const { sin, cos, min, max, abs, PI, round } = Math;
+const { sin, cos, min, max, abs } = Math;
 export function createScenery(
   { ctx, fill, word, line, poly, grad, oval },
   { route: rt, state: a, roadX, width: W },
@@ -176,8 +176,7 @@ export function createScenery(
       }
     }
     if (valley && z >= 1640 && z < 1810) {
-      const [X, Y, m] = pr(z, 0),
-        [X2, Y2, m2] = pr(z + 5, 0);
+      const [X, Y, m] = pr(z, 0);
       for (let s of [-1, 1]) {
         poly(
           '#6f716d',

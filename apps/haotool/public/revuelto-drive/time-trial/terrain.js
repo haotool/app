@@ -1,5 +1,5 @@
 import { clamp } from './math.js';
-const { sin, cos, abs, min, max, PI } = Math;
+const { sin, abs, min, max, PI } = Math;
 // 台 21 公開里程牌資料（公里、經度、緯度、海拔）。每段內插 200 點，彎道為遊戲估計值。
 // https://taiwanhelper.com/road/tw21?km=7
 const posts = [
