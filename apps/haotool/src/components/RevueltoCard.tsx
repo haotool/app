@@ -1,4 +1,4 @@
-/** 使用完整頁面導覽，進入遊戲後才載入 Canvas 引擎。 */
+/** 使用完整頁面導覽，進入遊戲後才載入 繪圖引擎。 */
 export default function RevueltoCard() {
   return (
     <a
@@ -43,7 +43,9 @@ export default function RevueltoCard() {
       </svg>
       <div className="flex-1">
         <h2 className="text-xl font-bold text-text">Revuelto Drive 台灣公路賽車</h2>
-        <p className="mt-2 text-text-muted">從北海岸到台 21 線，選一部跑車，挑戰自己的最佳紀錄。</p>
+        <p className="mt-2 text-text-muted">
+          11 款跑車、9 條台灣公路。挑戰西濱雙圈、北宜甩尾與阿里山林鐵追時。
+        </p>
       </div>
       <span className="shrink-0 font-semibold text-primary-strong">
         開始遊戲 <span aria-hidden="true">→</span>

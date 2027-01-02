@@ -59,11 +59,15 @@ scripts/              generate-sitemap.js（prebuild）、postbuild.js
 
 ## Revuelto Drive 台灣公路賽車
 
-首頁與工具總覽的「創意」分類可進入 `/revuelto-drive/`。遊戲放在 `public/revuelto-drive/`，以獨立 HTML 和原生 ES 模組執行。開發伺服器可直接開啟 `/revuelto-drive/index.html`。保留根站原有四條 SSG 路由，避免遊戲文件被首頁覆寫。
+首頁與工具總覽的遊戲卡片開啟 `/revuelto-drive/`。遊戲 5.0 提供 11 款車、9 條路線和 10 種模式，另有 5 公里極速測試直道。車輛、成績及道路均為遊戲模擬。從賽道選單還能開啟原六車版的台 21 線計時挑戰。
 
-- 用方向鍵或 WASD 操駕，X 甩尾，空白鍵煞車，Esc 暫停。手機可同時用多指轉向、給油與甩尾，或從油門滑至甩尾鍵。
-- 車款與路線由 `catalog.js` 提供。台 21 線使用里程點內插和模擬彎道。十個選項包含全程與三段分段，所有車輛與路況均為遊戲設定。
-- `race.js` 以每秒 120 步更新，`records.js` 依車款、路線與乾濕地區分成績。影車每秒取樣十次，支援舊版存檔，瀏覽器停用儲存時沿用當頁紀錄。
-- 傾斜控制須在支援的裝置及 HTTPS 下啟用。正式環境需同步套用 `security-headers` Worker 的遊戲文件權限，無感測資料時可使用搖桿。
+- 用方向鍵或 WASD 操駕，空白鍵甩尾，Esc 暫停。手機建議橫握，可同時操作轉向、油門和甩尾。傾斜操控需 HTTPS、感測器與使用者授權，並須同步部署 security-headers Worker 的文件權限。
+- 分享網址如 `/revuelto-drive/?car=emira&track=west&event=race` 會還原車款、路線和模式。社群預覽共用一張封面。若裝置繪圖效能不足，可開啟 `/revuelto-drive/?lite` 使用 Canvas。
+- 主遊戲的 Service Worker 限於遊戲目錄。首次連線載入後，待安裝說明顯示離線就緒即可斷網重開。額外的 `time-trial/` 未預載。成績存在目前瀏覽器，舊 Sites 網域的本機紀錄無法跨網域讀取。
 
-在倉庫根目錄執行 `node --test apps/haotool/tests/revuelto-drive.test.mjs`，另以 `pnpm --filter @app/haotool test --run` 檢查網站入口。
+### 開發與驗證
+
+在倉庫根目錄執行 `pnpm --filter @app/haotool dev`，開啟 `/revuelto-drive/index.html`。變更遊戲原始碼後，執行 `node apps/haotool/scripts/build-game.mjs` 並重新載入。正式建置使用 `pnpm --filter @app/haotool build`。
+
+- 主遊戲維護於 `game/`，由 esbuild 產生獨立 HTML、帶內容指紋的 JS 和 CSS，以及離線資源清單。輸出至 `public/revuelto-drive/`，僅子目錄 `time-trial/` 為直接維護的原始碼。
+- `node --test apps/haotool/tests/revuelto*.test.mjs` 驗證賽事、重播、分享、操控及紀錄。`pnpm --filter @app/haotool test --run` 驗證網站入口。

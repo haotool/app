@@ -10,13 +10,13 @@
   },
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/generate-sitemap.js",
-    "dev": "vite",
+    "prebuild": "node scripts/build-game.mjs && node scripts/generate-sitemap.js",
+    "dev": "node scripts/build-game.mjs && vite",
     "build": "tsc --noEmit && vite-react-ssg build --config vite.config.ts",
     "postbuild": "node scripts/postbuild.js",
     "preview": "vite preview",
     "test": "vitest",
-    "test:coverage": "node --test tests/revuelto-drive.test.mjs && vitest run --coverage",
+    "test:coverage": "node --test tests/revuelto*.test.mjs && vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "generate:sitemap": "node scripts/generate-sitemap.js",
     "lint": "eslint src --ext .ts,.tsx",
@@ -28,7 +28,8 @@
     "motion": "^14.14.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^6.30.6"
+    "react-router-dom": "^6.30.6",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",

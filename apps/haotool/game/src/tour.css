@@ -1,0 +1,2417 @@
+@import './controls48.css';
+:root {
+  --sun: #ff843d;
+  --pad: max(5.2vw, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+#home {
+  background:
+    linear-gradient(0deg, #030b17f5 0%, #0209188c 13%, transparent 32%),
+    linear-gradient(90deg, #030915aa, transparent 55%),
+    var(--poster) 67% 50% / cover no-repeat #050e1b;
+}
+#home .identity {
+  left: var(--pad);
+  top: 41.5%;
+  transform: translateY(-50%);
+  text-shadow: 0 4px 14px #0008;
+}
+#home h1 {
+  font-size: min(9.9vw, 18vh);
+  margin: 0.035em 0 0.14em -0.02em;
+  letter-spacing: -0.022em;
+}
+#home .kicker {
+  font-size: clamp(13px, 1.26vw, 23px);
+  letter-spacing: 0.28em;
+  gap: 12px;
+}
+#home .kicker i {
+  height: 0.65em;
+  width: 2em;
+}
+#home .sub {
+  font-size: clamp(14px, 1.35vw, 22px);
+  letter-spacing: 0.12em;
+}
+#home .topMenu {
+  right: var(--pad);
+  top: var(--top);
+}
+.wordmark {
+  position: absolute;
+  top: var(--top);
+  left: var(--pad);
+  font: clamp(21px, 1.85vw, 34px) Race;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  text-shadow: 0 1px 6px #000a;
+  gap: 0.2em;
+}
+.wordmark span {
+  color: #ff8843;
+}
+.wordmark i {
+  width: 1.48em;
+  height: 0.8em;
+  display: inline-block;
+  transform: skewX(-28deg);
+  background: linear-gradient(
+    90deg,
+    #ff773753 0 18%,
+    transparent 18% 25%,
+    #ff77379e 25% 47%,
+    transparent 47% 54%,
+    #ff7737 54% 86%,
+    transparent 86%
+  );
+}
+.garageLaunch {
+  position: absolute;
+  left: var(--pad);
+  top: 60%;
+  display: flex;
+  gap: 9px;
+}
+.garageLaunch button,
+.topMenu button {
+  border-radius: 9px;
+  min-height: 44px;
+  border: 1px solid #e8f4ff47;
+  background: #081624a3;
+  backdrop-filter: blur(12px);
+  font-size: 15px;
+  gap: 9px;
+  padding: 0 16px;
+}
+.garageLaunch #preset {
+  font: 17px Digits;
+  letter-spacing: 0.09em;
+  padding: 0 10px;
+}
+#preset i {
+  display: block;
+  width: 5px;
+  height: 12px;
+  background: var(--sun);
+  transform: skew(-15deg);
+}
+#preset svg {
+  width: 15px;
+  transform: rotate(90deg);
+}
+#preset:disabled {
+  opacity: 0.95;
+}
+.launchpad {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: max(6vh, calc(env(safe-area-inset-bottom) + 8px));
+  display: grid;
+  grid-template-columns: 1.43fr 1.04fr 0.88fr 1.13fr;
+  gap: clamp(6px, 0.9vw, 15px);
+  align-items: stretch;
+}
+.launchpad button,
+#home #scheme,
+#home #choose {
+  margin: 0;
+  position: static;
+  min-width: 0;
+  width: auto;
+  padding: 0 clamp(12px, 1.65vw, 30px);
+  min-height: clamp(62px, 10vh, 109px);
+  height: auto;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #213549d6, #0e1c2acf);
+  border: 1px solid #e6f6ff49;
+  box-shadow: 0 5px 24px #0004;
+  justify-content: flex-start;
+  align-items: center;
+  gap: clamp(8px, 1.3vw, 30px);
+  text-align: left;
+  backdrop-filter: blur(15px);
+}
+.launchpad button div,
+#home #choose span {
+  display: grid;
+  gap: 5px;
+}
+.launchpad button small,
+#home #choose small {
+  color: #bbcbde;
+  font: 550 clamp(11px, 0.88vw, 15px)/1.15 system-ui;
+  letter-spacing: 0.12em;
+}
+.launchpad button b,
+#home #choose b,
+#home #scheme span {
+  color: #fff;
+  font: 750 clamp(16px, 1.43vw, 26px)/1.2 system-ui;
+  letter-spacing: 0.04em;
+  gap: 0.4em;
+}
+.launchpad button:not(#launch) > svg:first-child {
+  color: #ff994c;
+  width: clamp(25px, 2.65vw, 44px);
+  height: clamp(25px, 2.65vw, 44px);
+  stroke-width: 1.5;
+}
+#home #choose svg:first-child {
+  width: clamp(40px, 5vw, 88px);
+  height: auto;
+  stroke-width: 5;
+}
+#home #choose em {
+  font: clamp(12px, 1vw, 17px) Digits;
+  color: #e4e9ee;
+}
+#home #choose svg:last-child,
+#eventPick svg:last-child {
+  width: 17px;
+  margin-left: auto;
+  color: #9cb0c1;
+}
+#home #launch {
+  background: linear-gradient(110deg, #ff9c50, #ff6923);
+  border-color: #ffb779;
+  color: #10141c;
+  font-weight: 900;
+  justify-content: space-between;
+  font-size: clamp(18px, 1.88vw, 36px);
+  padding-inline: 2.3vw;
+  box-shadow: 0 6px 35px #ff5b1330;
+}
+#launch svg {
+  width: 1.24em;
+  height: 1.24em;
+  stroke-width: 2.7;
+}
+@media (hover: hover) {
+  #home button:not(:disabled):hover {
+    border-color: #ff9449;
+    background: #21344be8;
+  }
+  #home #launch:hover {
+    background: #ffab67;
+  }
+}
+#home button:active {
+  transform: translateY(1px);
+  filter: brightness(1.24);
+}
+@media (max-width: 1060px) {
+  #home #choose em {
+    display: none;
+  }
+  #home #scheme,
+  #home #choose,
+  .launchpad button {
+    min-height: 56px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .launchpad {
+    grid-template-columns: 1.22fr 1.02fr 0.83fr 1.13fr;
+  }
+  .garageLaunch {
+    top: 59%;
+  }
+  .garageLaunch button {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  #home #choose svg:last-child,
+  #eventPick svg:last-child {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #home .identity {
+    top: 40%;
+  }
+  .launchpad {
+    bottom: var(--bottom);
+  }
+  #home h1 {
+    font-size: min(10vw, 18.5vh);
+  }
+  .wordmark {
+    font-size: 21px;
+  }
+  #home .kicker {
+    font-size: 12px;
+  }
+  #home .sub {
+    font-size: 14px;
+  }
+  .launchpad button div,
+  #home #choose span {
+    gap: 3px;
+  }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #home #scheme,
+  #home #choose,
+  .launchpad button {
+    padding-inline: 8px;
+    gap: 6px;
+    min-height: 50px;
+  }
+  #home #choose svg:first-child {
+    width: 32px;
+  }
+  .launchpad button b,
+  #home #choose b,
+  #home #scheme span {
+    font-size: 14px;
+  }
+  .launchpad button > svg:first-child {
+    width: 22px;
+  }
+  #home #launch {
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 12/5) {
+  #home {
+    background-size:
+      cover,
+      cover,
+      auto 100%;
+    background-position:
+      center,
+      center,
+      right center;
+  }
+  #home .identity {
+    top: 41%;
+  }
+  .garageLaunch {
+    top: 60%;
+  }
+}
+@media (orientation: portrait) {
+  #home {
+    background:
+      linear-gradient(#040e1b 0%, #040e1bed 13%, transparent 33%, transparent 52%, #050e1b 72%),
+      var(--poster) 75% 38% / auto min(61vh, 88vw) no-repeat #050e1b;
+  }
+  #home .identity {
+    top: calc(var(--top) + 8.1vh);
+    transform: none;
+  }
+  #home h1 {
+    font-size: min(16.4vw, 9.6vh);
+    margin-top: 0.03em;
+  }
+  #home .sub {
+    font-size: 14px;
+  }
+  #home .kicker {
+    font-size: 12px;
+  }
+  #home .topMenu {
+    gap: 4px;
+  }
+  #home #install {
+    font-size: 0;
+    padding: 0;
+    width: 44px;
+    gap: 0;
+  }
+  .wordmark {
+    font-size: 19px;
+    letter-spacing: 0;
+  }
+  .launchpad {
+    bottom: var(--bottom);
+    gap: 8px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .launchpad button,
+  #home #scheme,
+  #home #choose {
+    min-height: clamp(51px, 7.2vh, 78px);
+    gap: 9px;
+  }
+  #home #choose {
+    grid-column: span 2;
+  }
+  #home #choose span {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  #home #choose em {
+    display: inline;
+  }
+  #home #choose svg:last-child {
+    display: block;
+  }
+  #home #launch {
+    grid-column: span 2;
+    padding-inline: 6vw;
+    font-size: 20px;
+  }
+  #home #scheme svg {
+    display: block;
+  }
+  #home #rotate {
+    bottom: calc(var(--bottom) + clamp(153px, 21.6vh, 234px) + 24px);
+    width: 100%;
+    justify-content: center;
+    left: 0;
+    font-size: 13px;
+  }
+  .garageLaunch {
+    top: auto;
+    bottom: calc(var(--bottom) + clamp(153px, 21.6vh, 234px) + 71px);
+    right: var(--pad);
+    justify-content: space-between;
+  }
+}
+@media (orientation: portrait) and (max-height: 730px) {
+  #home .identity {
+    top: calc(var(--top) + 48px);
+  }
+  #home .sub {
+    display: none;
+  }
+  #home {
+    background-position:
+      center,
+      76% 34%;
+  }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  .wordmark {
+    font-size: 16px;
+  }
+  .wordmark i {
+    display: none;
+  }
+  #home #scheme,
+  #home #choose,
+  .launchpad button {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  #home #choose em {
+    display: none;
+  }
+}
+.card {
+  box-shadow: 0 15px 95px #02071194;
+  background: linear-gradient(145deg, #182739fa, #0a121dfc);
+  border: 1px solid #bacfe445;
+}
+.card h2 {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.card button {
+  border-radius: 8px;
+}
+.card button:not(.hot, .picked):active {
+  color: #ffb478;
+  border-color: #ff9640;
+}
+.events,
+.pauseMenu,
+.splits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#panel[data-screen='events'] .card {
+  width: min(92vw, 720px);
+}
+.event {
+  display: flex;
+  text-align: left;
+  padding: 16px !important;
+  justify-content: start;
+  gap: 13px;
+  white-space: normal;
+}
+.event svg {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--sun);
+}
+.event div {
+  display: grid;
+  gap: 4px;
+}
+.event small {
+  font: 15px Digits;
+  letter-spacing: 0.16em;
+  color: #ffab72;
+}
+.event strong {
+  font-size: 18px;
+}
+.event span {
+  color: #bfccd9;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.event.picked {
+  background: #ff883218;
+  border-color: #ff9857;
+}
+.pauseMenu,
+.splits {
+  grid-template-columns: repeat(3, 1fr);
+}
+.splits {
+  margin: 18px auto;
+}
+.splits > div {
+  font: 16px Digits;
+  background: #09121c9e;
+  padding: 12px;
+  border-top: 2px solid var(--sun);
+}
+.splits b {
+  font: 24px Digits;
+  display: block;
+}
+#telemetry {
+  position: absolute;
+  top: calc(var(--top) + 60px);
+  left: var(--edge);
+  text-shadow: none;
+  background: #061422bf;
+  border-left: 3px solid var(--sun);
+  font:
+    18px Digits,
+    system-ui;
+  line-height: 1.45;
+  color: #fff;
+  padding: 9px 14px;
+  white-space: pre;
+  min-width: 130px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-event='speed'] .mapbox {
+  display: none;
+}
+body[data-event='speed'] #nextTurn {
+  display: none;
+}
+body[data-event='traffic'] #telemetry {
+  font: 650 14px system-ui;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel:is([data-screen='events'], [data-screen='pause']) .top {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+  }
+  #panel:is([data-screen='events'], [data-screen='pause']) .top .logo {
+    display: none;
+  }
+  .event {
+    padding: 9px 12px !important;
+  }
+  .event span {
+    font-size: 12px;
+  }
+  .event div {
+    gap: 2px;
+  }
+  .event svg {
+    width: 25px;
+  }
+  .event small {
+    font-size: 13px;
+  }
+  .event strong {
+    font-size: 16px;
+  }
+  #panel[data-screen='events'] h2 {
+    margin-bottom: 16px;
+  }
+  #panel[data-screen='pause'] .pauseMenu {
+    gap: 6px;
+  }
+}
+@media (max-width: 540px) {
+  .events {
+    grid-template-columns: 1fr;
+  }
+  .event {
+    padding: 10px 12px !important;
+  }
+  .pauseMenu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .splits > div {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .splits b {
+    font-size: 18px;
+  }
+}
+@media (pointer: coarse), (max-width: 760px), (max-width: 1024px) and (max-height: 510px) {
+  #telemetry {
+    font-size: 14px;
+    top: var(--top);
+    padding: 6px 10px;
+  }
+  body[data-event='traffic'] #telemetry {
+    top: calc(var(--top) + 10vw);
+    padding: 6px;
+    font-size: 12px;
+    min-width: 0;
+  }
+  [data-large='true'] {
+    --pedal: clamp(66px, 11.3vw, 116px);
+    --stick: clamp(110px, min(35vh, 22vw), 179px);
+  }
+  [data-large='true'] .right {
+    grid-template-rows: clamp(49px, 14vh, 70px) clamp(80px, 22vh, 126px);
+  }
+  [data-hand='left'] .right {
+    right: auto;
+    left: var(--edge);
+    grid-template-columns: var(--pedal) var(--pedal);
+  }
+  [data-hand='left'] .right .gas {
+    grid-column: 1;
+  }
+  [data-hand='left'] .right .foot,
+  [data-hand='left'] .right .slideKey {
+    grid-column: 2;
+  }
+  [data-hand='left'] :is(.left, #angle) {
+    right: var(--edge);
+    left: auto;
+  }
+  [data-hand='left'] #steerZone {
+    left: auto;
+    right: max(0px, calc(var(--edge) - 15px));
+  }
+  [data-hand='left'] .mid {
+    left: calc(var(--edge) + 2 * var(--pedal) + 18px);
+    right: auto;
+  }
+  [data-hand='left'] #paddles {
+    right: calc(var(--edge) + var(--stick) * 1.45);
+    left: auto;
+  }
+  .mid button,
+  .toolbar button,
+  .right button,
+  .left button {
+    border-radius: 11px;
+  }
+  .right .gas {
+    border: 1.5px solid #ffd1ab;
+    background: linear-gradient(160deg, #ff983ad9, #ed5914bd);
+  }
+  .right .gas.held {
+    background: linear-gradient(155deg, #ffb964, #fa5814);
+    box-shadow: 0 0 24px #ff8d4052;
+  }
+  .right .slideKey {
+    border-color: #ffc77baa;
+    color: #ffdcad;
+  }
+  .cluster {
+    background: linear-gradient(95deg, #0c172272, #0d1522b8, #0c172272);
+    padding: 6px 10px;
+    border-radius: 8px;
+    width: 165px;
+  }
+}
+@media (orientation: portrait) and (max-width: 1040px) {
+  #telemetry,
+  body[data-event='traffic'] #telemetry {
+    top: calc(var(--top) + 60px);
+    font-size: 13px;
+  }
+  body[data-event='traffic'] .mapbox {
+    display: none;
+  }
+  [data-hand='left'] .mid {
+    left: var(--edge);
+  }
+  [data-hand='left'] #paddles {
+    right: var(--edge);
+  }
+}
+@media (orientation: landscape) and (max-width: 730px) {
+  [data-hand='left'] .mid {
+    left: var(--edge);
+  }
+  .mid,
+  [data-hand='left'] .mid {
+    top: calc(var(--top) + 48px);
+    right: var(--edge);
+    left: auto;
+    flex-direction: row;
+    bottom: auto;
+  }
+  #slide {
+    top: calc(var(--top) + 51px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #app:has(#slide:not([hidden])) #delta {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+/* Blend the portrait cover into the title area across compact and long displays. */
+@media (orientation: portrait) {
+  #home::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      #040e1b 0%,
+      #040e1bf7 16%,
+      transparent 30%,
+      transparent 49%,
+      #050e1b 67%
+    );
+    pointer-events: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  #home .topMenu #install {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  #home #choose svg:first-child,
+  #home .launchpad button:not(#launch) > svg:first-child {
+    display: none;
+  }
+  #home .launchpad button,
+  #home #choose,
+  #home #scheme,
+  #home #launch {
+    justify-content: center;
+  }
+  .garageLaunch button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .garageLaunch #preset {
+    font-size: 14px;
+  }
+}
+#home #launch svg {
+  color: #1b1920;
+}
+:root {
+  --arancio: url(./hero.webp);
+  --silver: url(./nine.webp);
+}
+#home {
+  --poster: var(--arancio);
+}
+body[data-car='911'] #home {
+  --poster: var(--silver);
+}
+body[data-car='911'] #home h1 {
+  font-size: min(8.4vw, 15.6vh);
+}
+body[data-car='911'] #home .kicker i {
+  background: linear-gradient(
+    90deg,
+    #19191b 0 29%,
+    transparent 29% 35%,
+    #ed4b3d 35% 64%,
+    transparent 64% 70%,
+    #ffbd47 70%
+  );
+}
+.vehicleGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+button.carTile {
+  overflow: hidden;
+  padding: 0;
+  display: block;
+  text-align: left;
+}
+.carTile.picked {
+  border-color: var(--sun);
+  box-shadow: inset 0 -3px var(--sun);
+}
+.carTile i {
+  display: block;
+  height: clamp(90px, 18vh, 164px);
+  background: var(--image) 75% 50% / cover;
+}
+.carTile div {
+  display: grid;
+  gap: 3px;
+  padding: 12px 15px 16px;
+}
+.carTile small {
+  font: 14px Digits;
+  color: #ffc284;
+  letter-spacing: 0.16em;
+}
+.carTile strong {
+  font: 29px Race;
+}
+.carTile span {
+  font: 15px Digits;
+  letter-spacing: 0.065em;
+}
+.thumb911 {
+  --image: var(--silver);
+}
+.thumbrevuelto {
+  --image: var(--arancio);
+}
+#panel[data-screen='cars'] .card {
+  width: min(710px, 92vw);
+}
+@media (orientation: portrait) {
+  body[data-car='911'] #home h1 {
+    font-size: min(15vw, 8.4vh);
+  }
+  .vehicleGrid {
+    grid-template-columns: 1fr;
+  }
+  .carTile i {
+    background-size: cover;
+    background-position: 68% 59%;
+    height: 16vh;
+  }
+  .carTile div {
+    padding-block: 7px 12px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #panel[data-screen='events'] .card {
+    width: min(95vw, 880px);
+  }
+  .events {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .event {
+    padding: 8px !important;
+    gap: 7px;
+  }
+  .event svg {
+    display: none;
+  }
+  .event span {
+    font-size: 12px;
+    line-height: 1.34;
+  }
+  .card .event div {
+    gap: 1px;
+  }
+  #panel[data-screen='cars'] .card {
+    width: min(85vw, 604px);
+  }
+  #panel[data-screen='cars'] .top {
+    position: absolute;
+    right: 10px;
+    top: 5px;
+  }
+  #panel[data-screen='cars'] .top .logo {
+    display: none;
+  }
+  #panel[data-screen='cars'] button.carTile {
+    padding: 0 !important;
+  }
+  #panel[data-screen='cars'] h2 {
+    margin-bottom: 18px;
+  }
+  .carTile i {
+    height: 29vh;
+  }
+  .garageLaunch {
+    gap: 6px;
+  }
+  .garageLaunch button,
+  .garageLaunch #preset {
+    font-size: 13px;
+    gap: 5px;
+    padding-inline: 9px;
+  }
+  .garageLaunch button svg {
+    width: 18px;
+  }
+  .garageLaunch #preset svg {
+    width: 14px;
+  }
+}
+@media (max-width: 740px) and (orientation: landscape) {
+  .garageLaunch button svg {
+    display: none;
+  }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .garageLaunch {
+    gap: 5px;
+  }
+  .garageLaunch button,
+  .garageLaunch #preset {
+    padding: 0 9px;
+  }
+  .garageLaunch button svg {
+    display: none;
+  }
+}
+
+:root {
+  --yellow: url(./zr1.webp);
+}
+body[data-car='zr1'] #home {
+  --poster: var(--yellow);
+}
+.thumbzr1 {
+  --image: var(--yellow);
+}
+body[data-car='zr1'] .battery {
+  display: none;
+}
+body[data-car='zr1'] #home h1 {
+  font-size: min(7vw, 13vh);
+}
+body[data-car='zr1'] #home .kicker i {
+  background: linear-gradient(
+    90deg,
+    #3486ee 0 29%,
+    transparent 29% 35%,
+    #fff 35% 64%,
+    transparent 64% 70%,
+    #ef4040 70%
+  );
+}
+@media (orientation: landscape) {
+  .vehicleGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #panel[data-screen='cars'] .card {
+    width: min(940px, 94vw);
+  }
+  .card .courses {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .carTile i {
+    background-size: 145% auto;
+    background-position: 92% 53%;
+    background-repeat: no-repeat;
+  }
+  .carTile span {
+    letter-spacing: 0;
+    font-size: clamp(11px, 1.6vw, 15px);
+  }
+  .carTile strong {
+    font-size: clamp(20px, 3.6vw, 31px);
+    white-space: nowrap;
+  }
+  .carTile div {
+    padding: 9px 10px 15px;
+  }
+}
+@media (orientation: portrait) {
+  body[data-car='zr1'] #home h1 {
+    font-size: min(12.6vw, 7.6vh);
+  }
+  .carTile i {
+    height: 12.6vh;
+  }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .card .route {
+    padding: 6px 4px;
+  }
+  .card .route span {
+    font-size: 11px;
+  }
+  .card .route strong {
+    font-size: 16px;
+  }
+  .carTile i {
+    height: 26vh;
+  }
+  .carTile small {
+    font-size: 11px;
+  }
+  .carTile div {
+    padding: 7px 7px 12px;
+  }
+}
+#film {
+  display: none;
+}
+body[data-phase='replay'] :is(#mobile, #hint, .mapbox, .touchOnly) {
+  display: none !important;
+}
+body[data-phase='replay'] #film {
+  display: flex;
+  position: absolute;
+  pointer-events: auto;
+  gap: 6px;
+  align-items: center;
+  bottom: max(env(safe-area-inset-bottom), 12px);
+  width: min(680px, 100% - var(--edge) * 2);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  background: #07121ed9;
+  border-radius: 12px;
+  border: 1px solid #e7edf526;
+}
+#film button {
+  min-height: 44px;
+  min-width: 48px;
+  border-radius: 8px;
+  padding: 0 9px;
+  font:
+    18px Digits,
+    system-ui;
+}
+#film #playFilm {
+  font: 700 14px system-ui;
+  background: var(--sun);
+  color: #140f0b;
+}
+#seek {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  accent-color: #ff8336;
+  cursor: pointer;
+}
+body[data-phase='replay'] .cluster {
+  bottom: calc(79px + env(safe-area-inset-bottom));
+}
+body[data-phase='replay'] #telemetry {
+  font-size: 14px;
+  top: calc(55px + var(--top));
+  width: auto;
+  min-width: 0;
+}
+@media (orientation: portrait) {
+  #film button {
+    min-width: 42px;
+    padding: 0 5px;
+  }
+  #film {
+    gap: 3px;
+  }
+}
+:root {
+  --rosso: url(./gtb.webp);
+}
+body[data-car='gtb'] #home {
+  --poster: var(--rosso);
+}
+.thumbgtb {
+  --image: var(--rosso);
+}
+@media (orientation: landscape) {
+  #panel:is([data-screen='courses'], [data-screen='cars']) .card {
+    width: min(1110px, 97vw);
+  }
+  .carTile strong {
+    font-size: clamp(17px, 2.6vw, 30px);
+  }
+  .card .route {
+    min-width: 0;
+    padding-inline: 5px;
+  }
+  .route svg {
+    min-width: 0;
+  }
+  .carTile i {
+    background-size: 155% auto;
+    background-position: 90% 53%;
+  }
+}
+@media (orientation: landscape) and (max-width: 790px) {
+  .card .courses,
+  .vehicleGrid {
+    gap: 5px;
+  }
+  .card .route span,
+  .carTile span {
+    display: none;
+  }
+  .card .route small {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .card .route :is(b, em) {
+    font-size: 12px;
+  }
+}
+@media (orientation: portrait) {
+  .card .vehicleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .carTile strong {
+    font-size: clamp(16px, 4.6vw, 22px);
+  }
+  .carTile div {
+    padding-inline: 6px;
+  }
+  .carTile :is(span, small) {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .carTile i {
+    background-position: 85% center;
+  }
+}
+:root {
+  --blue: url(./nismo.webp);
+}
+body[data-car='nismo'] #home {
+  --poster: var(--blue);
+}
+.thumbnismo {
+  --image: var(--blue);
+}
+body[data-car='nismo'] .battery {
+  display: none;
+}
+@media (orientation: landscape) {
+  .vehicleGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .card .courses {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .carTile strong {
+    font-size: clamp(14px, 2.22vw, 27px);
+  }
+  .carTile div {
+    padding-inline: 5px;
+  }
+  .carTile i {
+    background-size: cover;
+    background-position: 83% 53%;
+  }
+  .card .route strong {
+    font-size: clamp(13px, 1.74vw, 19px);
+  }
+  .card .route span {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-width: 960px) {
+  .card .route span,
+  .carTile span {
+    display: none;
+  }
+  .card .route small,
+  .carTile small,
+  .card .route :is(b, em) {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  body[data-event='drift'] #slide {
+    top: calc(var(--top) + 51px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (orientation: portrait) {
+  .carTile i {
+    height: 10vh;
+  }
+}
+
+body[data-event='drift'] .right .slideKey.ready {
+  color: #231104;
+  background: #ffc66a;
+  border-color: #fff3cc;
+  box-shadow: 0 0 14px #ff8c3873;
+}
+
+@media (orientation: landscape) and (max-width: 940px) {
+  .card .route div {
+    grid-template-columns: minmax(0, 1fr);
+    white-space: normal;
+  }
+  .card .route em {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
+@media (orientation: landscape) and (max-width: 590px) {
+  .card .courses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .card .vehicleGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.splits small {
+  font: 600 13px system-ui;
+}
+.splits .faster {
+  color: #50efd3;
+}
+.splits .slower {
+  color: #ffad74;
+}
+body:is([data-car='nismo'], [data-car='supra'], [data-car='horse'])
+  #garageActions
+  button[data-action='view9'] {
+  border-color: #ffad74;
+  color: #ffcb95;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #panel[data-screen='events'] .card {
+    width: min(97vw, 989px);
+    padding: 14px 16px;
+  }
+  #panel[data-screen='events'] h2 {
+    font-size: 22px;
+    margin-bottom: 9px;
+  }
+  .events {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .card .events .event {
+    min-width: 0;
+    align-items: start;
+    padding: 9px !important;
+  }
+  .event svg {
+    display: none;
+  }
+  .event span {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .event small {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+  .event strong {
+    font-size: 16px;
+  }
+  .card .events .event.picked {
+    box-shadow: inset 0 -3px var(--sun);
+  }
+  body:is([data-car='nismo'], [data-car='supra'], [data-car='horse']) .garagebar button {
+    padding-inline: 9px;
+  }
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  .splits {
+    margin: 7px auto;
+  }
+  .splits > div {
+    padding: 6px;
+  }
+  .splits b {
+    font-size: 18px;
+  }
+  #panel[data-screen='finish'] .card {
+    padding-block: 10px;
+  }
+}
+
+#delta.faster {
+  color: #60ffda;
+}
+#delta.slower {
+  color: #ffb389;
+}
+
+:root {
+  --pearl: url(./supra.webp);
+}
+body[data-car='supra'] #home {
+  --poster: var(--pearl);
+}
+.thumbsupra {
+  --image: var(--pearl);
+}
+body[data-car='supra'] .battery {
+  display: none;
+}
+#shiftToggle[aria-pressed='true'],
+#paddles .shiftReady {
+  background: #7af8cf;
+  color: #031e21;
+  border-color: #cdfff3;
+}
+#paddles button {
+  min-width: 48px;
+  min-height: 48px;
+}
+@media (orientation: landscape) and (min-width: 591px) {
+  .card .vehicleGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .carTile strong {
+    font-size: clamp(13px, 1.92vw, 25px);
+  }
+  .card .courses {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .card .route {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 9px;
+  }
+  .card .route svg {
+    width: 32%;
+    height: clamp(52px, 13vh, 105px);
+    flex-shrink: 0;
+  }
+  .card .route div {
+    min-width: 0;
+    gap: 2px;
+  }
+}
+@media (orientation: landscape) and (max-width: 1050px) {
+  .card .route {
+    padding: 6px;
+    gap: 4px;
+  }
+  .card .route small {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .card .route strong {
+    font-size: 13px;
+  }
+  .card .route svg {
+    width: 27%;
+  }
+  .carTile span,
+  .card .route span {
+    display: none;
+  }
+  .carTile strong {
+    white-space: normal;
+  }
+  .garageLaunch #shiftToggle {
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  #panel[data-screen='courses'] .card {
+    padding: 9px 12px;
+  }
+  #panel[data-screen='courses'] h2 {
+    margin: 3px 0;
+  }
+  #panel .card .courses {
+    margin-top: 8px;
+    gap: 5px;
+  }
+  .card .route svg {
+    width: 23%;
+  }
+  .card .route small {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 500px) {
+  body:is([data-car='supra'], [data-car='horse']) .garageLaunch button {
+    min-width: 44px;
+    padding: 0 6px;
+    font-size: 12px;
+    gap: 0;
+  }
+  body:is([data-car='supra'], [data-car='horse']) .garageLaunch button svg {
+    display: none;
+  }
+}
+
+body[data-event='stars'] #delta {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #ffda88;
+}
+body[data-event='stars'] .splits > div {
+  border-color: #516477;
+  font: 600 14px system-ui;
+}
+body[data-event='stars'] .splits .earned {
+  border-color: #ffc754;
+  color: #ffd074;
+}
+body[data-event='stars'] .splits b {
+  color: white;
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  body[data-event='stars'] #panel[data-screen='finish'] .card {
+    width: min(95vw, 680px);
+  }
+  body[data-event='stars'] #panel[data-screen='finish'] p {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+}
+
+/* The header never scrolls with the menu, including short phones with a notch. */
+#panel[data-screen] .card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  max-width: calc(100vw - 2 * max(8px, env(safe-area-inset-left), env(safe-area-inset-right)));
+  max-height: calc(100dvh - 2 * max(7px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+}
+#panel[data-screen] .card .top {
+  position: static;
+  flex: none;
+  display: flex;
+  gap: 14px;
+  justify-content: flex-start;
+  padding: 10px 16px 10px 22px;
+  border-bottom: 1px solid #b9d5ff21;
+}
+#panel[data-screen] .top .logo {
+  display: none;
+}
+#panel[data-screen] .top h2 {
+  margin: 0;
+  font: 800 clamp(17px, 2.7vw, 23px)/1.25 system-ui;
+  letter-spacing: 0.035em;
+  overflow-wrap: anywhere;
+}
+#panel #close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0;
+  font: 400 28px/1 system-ui;
+  touch-action: manipulation;
+}
+#panel #content {
+  padding: 15px 22px 22px;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}
+#content > :first-child {
+  margin-top: 0;
+}
+#content > :last-child {
+  margin-bottom: 0;
+}
+#content details {
+  border-bottom: 1px solid #a7c4df2b;
+  color: #e7efff;
+}
+#content summary {
+  padding: 13px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+#content details[open] summary {
+  color: #ffa266;
+}
+#content details p {
+  margin: 0 0 12px;
+}
+.guideSections {
+  margin-bottom: 16px;
+}
+.rd {
+  display: block;
+  width: 2.75em;
+  height: auto;
+  flex: none;
+  stroke: none;
+  filter: drop-shadow(0 2px 4px #04081477);
+}
+.wordmark .rd {
+  margin-right: 6px;
+}
+.logo .rd {
+  width: 2.2em;
+}
+#home #density {
+  width: auto;
+  padding: 0 13px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+#density.enabled {
+  color: #ffb17d;
+  border-color: #ff954a;
+  box-shadow: inset 0 -2px #ff7b36;
+}
+.flowSelect {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.flowSelect b {
+  font-size: 14px;
+  color: #c8d8ec;
+  margin-right: auto;
+}
+.flowSelect button {
+  min-width: 64px;
+}
+#garageActions button {
+  min-height: 44px;
+}
+#view {
+  object-fit: contain;
+}
+@media (orientation: portrait) {
+  #home #density {
+    display: none;
+  }
+  .wordmark {
+    font-size: 16px;
+  }
+}
+@media (max-width: 460px) and (orientation: portrait) {
+  .wordmark {
+    font-size: 0;
+  }
+  .wordmark .rd {
+    width: 82px;
+  }
+  #panel #content {
+    padding: 10px 13px 15px;
+  }
+  .flowSelect {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .flowSelect b {
+    grid-column: 1/-1;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel[data-screen] .card .top {
+    padding: 3px 7px 3px 15px;
+  }
+  #panel #content {
+    padding: 8px 13px 13px;
+  }
+  #panel .flowSelect {
+    margin-bottom: 6px;
+  }
+  #panel .events {
+    gap: 6px;
+  }
+  #panel .event {
+    padding: 7px !important;
+    min-height: 67px;
+  }
+  #panel .event span {
+    line-height: 1.25;
+  }
+  #panel .courses {
+    margin-top: 0 !important;
+  }
+  #panel .card .route {
+    min-height: 64px;
+  }
+  #panel .carTile i {
+    height: clamp(73px, 25vh, 117px);
+  }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  #panel .event span {
+    display: none;
+  }
+  #panel .event {
+    min-height: 58px;
+  }
+  #panel .card .route {
+    min-height: 56px;
+  }
+  #panel .card .pauseMenu {
+    gap: 5px;
+  }
+  #panel .card .pauseMenu button {
+    min-height: 44px;
+  }
+  #panel #metrics {
+    margin: 5px 0 0;
+  }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  #home .topMenu #install {
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  #home #density svg {
+    display: none;
+  }
+  #home #density {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .wordmark {
+    font-size: 17px;
+  }
+}
+@media (orientation: landscape) and (max-width: 545px) {
+  .wordmark {
+    font-size: 0;
+  }
+  .wordmark .rd {
+    width: 69px;
+  }
+}
+
+#presets button {
+  min-height: 44px;
+}
+@media (orientation: landscape) and (max-width: 730px) {
+  #presets {
+    gap: 4px;
+  }
+  #presets button {
+    font-size: 13px;
+    padding: 0 6px;
+    min-width: 44px;
+  }
+}
+@media (orientation: landscape) and (max-width: 590px) {
+  #panel .card .carTile i {
+    height: clamp(42px, 17vh, 74px);
+  }
+  #panel .carTile div {
+    padding-block: 5px 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #panel .controlGrid h3 {
+    margin: 4px 0;
+  }
+  #panel .controlGrid p {
+    margin: 5px 0;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  #panel .controlGrid .row {
+    margin: 0;
+  }
+}
+@media (pointer: coarse), (max-width: 760px), (max-width: 1024px) and (max-height: 510px) {
+  body[data-cruise='true'] #telemetry {
+    top: calc(var(--top) + clamp(58px, 9.5vw, 102px));
+    padding: 5px 8px;
+    min-width: 0;
+    font-size: 13px;
+  }
+}
+@media (orientation: portrait) and (max-width: 1040px) {
+  body[data-cruise='true'] #telemetry {
+    top: calc(var(--top) + 62px);
+  }
+  body[data-cruise='true'] .mapbox {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 590px) {
+  #panel .card .route {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    min-height: 60px;
+  }
+  #panel .card .route svg {
+    width: 26%;
+    height: 46px;
+    flex-shrink: 0;
+  }
+  #panel .card .route div {
+    min-width: 0;
+    gap: 1px;
+  }
+  #panel .card .route :is(b, em) {
+    font-size: 11px;
+  }
+  #panel .card .route strong {
+    font-size: 13px;
+  }
+  #panel .card .route small {
+    display: none;
+  }
+}
+
+/* Home-screen onboarding is always dismissible, even in a short landscape view. */
+#panel[data-screen='install'] .card {
+  width: min(94vw, 760px);
+}
+.pinGuide .platforms {
+  display: flex;
+  gap: 5px;
+  background: #050d18;
+  border-radius: 11px;
+  padding: 4px;
+}
+.pinGuide .platforms button {
+  flex: 1;
+  padding-inline: 4px !important;
+  background: transparent;
+  border-color: transparent;
+  color: #b6c6db;
+  letter-spacing: 0;
+}
+.pinGuide .platforms [aria-pressed='true'] {
+  color: white;
+  border-color: #ff974f8e;
+  background: #ff7f2621;
+}
+.pinGuide ol {
+  list-style: none;
+  counter-reset: steps;
+  display: grid;
+  gap: 9px;
+  padding: 0;
+  margin: 14px 0;
+}
+.pinGuide li {
+  counter-increment: steps;
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-content: start;
+  gap: 5px 9px;
+  border: 1px solid #cadaed1c;
+  background: #040c155c;
+  border-radius: 10px;
+  padding: 13px;
+}
+.pinGuide li::before {
+  content: '0' counter(steps);
+  grid-row: span 2;
+  color: #ff9652;
+  font: 26px/1 Race;
+}
+.pinGuide li span,
+.pinState {
+  color: #c3d3e6;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.pinGuide .pinState {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.pinGuide .row button:last-child {
+  margin-left: auto;
+}
+.pinGuide summary {
+  font-size: 14px;
+}
+#home #rotate {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: #fed6b5;
+  letter-spacing: 0.02em;
+  pointer-events: auto;
+}
+#home #rotate:after {
+  content: '›';
+  font-size: 19px;
+}
+@media (min-width: 600px) and (orientation: landscape) {
+  .pinGuide ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pinGuide li {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  .pinGuide ol {
+    gap: 5px;
+    margin: 6px 0;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pinGuide li {
+    display: flex;
+    flex-direction: column;
+    padding: 7px;
+    gap: 2px;
+  }
+  .pinGuide li::before {
+    font-size: 17px;
+  }
+  .pinGuide li strong {
+    font-size: 14px;
+  }
+  .pinGuide li span,
+  .pinGuide .pinState {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .pinGuide .pinState {
+    margin: 6px 0;
+  }
+  #content .pinGuide summary {
+    padding: 6px 0;
+  }
+}
+@media (orientation: portrait) and (min-width: 365px) and (max-width: 460px) {
+  #home .topMenu #install {
+    width: auto;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #home .wordmark .rd {
+    width: 66px;
+  }
+}
+@media (max-width: 374px) {
+  #panel .pinGuide .platforms button {
+    font-size: 12px;
+  }
+  #panel .pinGuide .row button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
+
+#panel[data-screen='invitation'] .card {
+  width: min(94vw, 770px);
+}
+#panel .shareChoices {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#panel .shareChoices button {
+  display: grid;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  justify-content: stretch;
+  gap: 7px;
+  padding: 10px 10px 14px;
+  align-content: start;
+  background-color: #081421;
+  border-radius: 12px;
+}
+#panel .shareChoices button:hover,
+#panel .shareChoices button:focus-visible {
+  border-color: #ff8941;
+}
+.shareChoices i {
+  border-radius: 6px;
+  width: 100%;
+  aspect-ratio: 1200/630;
+  background-color: #11243a;
+  background-size: cover;
+}
+.shareChoices b,
+.shareChoices small {
+  padding: 0 3px;
+  line-height: 1.3;
+}
+.shareChoices b {
+  font-size: 16px;
+}
+.shareChoices b span {
+  color: var(--sun);
+  float: right;
+}
+.shareChoices small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #bbcadb;
+}
+@media (orientation: portrait) and (max-width: 570px) {
+  #panel .shareChoices {
+    grid-template-columns: 1fr;
+  }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  #panel .shareChoices button {
+    gap: 4px;
+    padding: 6px;
+  }
+  .shareChoices i {
+    width: auto;
+    height: min(38vh, 155px);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .shareChoices b {
+    font-size: 14px;
+  }
+  .shareChoices small {
+    font-size: 12px;
+  }
+  #panel[data-screen='install'] .card .top {
+    min-height: 44px;
+    padding: 0;
+  }
+  #panel[data-screen='install'] .platforms button {
+    min-height: 38px;
+  }
+  .pinGuide ol {
+    margin: 4px 0;
+  }
+  .pinGuide .pinState {
+    margin: 3px 0;
+  }
+  #content .pinGuide summary {
+    padding: 4px 0;
+  }
+}
+
+/* Seven cars plus a shuffle option. Keep the whole garage in thumb reach. */
+:root {
+  --horse: url(./horse.webp);
+}
+body[data-car='horse'] #home {
+  --poster: var(--horse);
+  background-position:
+    center,
+    center,
+    96% 62%;
+}
+body[data-car='horse'] #home .kicker i {
+  background: #6faefc;
+}
+body[data-car='horse'] #home h1 {
+  font-size: min(8.4vw, 15vh);
+}
+body[data-car='horse'] .battery {
+  display: none;
+}
+.thumbhorse {
+  --image: var(--horse);
+}
+#panel .card .vehicleGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 12px);
+}
+#panel[data-screen='cars'] .card button.carTile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  height: auto;
+  gap: 0;
+  white-space: normal;
+  align-content: start;
+  border-radius: 10px;
+  position: relative;
+  min-width: 0;
+}
+#panel .carTile div {
+  gap: 2px;
+  padding: 9px 12px 12px;
+  min-width: 0;
+}
+#panel .carTile i {
+  height: min(16vh, 140px);
+  background-size: cover;
+  background-position: 86% 53%;
+}
+#panel .carTile .thumbhorse {
+  background-position: 96% 58%;
+}
+#panel .carTile strong {
+  font-size: clamp(18px, 2.25vw, 27px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+#panel .carTile span {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+#panel .carTile.mystery i {
+  background: repeating-linear-gradient(120deg, #142435 0 12px, #182b3e 12px 14px);
+  display: grid;
+  place-items: center;
+  color: #ff9857;
+}
+#panel .carTile.picked:after {
+  content: '✓';
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  color: #110b05;
+  background: #ff9242;
+  border-radius: 50%;
+  width: 21px;
+  text-align: center;
+  font: bold 14px/21px system-ui;
+}
+@media (orientation: portrait) {
+  body[data-car='horse'] #home {
+    background-position:
+      center,
+      91% 33%;
+  }
+  body[data-car='horse'] #home h1 {
+    font-size: min(14vw, 8vh);
+  }
+  #panel .card .vehicleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #panel .carTile i {
+    height: min(10.5vh, 125px);
+  }
+  #panel .carTile span {
+    display: none;
+  }
+  #panel .carTile div {
+    padding: 6px;
+  }
+  #panel .carTile small {
+    font-size: 12px;
+    letter-spacing: 0.05em;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #panel .card .vehicleGrid {
+    gap: 6px;
+  }
+  #panel .card .carTile i {
+    height: clamp(42px, calc(50dvh - 102px), 139px);
+  }
+  #panel .card .carTile div {
+    padding: 5px 8px 8px;
+    gap: 1px;
+  }
+  #panel .card .carTile span {
+    display: none;
+  }
+  #panel .card .carTile strong {
+    font-size: clamp(15px, 2.6vw, 21px);
+  }
+  #panel .card .carTile small {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+  }
+}
+@media (orientation: landscape) and (max-width: 530px) {
+  #panel .card .carTile small {
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  #panel .card .carTile strong {
+    font-size: 14px;
+  }
+  #panel .card .carTile div {
+    padding-inline: 3px;
+  }
+}
+
+/* Second instruction sits under the existing arrow to keep the timer clear. */
+#nextTurn {
+  white-space: nowrap;
+  border-left: 3px solid #78e9e4;
+  color: white;
+}
+#nextTurn b {
+  color: #78e9e4;
+  font-family: system-ui, sans-serif;
+}
+#nextTurn[data-risk='tight'] {
+  border-color: #ffba4a;
+}
+#nextTurn[data-risk='tight'] b {
+  color: #ffba4a;
+}
+#nextTurn[data-risk='brake'] {
+  background: #aa291deb;
+  border-color: #fff;
+}
+#nextTurn[data-risk='brake'] b {
+  color: #fff;
+}
+#bendSequence {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  padding: 3px 6px;
+  background: #09131de8;
+  color: white;
+  font: 700 12px system-ui;
+  border-radius: 4px;
+}
+#bendSequence:empty {
+  display: none;
+}
+@media (orientation: landscape) and (max-width: 620px) {
+  #nextTurn {
+    font-size: 14px;
+    gap: 3px;
+    padding: 3px 5px;
+    left: calc(50% - 81px);
+  }
+}
+
+#lampHUD {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #8dffc3;
+  white-space: pre;
+  text-align: center;
+  font: 700 12px system-ui;
+  background: #091520dc;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+#lampHUD.high {
+  color: #82cdff;
+}
+#lampHUD.stop {
+  color: #ffaba1;
+}
+#garageActions.bench {
+  gap: 5px;
+  justify-content: safe center;
+}
+#garageActions.bench button {
+  min-width: 44px;
+  flex-shrink: 0;
+  padding-inline: clamp(7px, 1.6vw, 17px);
+}
+@media (max-width: 680px) {
+  #garageActions.bench button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+
+/* Mazda poster and compact picker. */
+:root {
+  --mx5: url(./mx.webp);
+}
+body[data-car='mx5'] #home {
+  --poster: var(--mx5);
+  background-position:
+    center,
+    center,
+    96% 62%;
+}
+body[data-car='mx5'] #home .kicker i {
+  background: #ff5b4b;
+}
+body[data-car='mx5'] #home h1 {
+  font-size: min(9vw, 15vh);
+}
+body[data-car='mx5'] .battery {
+  display: none;
+}
+.thumbmx5 {
+  --image: var(--mx5);
+}
+#panel .carTile .thumbmx5 {
+  background-position: 95% 58%;
+}
+#panel[data-screen='cars'] h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+}
+#panel[data-screen='cars'] .shuffle42 {
+  padding: 6px 12px;
+  min-height: 44px;
+  color: #ffb070;
+  gap: 6px;
+  font-size: 14px;
+  background: #131f30;
+  border: 1px solid #ffb07066;
+}
+#panel[data-screen='cars'] .shuffle42 svg {
+  height: 19px;
+  width: 23px;
+}
+@media (orientation: portrait) {
+  body[data-car='mx5'] #home {
+    background-position:
+      center,
+      91% 33%;
+  }
+  body[data-car='mx5'] #home h1 {
+    font-size: min(14vw, 8vh);
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #panel[data-screen='cars'] h2 {
+    margin-block: 0 6px;
+  }
+  #panel[data-screen='cars'] .card .carTile i {
+    height: clamp(38px, calc(50dvh - 112px), 130px);
+  }
+}
+#slide[data-pace='ahead'] {
+  color: #50efd3;
+}
+
+:root {
+  --gr86: url(./gr86.webp);
+}
+body[data-car='gr86'] #home {
+  --poster: var(--gr86);
+  background-position:
+    center,
+    center,
+    96% 62%;
+}
+body[data-car='gr86'] #home .kicker i {
+  background: #729aff;
+}
+body[data-car='gr86'] .battery {
+  display: none;
+}
+.thumbgr86 {
+  --image: var(--gr86);
+}
+#panel .carTile .thumbgr86 {
+  background-position: 93% 60%;
+}
+@media (orientation: portrait) {
+  body[data-car='gr86'] #home {
+    background-position:
+      center,
+      91% 33%;
+  }
+}
+:root {
+  --m2: url(./m2.webp);
+}
+body[data-car='m2'] #home {
+  --poster: var(--m2);
+  background-position:
+    center,
+    center,
+    96% 62%;
+}
+body[data-car='m2'] #home .kicker i {
+  background: #97d4ff;
+}
+body[data-car='m2'] .battery {
+  display: none;
+}
+.thumbm2 {
+  --image: var(--m2);
+}
+#panel .carTile .thumbm2 {
+  background-position: 93% 60%;
+}
+@media (orientation: portrait) {
+  body[data-car='m2'] #home {
+    background-position:
+      center,
+      91% 33%;
+  }
+}
+
+/* Two rows of five. The visible image and name share the entire hit area. */
+@media (orientation: landscape) {
+  #panel[data-screen='cars'] .card {
+    width: min(97vw, 1060px);
+  }
+  #panel[data-screen='cars'] .card .vehicleGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #panel[data-screen='cars'] .card .carTile i {
+    height: clamp(42px, calc(50dvh - 118px), 145px);
+    background-position: 90% 54%;
+  }
+  #panel[data-screen='cars'] .carTile div {
+    padding: 5px 3px 8px;
+  }
+  #panel[data-screen='cars'] .carTile strong {
+    font-size: clamp(14px, 2.35vw, 24px);
+    white-space: nowrap;
+  }
+  #panel[data-screen='cars'] .carTile small {
+    font-size: clamp(10px, 1.5vw, 14px);
+    letter-spacing: 0.04em;
+  }
+  #panel[data-screen='cars'] .carTile span {
+    font-size: clamp(11px, 1.3vw, 14px);
+  }
+}
+@media (orientation: landscape) and (max-height: 610px),
+  (orientation: landscape) and (max-width: 850px) {
+  #panel[data-screen='cars'] .carTile span {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 610px) {
+  #panel[data-screen='cars'] .card .vehicleGrid {
+    gap: 4px;
+  }
+  #panel[data-screen='cars'] .carTile strong {
+    font-size: clamp(11px, 2.55vw, 15px);
+  }
+  #panel[data-screen='cars'] .carTile small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+#panel .viewPicker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-block: 6px 12px;
+}
+#panel .viewPicker button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 5px 2px;
+  font-size: clamp(13px, 2.5vw, 17px);
+}
+#lap.cleanRun::before {
+  content: '';
+  display: inline-block;
+  width: 0.49em;
+  height: 0.49em;
+  transform: rotate(45deg);
+  background: #59f6c0;
+  box-shadow: 0 0 6px #1bc997aa;
+  margin: 0 0.38em 0.12em 0;
+}
+
+/* One row per three routes, with the existing sticky dialog header. */
+@media (orientation: landscape) {
+  #panel[data-screen='courses'] .card .courses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #panel[data-screen='courses'] .card .route {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+  #panel[data-screen='courses'] .route svg {
+    width: 26%;
+    height: clamp(46px, 12dvh, 98px);
+    flex-shrink: 0;
+  }
+  #panel[data-screen='courses'] .route strong {
+    font-size: clamp(13px, 2.2vw, 24px);
+  }
+  #panel[data-screen='courses'] .route div {
+    min-width: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel[data-screen='courses'] .card .route {
+    min-height: 52px;
+    padding: 4px;
+    gap: 4px;
+  }
+  #panel[data-screen='courses'] .route :is(small, span) {
+    display: none;
+  }
+  #panel[data-screen='courses'] .route b,
+  #panel[data-screen='courses'] .route em {
+    font-size: 11px;
+  }
+  #panel[data-screen='courses'] .fine {
+    margin-block: 3px;
+  }
+}
+:root {
+  --emira: url(./emira.webp);
+}
+body[data-car='emira'] #home {
+  --poster: var(--emira);
+  background-position:
+    center,
+    center,
+    96% 62%;
+}
+body[data-car='emira'] #home .kicker i {
+  background: #a4ee60;
+}
+body[data-car='emira'] .battery {
+  display: none;
+}
+.thumbemira {
+  --image: var(--emira);
+}
+#panel .carTile .thumbemira {
+  background-position: 93% 60%;
+}
+@media (orientation: portrait) {
+  body[data-car='emira'] #home {
+    background-position:
+      center,
+      91% 33%;
+  }
+}
+
+@media (orientation: landscape) {
+  #panel[data-screen='cars'] .card .vehicleGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #panel[data-screen='cars'] .card .carTile strong {
+    font-size: clamp(11px, 2vw, 20px);
+  }
+  #panel[data-screen='cars'] .card .carTile[data-action='car-emira'] {
+    grid-column: span 2;
+    position: relative;
+  }
+  #panel[data-screen='cars'] .card .thumbemira {
+    background-position: 95% 58%;
+  }
+  #panel[data-screen='cars'] .card .carTile[data-action='car-emira']:not(.picked)::before {
+    content: 'NEW';
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    color: #101c0b;
+    background: #b1ef72;
+    font: 800 10px Arial;
+    padding: 3px 5px;
+    letter-spacing: 1px;
+    border-radius: 3px;
+  }
+}

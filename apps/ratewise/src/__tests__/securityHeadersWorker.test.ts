@@ -333,6 +333,8 @@ describe('security-headers worker', () => {
   it.each([
     ['https://haotool.org/revuelto-drive/', '(self)'],
     ['https://haotool.org/revuelto-drive/index.html', '(self)'],
+    ['https://haotool.org/revuelto-drive/time-trial/', '(self)'],
+    ['https://haotool.org/revuelto-drive/time-trial/index.html', '(self)'],
     ['https://haotool.org/revuelto-drive/other/', '()'],
     ['https://haotool.org/tools/', '()'],
   ])('依遊戲文件路徑限制感測器權限 %s', async (url, allow) => {

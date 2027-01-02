@@ -118,7 +118,7 @@ export default defineConfig(({ mode }) => {
         injectRegister: 'auto',
         workbox: {
           globPatterns: ['**/*.{js,css,html,json,ico,png,svg,woff,woff2,avif,webp}'],
-          globIgnores: ['**/node_modules/**'],
+          globIgnores: ['**/node_modules/**', 'revuelto-drive/**'],
           ignoreURLParametersMatching: [/^utm_/, /^fbclid$/],
           modifyURLPrefix: { 'index.html': homeShell },
           navigateFallback: homeShell,

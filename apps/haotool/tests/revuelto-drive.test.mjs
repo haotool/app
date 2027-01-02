@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cars, routes } from '../public/revuelto-drive/catalog.js';
-import { createRace, result, traceCap } from '../public/revuelto-drive/race.js';
-import { createRecords } from '../public/revuelto-drive/records.js';
-import { packGhost, unpackGhost, validTrack } from '../public/revuelto-drive/ghost.js';
-import { createLayout, names } from '../public/revuelto-drive/layout.js';
-import { createTilt } from '../public/revuelto-drive/tilt.js';
-import { createControls } from '../public/revuelto-drive/controls.js';
-import { clamp } from '../public/revuelto-drive/math.js';
+import { cars, routes } from '../public/revuelto-drive/time-trial/catalog.js';
+import { createRace, result, traceCap } from '../public/revuelto-drive/time-trial/race.js';
+import { createRecords } from '../public/revuelto-drive/time-trial/records.js';
+import { packGhost, unpackGhost, validTrack } from '../public/revuelto-drive/time-trial/ghost.js';
+import { createLayout, names } from '../public/revuelto-drive/time-trial/layout.js';
+import { createTilt } from '../public/revuelto-drive/time-trial/tilt.js';
+import { createControls } from '../public/revuelto-drive/time-trial/controls.js';
+import { clamp } from '../public/revuelto-drive/time-trial/math.js';
 
 function finish({ car, route, wet }) {
   const race = createRace(car, route, wet);

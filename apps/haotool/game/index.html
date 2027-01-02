@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10171d" />
+    <title>Revuelto Drive · 台灣環島</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Revuelto" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="./icon-192.png" />
+    <meta name="revuelto-shell" content="5.0" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="canonical" href="https://haotool.org/revuelto-drive/" />
+    <meta
+      name="description"
+      content="駕駛十一款跑車，挑戰西濱雙圈競速、北宜甩尾和阿里山林鐵追時。"
+    />
+    <meta property="og:title" content="Revuelto Drive · 台灣環島公路賽" />
+    <meta property="og:image" content="https://haotool.org/revuelto-drive/art/share.jpg" />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="./tour.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="view" aria-label="3D 賽道"></canvas>
+      <div class="shade"></div>
+      <div class="hud">
+        <header>
+          <div class="logo"><i></i>REVUELTO</div>
+          <div class="time">
+            <small id="lap">LAP 01</small><b id="timer">00:00.000</b>
+            <div class="line"><i id="progress"></i></div>
+          </div>
+          <div class="toolbar">
+            <button
+              class="touchOnly"
+              data-action="controls"
+              aria-label="轉向設定"
+              data-icon="wheel"
+            ></button>
+            <button id="sound" aria-label="音效" title="音效"></button>
+            <button id="cam" aria-label="切換視角" title="視角 C">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 6.7h4L9 4h6l2 2.7h4v13H3z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </button>
+            <button id="pause" aria-label="暫停與設定" title="暫停 Esc">
+              <svg viewBox="0 0 24 24" class="filled"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg>
+            </button>
+          </div>
+        </header>
+        <div class="mapbox">
+          <canvas width="460" height="320" id="map"></canvas>
+          <div id="course"><i></i>暮光山脊 <b>4.68 KM</b></div>
+        </div>
+        <div class="cluster">
+          <div id="lampHUD" hidden></div>
+          <div class="mode"><span id="status"></span> <b id="mode">STRADA</b></div>
+          <div class="rpm"><div id="rpmbar"></div></div>
+          <div class="read">
+            <strong id="speed">0</strong>
+            <div class="unit"><span id="gear">1</span><b>KM/H</b></div>
+          </div>
+          <div class="data">
+            <span id="rpmtext">1 000 RPM</span><span class="battery"><i id="soc"></i></span
+            ><span id="pct"></span>
+          </div>
+        </div>
+        <div id="nextTurn" hidden>
+          <b id="bendDirection"></b><span id="bendDistance"></span><small id="bendSequence"></small>
+        </div>
+        <div id="telemetry" hidden></div>
+        <div id="slide" hidden></div>
+        <div id="hint"></div>
+        <div id="delta"></div>
+        <div id="film">
+          <button data-action="toggleFilm" id="playFilm">暫停</button>
+          <button data-action="jumpBack" aria-label="倒退三秒">−3s</button>
+          <input
+            type="range"
+            id="seek"
+            min="0"
+            max="1"
+            step="1"
+            value="0"
+            aria-label="拖曳重播時間軸"
+          />
+          <button data-action="jumpAhead" aria-label="前進三秒">+3s</button>
+          <button data-action="rate" id="rate">1×</button>
+        </div>
+        <div id="mobile">
+          <div id="steerZone" aria-label="按住並左右滑動轉向">
+            <div id="outer"><i id="nub"></i></div>
+          </div>
+          <div class="left">
+            <button data-key="KeyA" aria-label="左轉" data-icon="left"></button
+            ><button data-key="KeyD" aria-label="右轉" data-icon="right"></button>
+          </div>
+          <div id="angle">
+            <button data-action="center" data-icon="gyro">校正</button>
+            <div><i id="tiltDot"></i></div>
+          </div>
+          <div id="paddles" hidden>
+            <button aria-label="降檔" data-action="down">−</button
+            ><button id="shiftUp" aria-label="升檔" data-action="up">＋</button>
+          </div>
+          <div class="mid">
+            <button data-action="reverse" aria-label="切換倒車">R</button
+            ><button data-action="reset">回正</button>
+          </div>
+          <div class="right">
+            <button class="slideKey" data-icon="slide" data-key="Space">甩尾</button>
+            <button aria-label="煞車" class="pedal foot" data-pct="0" data-key="KeyS">
+              <i></i><span>煞車</span>
+            </button>
+            <button aria-label="油門" class="pedal gas" data-pct="0" data-key="KeyW">
+              <i></i><span>油門</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <section id="home">
+        <a class="wordmark" href="/tools/" aria-label="返回 HaoTool"
+          ><i></i>DRIVE <span>TAIWAN</span></a
+        >
+        <div class="identity">
+          <div class="kicker"><i></i><span id="make">LAMBORGHINI</span></div>
+          <h1>REVUELTO</h1>
+          <div class="sub">V12 <em></em> 1,015 CV <em></em> HPEV</div>
+        </div>
+        <div class="topMenu">
+          <button data-action="density" id="density" title="切換隨機車流"></button>
+          <button
+            data-action="invitation"
+            data-icon="share"
+            title="分享遊戲或賽道"
+            aria-label="分享遊戲或賽道"
+          ></button>
+          <button data-action="install" id="install" aria-label="加入主畫面" data-icon="install">
+            加入主畫面
+          </button>
+          <button
+            data-action="help"
+            title="操作說明"
+            aria-label="操作說明"
+            data-icon="help"
+          ></button>
+          <button data-action="settings" title="設定" aria-label="設定" data-icon="tune"></button>
+        </div>
+        <button id="rotate" data-icon="rotate" data-action="wideHelp">
+          橫握手機 · 查看遊玩指南
+        </button>
+        <div class="launchpad">
+          <button id="choose" data-action="courses" aria-label="選擇賽道"></button>
+          <button id="eventPick" data-action="events"></button>
+          <button id="scheme" data-icon="wheel" data-action="controls">
+            <div><small>操控設定</small><span>搖桿</span></div>
+          </button>
+          <button id="launch" class="hot" data-action="drive">
+            開始駕駛 <svg viewBox="0 0 24 24"><path d="M4 4l8 8-8 8M13 4l8 8-8 8" /></svg>
+          </button>
+        </div>
+        <div class="garageLaunch">
+          <button class="switchCar" data-action="cars" data-icon="traffic">選車</button
+          ><button data-action="garage" data-icon="garage">探索車庫</button
+          ><button id="preset" data-action="preset" title="切換預設駕駛模式"></button
+          ><button
+            id="shiftToggle"
+            data-action="swapShift"
+            hidden
+            title="切換手排與輔助換檔"
+          ></button>
+        </div>
+      </section>
+      <section id="garage" hidden>
+        <div id="garTitle">
+          <small>REVUELTO　/　STUDIO</small>
+          <h2 id="garLabel">車庫</h2>
+          <p id="garTip">拖曳環看 · 滾輪縮放</p>
+        </div>
+        <div class="garagebar">
+          <div id="presets"></div>
+          <div class="row" id="garageActions"></div>
+        </div>
+        <button data-action="home" class="info">返回</button>
+      </section>
+      <section id="photo" hidden>
+        <div class="row">
+          <button data-action="export">儲存 PNG</button
+          ><button data-action="resume">結束拍照</button>
+        </div>
+      </section>
+      <div id="panel" role="dialog" aria-modal="true" aria-label="遊戲選單" hidden>
+        <div class="card">
+          <div class="row top">
+            <div class="logo"><i></i>REVUELTO</div>
+            <button data-action="dismiss" id="close" aria-label="關閉選單">×</button>
+          </div>
+          <div id="content"></div>
+        </div>
+      </div>
+      <div id="toast" role="status" hidden></div>
+      <div id="boot">
+        <div class="logo"><i></i>REVUELTO</div>
+        <p id="load">準備賽道與車輛…</p>
+      </div>
+    </div>
+    <script defer src="./drive.js"></script>
+  </body>
+</html>

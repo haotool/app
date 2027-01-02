@@ -527,6 +527,13 @@ const HAOTOOL_HTML_PROFILE = createHtmlProfile({
 	connectSources: [CLOUDFLARE_INSIGHTS_SCRIPT],
 });
 
+const REVUELTO_DOCUMENTS = new Set([
+	'/revuelto-drive/',
+	'/revuelto-drive/index.html',
+	'/revuelto-drive/time-trial/',
+	'/revuelto-drive/time-trial/index.html',
+]);
+
 const REVUELTO_HTML_PROFILE = {
 	...HAOTOOL_HTML_PROFILE,
 	permissionsPolicy: MOTION_PERMISSIONS_POLICY,
@@ -641,7 +648,7 @@ function resolveHtmlProfile(url) {
 		return QUAKE_SCHOOL_HTML_PROFILE;
 	}
 	if (ROOT_SITE_HTML_HOSTS.has(url.host)) {
-		if (url.pathname === '/revuelto-drive/' || url.pathname === '/revuelto-drive/index.html') {
+		if (REVUELTO_DOCUMENTS.has(url.pathname)) {
 			return REVUELTO_HTML_PROFILE;
 		}
 		return HAOTOOL_HTML_PROFILE;
