@@ -1,5 +1,11 @@
 # @app/haotool
 
+## 1.5.0
+
+### Minor Changes
+
+- a12c450: Revuelto Drive 新增可預覽的賽道選單、分類賽事與台 21 線海拔圖，改善觸控介面，依公開里程資料更新天冷至長流的橋梁、聚落與路側設備。
+
 ## 1.4.0
 
 ### Minor Changes
