@@ -34,6 +34,15 @@ export function save(key, value) {
     /* Storage or browser API unavailable. Continue in memory. */
   }
 }
+// The picker and the race must address the same saved lap, including legacy ridge records.
+export function recordScope(course, vehicle, event, density = 0) {
+  const base =
+    course.id === 'ridge' && vehicle.id === 'revuelto' ? '' : course.id + '.' + vehicle.id + '.';
+  if (event === 'traffic' || event === 'drift' || timedStage(event)) return base + event + '.';
+  if (event === 'practice' && (density === 1 || density === 2))
+    return base + 'cruise.' + density + '.';
+  return base;
+}
 export class Session {
   constructor(
     road,
@@ -72,21 +81,16 @@ export class Session {
     this.vehicle = vehicle;
     this.laps = course.laps;
     this.course = course;
-    this.scope =
-      course.id === 'ridge' && vehicle.id === 'revuelto' ? '' : course.id + '.' + vehicle.id + '.';
-    if (this.driftRun) this.scope += 'drift.';
+    this.scope = recordScope(course, vehicle, this.event, density);
     if (this.event === 'traffic') {
-      this.scope += 'traffic.';
       this.traffic = new Traffic(road);
     }
     this.cruise = this.event === 'practice' && (density === 1 || density === 2) ? density : 0;
     if (this.cruise) {
-      this.scope += 'cruise.' + density + '.';
       this.laps = 1;
       this.traffic = new Cruise(road, course.id, density, random);
     }
     if (this.stage) {
-      this.scope += this.event + '.';
       if (this.event === 'rail') this.loadRail(wet);
       this.marks = [];
       if (this.pointToPoint) this.targets = [];

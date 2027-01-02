@@ -1,6 +1,5 @@
 /* global localStorage */
 import { tw21Stages } from './mountainStages.js';
-import { courseMap } from './courses.js';
 
 // The former time trial used different timing, physics and vehicle IDs.
 // Never use those scores to seed a native record or ghost.
@@ -49,31 +48,4 @@ export function scoreArchive(clock) {
         rows.join('') +
         '</ul></details>'
     : '';
-}
-
-export function mountainMenu(selected, best, isCoursePicker = false) {
-  const cards = Array.from(tw21Stages.values(), (s) => {
-    const action = isCoursePicker && s.id === 'tw21' ? 'track-tw21' : 'event-' + s.id;
-    const record = best(s.id);
-    return (
-      '<button data-action="' +
-      action +
-      '" aria-pressed="' +
-      (s.id === selected) +
-      '">' +
-      courseMap(s).svg +
-      '<span><strong>' +
-      s.name +
-      '</strong><small>' +
-      s.range +
-      '</small>' +
-      (record ? '<em>BEST ' + record + '</em>' : '') +
-      '</span></button>'
-    );
-  });
-  return (
-    '<div class="mountain" role="group" aria-label="台 21 線山道計時"><h3>台 21 線 <span>山道計時</span></h3><div>' +
-    cards.join('') +
-    '</div></div>'
-  );
 }

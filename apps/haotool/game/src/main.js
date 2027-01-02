@@ -10,7 +10,8 @@ import { LaunchControl } from './launch.js';
 import { guideText } from './guide.js';
 import { followDisplay } from './display.js';
 import { gateNotice, goals } from './stars.js';
-import { mountainMenu, scoreArchive } from './mountainMenu.js';
+import { groupOf, routePicker, modePicker } from './selection.js';
+import { scoreArchive } from './mountainMenu.js';
 import { timedStage, challenge } from './stage.js';
 import { installGame } from './pwa.js';
 import { addIcons, icon as glyph } from './icons.js';
@@ -18,21 +19,13 @@ import { vehicleFor, vehicles } from './vehicles.js';
 import {
   driveAddress,
   events,
-  eventButtons,
   routeEntry,
   invitation,
   invitationMenu,
   shareRace,
   results,
 } from './events.js';
-import {
-  courseFor,
-  courses,
-  courseMap,
-  runway,
-  eventCourse,
-  modeAfterTrackChange,
-} from './courses.js';
+import { courseFor, courseMap, runway, eventCourse, modeAfterTrackChange } from './courses.js';
 import { steerTestHTML, demoPad } from './steerTest.js';
 import { TouchPads, Stick, Motion, travelIndex, inputNames } from './controls.js';
 import { coach, driftWindow } from './handling.js';
@@ -55,7 +48,7 @@ import {
   turboModes,
   strategies,
 } from './sim.js';
-import { Session, saved, save } from './session.js';
+import { Session, saved, save, recordScope } from './session.js';
 import { Sound } from './sound.js';
 import { $, createHUD, clock } from './hud.js';
 const btn = (action, label, on = false) =>
@@ -512,15 +505,15 @@ function start() {
       (c.ready ? btn('into', '入檔出發', true) : '');
   }
   let menuOrigin = null;
-  function mountainPicker(routes) {
-    return mountainMenu(
-      event,
-      (id) => {
-        const pb = saved('tw21.' + carType.id + '.' + id + '.' + (weather ? 'wet' : 'dry'), 0);
-        return Number.isFinite(pb) && pb > 0 ? clock(pb) : '';
-      },
-      routes,
-    );
+  let preview, modeTab;
+  const currentCircuit = () =>
+    course === runway || course.pointToPoint
+      ? eventCourse('practice', saved('circuit', 'freeway'))
+      : course;
+  function bestTime(id, mode = id) {
+    const key = recordScope(eventCourse(mode, id), carType, mode, density);
+    const pb = saved(key + (weather ? 'wet' : 'dry'), 0);
+    return Number.isFinite(pb) && pb > 0 ? clock(pb) : '';
   }
   function panel(p) {
     demo = null;
@@ -538,7 +531,10 @@ function start() {
     }
     const same = p === show,
       pos = same ? $('content').scrollTop : 0;
+    const focusAction = same ? document.activeElement?.dataset?.action : null;
     if (p !== show) {
+      if (p === 'courses') preview = course === runway ? currentCircuit() : course;
+      if (p === 'events') modeTab = groupOf(event);
       if (p === 'controls' && show !== 'tune') schemeReturn = show;
       if (p === 'credits') returnTo = show;
       if (p === 'install') fromPanel = show;
@@ -590,7 +586,7 @@ function start() {
           ? '  最佳 ' +
             (r.driftRun ? r.best + ' 分' : r.sprint ? r.best.toFixed(1) + ' km/h' : clock(r.best))
           : '';
-    const replay = r.frames.length > 2 ? btn('replay', '重播') : '';
+    const replay = r.frames.length > 2 ? btn('replay', glyph('replay') + '重播') : '';
     const inputRow = row(
       ...Object.entries(inputNames).map(([id, name]) =>
         btn(
@@ -627,52 +623,19 @@ function start() {
           .join('') +
         '</div>',
       events:
-        '<h2>賽事模式</h2><div class="flowSelect"><b>自由計時 · 隨機車流</b>' +
-        densityLabel
-          .map((name, i) => btn('flow-' + i, name, event === 'practice' && density === i))
-          .join('') +
-        '</div>' +
-        (p === 'events' ? mountainPicker(false) + eventButtons(event, glyph) : ''),
+        p === 'events'
+          ? modePicker({
+              tab: modeTab,
+              selected: event,
+              circuit: currentCircuit(),
+              best: bestTime,
+              flow: densityLabel,
+              density,
+            })
+          : '',
       courses:
         p === 'courses'
-          ? '<h2>選擇賽道</h2>' +
-            mountainPicker(true) +
-            '<div class="courses">' +
-            courses
-              .filter((q) => !q.pointToPoint)
-              .map((q) => {
-                const { svg, km } = courseMap(q);
-                const pb = saved(
-                  (q.id === 'ridge' && carType.id === 'revuelto'
-                    ? ''
-                    : q.id + '.' + carType.id + '.') + (weather ? 'wet' : 'dry'),
-                  0,
-                );
-                return (
-                  '<button class="route ' +
-                  (q === course ? 'picked' : '') +
-                  '" data-action="track-' +
-                  q.id +
-                  '">' +
-                  svg +
-                  '<div><small>' +
-                  q.tag +
-                  '</small><strong>' +
-                  q.name +
-                  '</strong><span>' +
-                  q.desc +
-                  '</span><b>' +
-                  km +
-                  ' · ' +
-                  q.laps +
-                  ' 圈</b>' +
-                  (pb ? '<em>BEST ' + clock(pb) + '</em>' : '') +
-                  '</div></button>'
-                );
-              })
-              .join('') +
-            '</div>' +
-            scoreArchive(clock)
+          ? routePicker(preview, event, bestTime, density, densityLabel) + scoreArchive(clock)
           : '',
       tune:
         p === 'tune'
@@ -737,7 +700,7 @@ function start() {
         '</p><p><b>02  入彎</b>彎前踩煞車，出彎補油。</p><p><b>03  甩尾</b>超過 35 km/h，轉向並點甩尾，再補油。</p></div>' +
         row(btn('go', '開始駕駛', true), btn('controls', '操控設定'), btn('home', '返回')),
       credits:
-        '<h2>路線與製作資料</h2><p>道路｜內政部國土測繪中心、交通部高速公路局（政府資料開放授權條款第 1 版）<br>地形｜Mapzen、USGS、NOAA（SRTM／GMTED2010／ETOPO1）</p><p>花東海岸、東北角、北宜與西濱參考交通小幫手里程點及公路局資料。台 18 線以阿里山公路沿線景觀為參考。路網取樣、地形簡化、縮短里程，並為競速加入閉環接道。沿線建物、招牌和植被為遊戲美術。請勿用於實際導航。</p><p>台 21 線｜內政部國土測繪中心<a href="https://data.gov.tw/dataset/73232" target="_blank" rel="noopener">國道及省道道路中線</a>（政府資料開放授權條款第 1 版）。天冷至長流以中線資料取樣，坡度與場景為遊戲模擬。</p><p>非原廠授權模擬器。車輛依照片建模，動力與操控參數包含估算值。</p>' +
+        '<h2>路線與製作資料</h2><p>道路｜內政部國土測繪中心、交通部高速公路局（政府資料開放授權條款第 1 版）<br>地形｜Mapzen、USGS、NOAA（SRTM／GMTED2010／ETOPO1）</p><p>花東海岸、東北角、北宜與西濱參考交通小幫手里程點及公路局資料。台 18 線以阿里山公路沿線景觀為參考。路網取樣、地形簡化、縮短里程，並為競速加入閉環接道。沿線建物、招牌和植被為遊戲美術。請勿用於實際導航。</p><p>台 21 線｜內政部國土測繪中心<a href="https://data.gov.tw/dataset/73232" target="_blank" rel="noopener">國道及省道道路中線</a>（政府資料開放授權條款第 1 版）。天冷至長流以中線資料取樣，坡度與街景為遊戲模擬。路況攝影機僅供場景辨識，長福國小附近的腳架參考歷史移動測速公告。此區間未依<a href="https://data.gov.tw/dataset/7320" target="_blank" rel="noopener">警政署固定測速資料</a>設置固定式測速桿，遊戲不提供即時執法資訊。</p><p>非原廠授權模擬器。車輛依照片建模，動力與操控參數包含估算值。</p>' +
         row(goBack),
       help:
         guideText(supra || mx5 || gr86 || m2 || emira) +
@@ -770,32 +733,34 @@ function start() {
         '  甩尾 ' +
         Math.floor(r.driftRun?.score ?? c.driftScore) +
         ' 分</p><div class="pauseMenu">' +
-        btn('resume', '繼續駕駛', true) +
-        btn('reset', '回正') +
-        btn('restart', '重新開始') +
-        btn('controls', '操控設定') +
-        btn('vehicle', '車輛與環境') +
-        btn('help', '操作說明') +
-        btn('photo', '拍照') +
-        (replay || btn('garage', '車庫')) +
-        btn('home', '主選單') +
+        btn('resume', glyph('go') + '繼續駕駛', true) +
+        btn('reset', glyph('reset') + '回正') +
+        btn('restart', glyph('restart') + '重新開始') +
+        btn('controls', glyph('wheel') + '操控設定') +
+        btn('vehicle', glyph('tune') + '車輛與環境') +
+        btn('help', glyph('help') + '操作說明') +
+        btn('photo', glyph('camera') + '拍照') +
+        (replay || btn('garage', glyph('garage') + '車庫')) +
+        btn('home', glyph('home') + '主選單') +
         '</div>',
       settings:
         '<h2>設定</h2>' +
+        '<div class="settingsDesk"><div>' +
         row(
-          btn('controls', '操控設定'),
+          btn('controls', glyph('wheel') + '操控設定'),
           btn('credits', '路線資料'),
           btn('wideHelp', pwa.pinned ? '橫向遊玩' : '安裝指南'),
         ) +
         settings +
-        viewPicker +
         '<p>' +
         pwa.summary +
-        '</p>' +
-        '<p>' +
-        (render instanceof Graphics ? 'WebGL 2  即時 3D' : '相容模式') +
-        '</p>' +
-        row(btn('back', '完成', true)),
+        '</p></div><div>' +
+        viewPicker +
+        '<div class="applyRow"><small>' +
+        (render instanceof Graphics ? 'WebGL 2 · 即時 3D' : '相容模式') +
+        '</small>' +
+        btn('back', '完成', true) +
+        '</div></div></div>',
       restart:
         '<h2>重新開始本場？</h2><p>將清除本場進度和重播，保留個人最佳紀錄。</p>' +
         row(btn('again', '重新開始', true), btn('back', '取消')),
@@ -863,6 +828,10 @@ function start() {
     );
     $('content').scrollTop = pos;
     if (!same) $('close').focus({ preventScroll: true });
+    else if (focusAction)
+      $('panel')
+        .querySelector('[data-action="' + focusAction + '"]')
+        ?.focus({ preventScroll: true });
   }
   function action(a, touch = false) {
     redraw = true;
@@ -876,10 +845,18 @@ function start() {
         resetCamera();
       }
       panel(show);
-      $('content')
-        .querySelector('[data-action="' + a + '"]')
-        ?.focus({ preventScroll: true });
       return;
+    }
+    if (a.startsWith('preview-')) {
+      preview = courseFor(a.slice(8));
+      panel('courses');
+      // On a short stacked layout the confirmation can scroll above the list.
+      if (touch && $('content').scrollTop > 0) $('content').scrollTop = 0;
+      return;
+    }
+    if (a.startsWith('tab-')) {
+      modeTab = a.slice(4);
+      return panel('events');
     }
     if (a.startsWith('os-')) return pwa.select(a.slice(3));
     if (a.startsWith('flow-')) {
@@ -905,9 +882,7 @@ function start() {
         event = modeAfterTrackChange(event, course.id);
       } else {
         event = a.slice(6);
-        const track =
-          course === runway || course.pointToPoint ? saved('circuit', 'freeway') : course.id;
-        course = eventCourse(event, track);
+        course = eventCourse(event, currentCircuit().id);
       }
       if (course !== runway) save('track', course.id);
       save('event', event);
@@ -1433,7 +1408,7 @@ function start() {
     if (!b || b.dataset.key) return;
     if (!show && game.phase === 'home') menuOrigin = b;
     if (b.closest('.pick49')) return;
-    b.blur();
+    if (!show) b.blur();
     sound.start();
     action(b.dataset.action || b.id, true);
   });

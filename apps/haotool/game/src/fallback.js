@@ -8,7 +8,8 @@ import { galleries, EAST_START, EAST_END } from './east.js';
 import { drawTraffic } from './traffic.js';
 import { trackData } from './world.js';
 import { vehicles } from './vehicles.js';
-import { tw21Gates, tw21Bridge, archHeight, hillside, flatBonusGate } from './tw21Scenery.js';
+import { bridges, tw21Bridge, village, templeJunction } from './tw21Streets.js';
+import { tw21Gates, hillside, flatBonusGate } from './tw21Scenery.js';
 import { FlatRoad } from './flatroad.js';
 import { divided } from './tw-highway.js';
 const { sin, cos, PI, max, min, floor, abs } = Math;
@@ -504,12 +505,27 @@ export class Fallback {
         if (tw21) {
           band(x, sign * 6.55, -0.01, -0.05, night ? '#38393b' : '#857e70');
           if (bridge) {
-            const h = archHeight(k, bridge);
-            band(sign * 6, sign * 6, h, h + 0.54, night ? '#78392d' : '#cc502f');
-            if (k % 2 === 0 && h > 1 && A.d > 1) {
-              const [u, v, z] = P(A, sign * 6);
-              c.fillStyle = concrete;
-              c.fillRect(u - 0.06 * z, v - h * z, 0.12 * z, (h - 0.1) * z);
+            if (bridge === bridges[0] && sign < 0) {
+              const t = (k - bridge.start) / (bridge.end - bridge.start);
+              const h = 1.08 + 34 * (t - 0.5) ** 2;
+              const red = night ? '#7f3529' : '#c53824';
+              band(-10, -10, 0.35, 0.52, red);
+              if (A.d - 10 * A.dd > 1) {
+                const [u, v, z] = P(A, -10);
+                c.fillStyle = red;
+                if (k % 2 === 0) c.fillRect(u - 0.06 * z, v - h * z, 0.12 * z, (h + 0.35) * z);
+                const [x, y] = P(
+                  far,
+                  -10,
+                  1.08 + 34 * ((far.k - bridge.start) / (bridge.end - bridge.start) - 0.5) ** 2,
+                );
+                c.lineWidth = max(1, 0.15 * z);
+                c.strokeStyle = red;
+                c.beginPath();
+                c.moveTo(u, v - h * z);
+                c.lineTo(x, y);
+                c.stroke();
+              }
             }
           } else {
             const h = max(0, hillside(k, sign)) * 4.7;
@@ -702,7 +718,7 @@ export class Fallback {
           if (k % 4 < 2) band(sign * 3.37, sign * 3.79, 7.18, 7.18, '#ffe1ab');
         } else {
           const coast = tw21
-            ? hillside(k, sign) < -0.34
+            ? bridge || village(k) > 0.4 || hillside(k, sign) < -0.34
             : ali
               ? false
               : eleven
@@ -867,6 +883,7 @@ export class Fallback {
             (!alpine || k < 167 || k > 2230) &&
             !garden &&
             !bridge &&
+            (!tw21 || village(k) < 0.4) &&
             !speed &&
             (!west || (!coast && !(sign > 0 && k >= 30 && k <= 72))) &&
             k % (west ? 12 : express ? 7 : 3) === 0 &&
@@ -931,7 +948,11 @@ export class Fallback {
               }
             }
           }
-          if (!express && !speed && !west && k % 2 === 0) {
+          if (tw21 && sign > 0 && Math.abs(k - templeJunction) < 5) {
+            band(x, 28, -0.01, -0.03, night ? '#393c42' : '#737376');
+            continue;
+          }
+          if (!express && !speed && !west && (!tw21 || village(k) < 0.5) && k % 2 === 0) {
             const [px, py, z] = P(A, x);
             c.fillStyle = posts;
             c.fillRect(px, py - 0.94 * z, max(0.7, z * 0.15), 0.94 * z);
@@ -940,7 +961,12 @@ export class Fallback {
               c.fillRect(px, py - z, max(1, z * 0.18), max(0.7, z * 0.27));
             }
           }
-          if (!speed && k % 6 === 0 && s.road.guide[k] < 43) {
+          if (
+            !speed &&
+            (!tw21 || (!bridge && village(k) < 0.5)) &&
+            k % 6 === 0 &&
+            s.road.guide[k] < 43
+          ) {
             const next = sample(k + dir * 5),
               curve = (next.rd * A.dd - next.dd * A.rd) * dir;
             if (sign * curve < 0) {
@@ -972,7 +998,13 @@ export class Fallback {
             }
           }
         }
-        if (express || speed || west) {
+        if (bridge) {
+          band(x, x, -0.12, 0.68, left);
+          band(x, x, 0.8, 0.93, concrete);
+          band(x, x, 1.12, 1.25, concrete);
+        } else if (tw21 && village(k) > 0.5) {
+          band(x, x, 0.01, 0.17, concrete);
+        } else if (express || speed || west) {
           band(x, x, 0, 0.89, concrete);
           if (near) {
             band(x, x, 0.02, 0.23, border);
