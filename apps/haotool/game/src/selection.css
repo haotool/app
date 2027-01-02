@@ -1,518 +1,584 @@
-/* A road preview and an event navigator with separate responsibilities. */
 #panel:is([data-screen='courses'], [data-screen='events']) .card {
   width: min(96vw, 1140px);
-  --gap: clamp(6px, 1vw, 14px);
+  --gap: clamp(8px, 1.1vw, 16px);
 }
-.routeDesk {
-  display: grid;
-  grid-template-columns: 43fr 57fr;
-  gap: clamp(12px, 1.8vw, 28px);
-}
-.routeFocus,
-.routeList,
-.routeList button,
-.modeCards button,
-.stageCards button {
+#app #panel .card :is(.routeList, .raceTabs, .stageCards, .modeCards, .trafficLevel) button {
   min-width: 0;
+  border: 0;
+  box-shadow: none;
+  color: #f5f7fc;
+  background: #181c25;
+  letter-spacing: 0;
 }
-.routeList {
+#panel .pickCheck {
+  margin-left: auto;
+  width: 21px;
+  height: 21px;
+  stroke-width: 3;
+  border-radius: 50%;
+  color: #090c12;
+  background: var(--ice);
+}
+.routeDesk,
+.routeList,
+.routeFocus,
+.stageCards,
+.modeCards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap);
 }
-#panel .routeList button {
-  justify-content: flex-start;
-  padding: 8px clamp(6px, 1.4vw, 22px);
-  gap: clamp(6px, 1.4vw, 20px);
-  min-height: clamp(62px, 9.6dvh, 90px);
-}
-.routeList svg {
-  width: 27%;
-  height: 46px;
-  color: #95bace;
-  stroke-width: 4;
-}
-.routeList span,
-.routeHead div {
-  display: grid;
-  gap: 4px;
-  text-align: left;
-}
-.routeList strong {
-  font-size: clamp(14px, 1.55vw, 20px);
-  letter-spacing: 0.01em;
-}
-.routeList small,
-.routeHead b,
-.stageCards span {
-  font: 16px Digits;
-  color: #aec7dc;
-  letter-spacing: 0.04em;
-}
-.routeList [aria-pressed='true'] :is(svg, small) {
-  color: var(--ice);
+.routeDesk {
+  grid-template-columns: minmax(0, 1.9fr) minmax(310px, 1fr);
+  column-gap: calc(1.4 * var(--gap));
 }
 .routeFocus {
-  border-radius: 10px;
-  background:
-    radial-gradient(ellipse at 50% 46%, #154253b0, transparent 73%),
-    linear-gradient(165deg, #0b2435, #07111e);
-  border: 1px solid #7ed6eb55;
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  padding: clamp(12px, 1.8vw, 24px);
+  grid-template-rows: 1fr auto;
+}
+.routeScene,
+#panel .modeCards button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-shadow: 0 1px 5px #000a;
+}
+.routeScene {
+  background: #161a23;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(16px, 2.2vw, 32px);
+}
+.eventArt,
+.eventArt:after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+}
+.eventArt:after {
+  content: '';
+  background: linear-gradient(0deg, #090c12 0%, #090c12cc 21%, transparent 64%);
 }
 .routeHead,
+.routeHead span,
 .routeFocus button,
 .routeFocus button span,
 .raceTabs,
 .stageHeader,
 .stageCards small,
+.stageCards em,
 .trafficLevel,
-.modeCards small,
-#panel :is(.stageCards, .modeCards) em {
+.modeCards small {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.routeHead small,
-.stageCards small,
-.modeCards small {
-  font: 16px Race;
-  letter-spacing: 0.13em;
-  color: var(--ice);
-}
 .routeHead strong {
-  font-size: clamp(22px, 3vw, 32px);
+  font-size: clamp(26px, 3.2vw, 48px);
+  font-weight: 850;
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.routeHead div + div {
-  text-align: right;
-  color: #c8daea;
-  font-size: 13px;
+.routeHead span {
+  gap: 12px;
+  margin-top: 9px;
+  justify-content: flex-start;
+  color: var(--silver);
+  font-size: 15px;
 }
 .routeHead b {
-  font: italic clamp(23px, 3vw, 30px) Race;
-  color: white;
+  font: clamp(20px, 2vw, 28px) Race;
+  color: var(--ice);
+  letter-spacing: 0.03em;
 }
 .plot {
-  min-height: 130px;
-  position: relative;
-  margin-block: 10px;
-  background-image:
-    linear-gradient(#a3ffff10 1px, transparent 1px),
-    linear-gradient(90deg, #a3ffff10 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center;
-}
-.plot:before,
-.plot:after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 7px;
-  border-block: 1px solid #89cde8a8;
-}
-.plot:before {
-  left: 0;
-  border-left: 1px solid #89cde85e;
-}
-.plot:after {
-  right: 0;
-  border-right: 1px solid #89cde85e;
+  width: 49%;
+  min-width: 0;
 }
 #panel .plot .relief {
+  display: block;
   width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
+  height: auto;
   stroke: none;
-  filter: drop-shadow(0 2px 9px #5cfbea52);
+  filter: drop-shadow(0 1px 2px #000b);
 }
 .splitPin text {
-  font: 20px Digits;
+  font: 26px Digits;
   letter-spacing: 1px;
 }
 .tracer {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .tracer {
-    display: block;
-    animation: traceRoute 5s linear infinite;
-  }
-  @keyframes traceRoute {
-    to {
-      stroke-dashoffset: -1000;
-    }
-  }
+.routeDesc {
+  font-size: 16px;
+  color: #e1e5ec;
 }
 .routeDesc b {
+  font: 18px Digits;
   color: var(--ice);
-  font: 17px Digits;
-  letter-spacing: 0.06em;
-}
-.routeDesc {
-  font-size: 15px;
-  line-height: 1.5;
-  color: #d5e8ef;
-  margin-bottom: 14px;
 }
 #panel .routeFocus button {
-  width: 100%;
-  font-size: 17px;
-  min-height: 54px;
+  justify-content: space-between;
+  font-size: 18px;
+  min-height: 58px;
+  padding-inline: 20px;
 }
 .routeFocus button span {
-  gap: 5px;
-  font-size: 0.83em;
-  letter-spacing: 0.02em;
+  gap: 6px;
+  font-size: 0.84em;
 }
-.routeFocus button svg {
-  width: 20px;
-  height: 20px;
+.routeList {
+  gap: 1px;
+  background: #ffffff12;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#app #panel .card .routeList button {
+  min-height: clamp(45px, 6.4dvh, 60px);
+  background: #10131b;
+  border-radius: 0;
+  padding: 4px 16px;
+  gap: 16px;
+  justify-content: flex-start;
+}
+.routeList button > svg:first-child {
+  width: 46px;
+  height: 36px;
+  stroke-width: 5;
+  color: var(--silver);
+}
+.routeList svg circle {
+  fill: currentColor;
+  stroke: currentColor;
+}
+.routeList span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.routeList strong {
+  font-size: 17px;
+}
+.routeList small,
+.stageCards span {
+  font: 16px Digits;
+  color: var(--silver);
+}
+#app #panel .card :is(.routeList, .trafficLevel) button[aria-pressed='true'] {
+  background: var(--ice);
+  color: #090c12;
+}
+.routeList button[aria-pressed='true'] :is(svg:first-child, small) {
+  color: inherit;
+}
+#panel :is(.routeList, .trafficLevel) .pickCheck {
+  background: #090c12;
+  color: var(--ice);
+}
+#panel .trafficLevel .pickCheck {
+  margin: 0;
+}
+#panel .routeList button:focus-visible {
+  outline-offset: -3px;
 }
 .raceTabs {
-  gap: 6px;
-  padding: 4px;
-  background: #050f19;
-  border-radius: 8px;
-  border: 1px solid #7093ad33;
-  margin-bottom: clamp(12px, 2.5vh, 24px);
+  gap: var(--gap);
+  border-bottom: 1px solid #ffffff1f;
+  margin-bottom: var(--gap);
 }
-#panel .raceTabs button {
+#app #panel .card .raceTabs button {
   flex: 1;
   background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  min-width: 0;
-  color: #bbccdc;
-  font-size: 16px;
+  border-radius: 0;
+  color: var(--silver);
+  padding: 0 0 6px;
+  font-size: 17px;
 }
 #app #panel .card .raceTabs button[aria-pressed='true'] {
-  background: linear-gradient(0deg, #16505d, #122c40);
-  box-shadow: inset 0 -2px var(--ice);
   color: var(--ice);
+  box-shadow: inset 0 -3px var(--ice);
 }
 .stageHeader {
-  justify-content: flex-start;
-  gap: 12px;
-  color: #dcebf7;
-  margin-bottom: 14px;
-}
-.stageHeader b {
-  color: var(--ice);
+  gap: 10px;
+  font-size: 16px;
+  margin-bottom: var(--gap);
 }
 .stageHeader span {
+  color: var(--silver);
   margin-left: auto;
-  color: #a3c2d4;
-  font-size: 13px;
+  font-size: 14px;
 }
 .stageCards,
 .modeCards {
-  display: grid;
-  gap: var(--gap);
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.modeCards.circuit {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 #panel :is(.stageCards, .modeCards) button {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  --accent: var(--ice);
   align-items: stretch;
   justify-content: flex-start;
   flex-direction: column;
   text-align: left;
   white-space: normal;
   gap: 10px;
-  padding: clamp(12px, 1.8vw, 24px);
-  min-height: 165px;
-  background:
-    radial-gradient(
-      ellipse at 98% -20%,
-      color-mix(in srgb, var(--accent) 20%, transparent),
-      transparent 74%
-    ),
-    linear-gradient(125deg, #152739, #0a1521);
+  padding: clamp(14px, 1.6vw, 22px);
+  min-height: clamp(184px, 27dvh, 252px);
 }
 #panel .stageCards button {
-  min-height: clamp(235px, 36vh, 345px);
+  min-height: clamp(235px, 36dvh, 336px);
 }
-#panel :is(.stageCards, .modeCards) button:nth-child(4n + 2) {
-  --accent: #ffc485;
+#app #panel .card .stageCards button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #343a24, #171c15);
 }
-#panel :is(.stageCards, .modeCards) button:nth-child(4n + 3) {
-  --accent: #c1b4ff;
+.stageCards small {
+  font: 17px Digits;
+  color: var(--silver);
+  height: 22px;
 }
-#panel :is(.stageCards, .modeCards) button:nth-child(4n) {
-  --accent: #87cfff;
-}
-#panel :is(.stageCards, .modeCards) small {
-  color: var(--accent);
-}
-#panel .stageCards small b {
-  font: 15px Digits;
-  letter-spacing: 0.02em;
-  color: #dbeaf6;
-}
-#panel :is(.stageCards, .modeCards) strong {
-  font-size: clamp(18px, 2.35vw, 26px);
-  letter-spacing: 0.04em;
+.stageCards strong,
+.modeCards strong {
+  font-size: clamp(20px, 2.1vw, 28px);
+  line-height: 1.18;
 }
 #panel .stageCards button > svg {
-  flex: 1;
   width: 100%;
-  height: 72px;
-  background: repeating-linear-gradient(0deg, #c5edff17 0 1px, transparent 1px 18px);
-  color: var(--accent);
+  height: 86px;
+  flex: 1;
   stroke: none;
+  color: #a2b9e9;
 }
-#panel :is(.stageCards, .modeCards) em {
-  margin-top: auto;
+#panel .stageCards button[aria-pressed='true'] :is(svg:not(.pickCheck), em, small) {
+  color: var(--ice);
+}
+.stageCards em {
+  border-top: 1px solid #ffffff21;
+  color: #e1e5ec;
   font: 600 14px system-ui;
-  color: #d4e7f4;
-  border-top: 1px solid #8ab6d633;
-  padding-top: 10px;
+  padding-top: 12px;
 }
-#panel :is(.stageCards, .modeCards) em svg {
+.stageCards em svg {
   width: 16px;
   height: 16px;
-  color: var(--accent);
 }
-#panel .modeCards .eventArt {
-  position: absolute;
-  z-index: -1;
-  right: 0;
-  top: 0;
-  height: 68%;
-  width: 65%;
-  fill: currentColor;
-  stroke: none;
-  color: var(--accent);
-  opacity: 0.33;
-  mask-image: linear-gradient(210deg, #000 12%, transparent 69%);
+.modeCards .eventArt:after {
+  background: linear-gradient(0deg, #090c12 0%, #090c12d4 34%, #090c1212 72%, #090c12a6 100%);
 }
-#panel .modeCards.circuit .eventArt {
-  top: 5%;
-  width: 54%;
-  height: 76%;
-  opacity: 0.65;
-  mask-image: linear-gradient(240deg, #000 29%, transparent 74%);
-}
-#panel .modeCards span {
-  text-shadow: 0 1px 4px #000;
-}
-#panel .circuit span {
-  max-width: 64%;
-}
-#panel .modeCards small {
+.modeCards small {
+  font-size: 14px;
+  gap: 7px;
+  margin-bottom: auto;
   justify-content: flex-start;
-  gap: 10px;
 }
 .modeCards small svg {
-  width: 26px;
-  height: 26px;
+  width: 19px;
+  height: 19px;
 }
-.modeCards span {
+.modeDesc {
+  color: #e1e5ec;
   font-size: 14px;
-  color: #c1d6e6;
+  line-height: 1.4;
   font-weight: 500;
-  line-height: 1.45;
+  min-height: 2.8em;
 }
-#panel .circuit button {
-  min-height: 220px;
+.modeCards button[aria-pressed='true'] strong {
+  color: var(--ice);
 }
-#panel .circuit small svg {
-  width: 38px;
-  height: 38px;
+.modeCards.circuit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#panel .modeCards.circuit button {
+  min-height: clamp(230px, 39dvh, 375px);
+}
+/* One continuous crop across both cards. */
+.circuit .eventArt {
+  background-size: calc(200% + var(--gap)) auto;
+  background-position: left center;
+}
+.circuit button:nth-child(2) .eventArt {
+  background-position: right center;
+}
+.circuit .eventArt:after {
+  background: linear-gradient(0deg, #090c12, #090c122e 68%, #090c12a1), #090c124d;
+}
+#panel .modeCards .circuitMark {
+  position: absolute;
+  z-index: -1;
+  width: 55%;
+  height: 49%;
+  top: 18%;
+  right: 0;
+  fill: currentColor;
+  stroke: none;
+  color: #f2f5ff;
+  filter: drop-shadow(0 2px 8px #0009);
+}
+#panel .modeCards [aria-pressed='true'] .circuitMark {
+  color: var(--ice);
+}
+.modeCards [data-action='event-summit'] .eventArt:after {
+  background: linear-gradient(0deg, #090c12 0%, #0b0f1bd9 35%, #0a18376b 70%, #0a1837bf);
+}
+.circuit strong {
+  font-size: clamp(24px, 2.7vw, 36px);
+}
+.circuit .modeDesc {
+  min-height: 0;
+  font-size: 16px;
 }
 .trafficLevel {
   gap: var(--gap);
   margin-top: var(--gap);
 }
 .trafficLevel b {
-  margin-right: auto;
   font-size: 15px;
-  color: #d5e7f6;
+  margin-right: auto;
+  color: var(--silver);
 }
 #panel .trafficLevel button {
   width: 18%;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tracer {
+    display: block;
+    animation: traceRoute 5s linear infinite;
+  }
+  .routeScene,
+  .stageCards,
+  .modeCards {
+    animation: previewRoad 0.21s ease-out;
+  }
+  .modeCards .eventArt {
+    transition: transform 0.24s;
+  }
+  @keyframes traceRoute {
+    to {
+      stroke-dashoffset: -1000;
+    }
+  }
+  @keyframes previewRoad {
+    from {
+      opacity: 0.55;
+      transform: translateY(3px);
+    }
+  }
 }
 @media (hover: hover) {
-  #panel :is(.stageCards, .modeCards, .routeList, .raceTabs) button:hover {
-    border-color: var(--ice);
-    color: white;
-    filter: brightness(1.2);
+  #panel :is(.routeList, .raceTabs, .stageCards, .modeCards) button:hover {
+    filter: brightness(1.23);
+  }
+  .modeCards button:hover .eventArt {
+    transform: scale(1.045);
+  }
+}
+@media (max-width: 989px), (max-height: 620px) {
+  .routeDesk {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .routeList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #app #panel .card .routeList button {
+    padding: 4px 8px;
+    gap: 7px;
+    min-height: clamp(44px, calc(20dvh - 21px), 84px);
+  }
+  .routeList button > svg:first-child {
+    width: 30px;
+    height: 28px;
+    stroke-width: 6;
+  }
+  .routeList span {
+    flex-direction: column;
+    gap: 1px;
+    align-items: flex-start;
+  }
+  .routeList strong,
+  .routeList small {
+    font-size: 14px;
+  }
+  #panel .pickCheck {
+    width: 17px;
+    height: 17px;
+  }
+  .routeScene {
+    padding: 14px;
+  }
+  .routeHead strong {
+    font-size: clamp(19px, 2.85vw, 27px);
+  }
+  .routeHead span {
+    margin-top: 3px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .routeHead b {
+    font-size: 18px;
+  }
+  .routeDesc {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  #panel .routeFocus button {
+    font-size: 16px;
+    padding-inline: 12px;
+    min-height: 46px;
+  }
+  .splitPin text {
+    font-size: 30px;
+  }
+}
+@media (min-width: 550px) and (max-width: 810px), (max-width: 374px) {
+  .routeList button > svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 749px) {
+  .routeList strong,
+  .routeList small {
+    font-size: 13px;
+  }
+  #app #panel .card .routeList button {
+    gap: 3px;
+    padding: 3px 6px;
+  }
+  .routeScene {
+    padding: 9px;
+  }
+  .routeHead b {
+    font-size: 15px;
+  }
+  .routeHead span {
+    font-size: 11px;
+  }
+  .routeHead strong {
+    font-size: 18px;
+  }
+  #panel .routeFocus button {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+  .routeFocus button span svg {
+    width: 16px;
+    height: 16px;
   }
 }
 @media (orientation: landscape) and (max-height: 580px) {
   #panel:is([data-screen='courses'], [data-screen='events']) .card {
     --gap: 6px;
   }
-  #panel .routeList button {
-    min-height: clamp(44px, calc(20dvh - 26px), 68px);
-    padding: 2px 8px;
-    gap: 8px;
-  }
-  .routeList span,
-  .routeHead div {
-    gap: 1px;
-  }
-  .routeList svg {
-    height: 34px;
-  }
-  .routeList small {
-    font-size: 13px;
-  }
-  .routeHead span {
-    font-size: 12px;
-  }
-  .routeFocus {
-    padding: 10px;
-  }
-  .plot {
-    min-height: 70px;
-    margin-block: 5px;
-  }
-  .routeDesc {
-    margin-bottom: 6px;
-    font-size: 13px;
-  }
-  #panel .routeFocus button {
-    min-height: 44px;
-    padding: 0 10px;
-    gap: 3px;
+  #app #panel .card .raceTabs button {
     font-size: 15px;
-  }
-  .raceTabs {
-    margin-bottom: 8px;
-    padding: 2px;
-  }
-  #panel .raceTabs button {
-    font-size: 15px;
+    padding: 0;
   }
   .stageHeader {
-    margin-bottom: 8px;
     font-size: 14px;
+  }
+  .stageHeader span {
+    font-size: 12px;
   }
   #panel :is(.stageCards, .modeCards) button {
-    min-height: clamp(98px, calc(50dvh - 85px), 155px);
+    min-height: clamp(82px, calc(50dvh - 78px), 184px);
     gap: 4px;
-    padding: 9px 12px;
+    padding: 8px 11px;
   }
   #panel .stageCards button {
-    min-height: clamp(146px, calc(100dvh - 185px), 285px);
+    min-height: clamp(137px, calc(100dvh - 180px), 294px);
   }
   #panel .stageCards button > svg {
-    height: 35px;
+    height: 32px;
   }
-  #panel .circuit button {
-    min-height: clamp(122px, calc(100dvh - 210px), 216px);
+  .stageCards small,
+  .stageCards span {
+    font-size: 14px;
   }
-  #panel :is(.stageCards, .modeCards) em {
+  .stageCards em {
+    padding-top: 5px;
     font-size: 12px;
-    padding-top: 4px;
   }
-  #panel :is(.stageCards, .modeCards) small {
-    font-size: 13px;
-  }
-  #panel :is(.stageCards, .modeCards) strong {
+  .stageCards strong,
+  .modeCards strong {
     font-size: 18px;
   }
-  #panel .stageCards small b {
-    font-size: 13px;
-  }
-  .modeCards span {
+  .modeCards small {
     font-size: 12px;
-    line-height: 1.32;
-    letter-spacing: 0;
+    gap: 5px;
   }
   .modeCards small svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
-  #panel .circuit small svg {
-    width: 24px;
-    height: 24px;
+  .modeDesc,
+  .circuit .modeDesc {
+    font-size: 12px;
+    line-height: 1.3;
+    min-height: 2.6em;
+  }
+  #panel .modeCards.circuit button {
+    min-height: clamp(110px, calc(100dvh - 201px), 260px);
+  }
+  .circuit strong {
+    font-size: 22px;
+  }
+  .circuit .modeDesc {
+    min-height: 0;
   }
 }
-@media (min-width: 550px) and (max-width: 770px) {
-  #panel .routeList button {
-    padding-inline: 4px;
+@media (orientation: landscape) and (max-width: 705px),
+  (orientation: landscape) and (max-height: 360px) {
+  #panel :is(.stageCards, .modeCards) button {
+    padding: 6px;
+    gap: 2px;
   }
-  .routeList strong {
+  .stageCards strong,
+  .modeCards strong {
+    font-size: 16px;
+  }
+  .stageCards small,
+  .stageCards span {
     font-size: 13px;
   }
-  .routeList svg {
-    width: 23%;
+  .modeCards small {
+    gap: 3px;
   }
-}
-@media (max-width: 659px) {
-  #panel .routeList button {
-    gap: 4px;
+  .modeCards small svg:not(.pickCheck) {
+    display: none;
   }
-  .routeHead strong {
-    font-size: 17px;
-  }
-  .routeHead b {
-    font-size: 19px;
-  }
-  .routeHead span {
-    max-width: 98px;
-  }
-  #panel .routeFocus button {
-    padding-inline: 5px;
-    font-size: 14px;
+  .modeCards .eventArt:after {
+    background: linear-gradient(0deg, #090c12 5%, #090c1288 66%, #090c1277);
   }
 }
 @media (max-width: 549px) {
   .routeDesk {
     grid-template-columns: 1fr;
-    gap: 8px;
   }
-  .routeFocus {
-    padding: 10px;
+  .routeScene {
+    min-height: clamp(144px, calc(49dvh - 116px), 380px);
+    padding: 14px;
   }
-  .plot {
-    min-height: clamp(65px, 15dvh, 155px);
-    margin-block: 5px;
+  .routeHead strong {
+    font-size: 23px;
   }
-  .routeDesc {
-    margin-bottom: 7px;
-    font-size: 13px;
+  .routeHead b {
+    font-size: 18px;
   }
-  #panel .routeList button {
-    gap: 6px;
-    padding: 4px 6px;
-    min-height: 52px;
+  #app #panel .card .routeList button {
+    min-height: clamp(44px, calc(10dvh - 14px), 75px);
+    padding-inline: 6px;
+    gap: 5px;
   }
-  #panel .routeList svg {
-    height: 32px;
-    width: 23%;
-  }
-  .routeList strong {
-    font-size: 13px;
-  }
-  .routeList span {
-    gap: 0;
-  }
-  .routeList small {
-    font-size: 13px;
-  }
-  #panel .raceTabs button {
-    padding: 0 2px;
-    font-size: 13px;
+  #app #panel .card .raceTabs button {
+    font-size: 14px;
+    padding: 0;
   }
   .stageHeader {
-    font-size: 14px;
+    font-size: 13px;
     gap: 4px;
   }
   .stageHeader span {
     font-size: 11px;
-    text-align: right;
   }
   .stageCards,
   .modeCards {
@@ -520,60 +586,122 @@
   }
   #panel :is(.stageCards, .modeCards) button {
     padding: 10px;
-    gap: 6px;
-    min-height: 154px;
+    gap: 5px;
+    min-height: clamp(112px, calc(25dvh - 50px), 194px);
   }
-  #panel :is(.stageCards, .modeCards) small,
-  #panel .stageCards small b {
-    font-size: 12px;
-    letter-spacing: 0.04em;
+  #panel .stageCards button {
+    min-height: clamp(173px, calc(50dvh - 115px), 268px);
   }
   #panel .stageCards button > svg {
-    height: 52px;
+    height: 54px;
   }
-  #panel .circuit span {
-    max-width: none;
+  .stageCards small,
+  .stageCards span {
+    font-size: 14px;
   }
-  #panel .modeCards.circuit .eventArt {
-    height: 41%;
-    opacity: 0.32;
+  .stageCards em {
+    font-size: 12px;
+    padding-top: 7px;
   }
-  #panel .modeCards small {
-    gap: 5px;
+  .stageCards strong,
+  .modeCards strong {
+    font-size: 18px;
+  }
+  .modeCards small {
+    font-size: 12px;
+    gap: 4px;
   }
   .modeCards small svg {
-    width: 19px;
-    height: 19px;
+    width: 16px;
+    height: 16px;
   }
-  .modeCards span {
+  .modeDesc,
+  .circuit .modeDesc {
     font-size: 13px;
+  }
+  .circuit strong {
+    font-size: 22px;
+  }
+  .modeCards.circuit {
+    grid-template-columns: 1fr;
+  }
+  .circuit .eventArt {
+    background-size: cover;
+  }
+  #panel .modeCards.circuit button {
+    min-height: clamp(158px, calc(50dvh - 122px), 287px);
   }
   .trafficLevel b {
     font-size: 13px;
   }
-}
-@media (min-width: 550px) and (max-width: 659px) and (orientation: landscape) {
-  #panel :is(.stageCards, .modeCards) button {
-    padding-inline: 7px;
-  }
-  #panel :is(.stageCards, .modeCards) small {
-    letter-spacing: 0;
+  #panel .trafficLevel button {
+    padding: 0 2px;
+    font-size: 13px;
     gap: 3px;
   }
-  #panel .stageCards span {
-    font-size: 13px;
-  }
-  #panel .stageCards small b {
-    font-size: 12px;
+}
+
+@media (min-width: 990px) and (min-height: 621px) {
+  .routeList button[aria-pressed='false'] span {
+    margin-right: 37px;
   }
 }
-@media (max-height: 415px) and (orientation: landscape) {
+@media (max-width: 639px) and (orientation: landscape) {
+  .routeDesk {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .routeList strong {
+    font-size: 12px;
+  }
+  .routeHead strong {
+    font-size: 17px;
+  }
+  .routeHead b {
+    font-size: 14px;
+  }
+  #panel .modeCards .circuitMark {
+    height: 44%;
+    top: 13%;
+  }
+  .splitPin text {
+    font-size: 36px;
+  }
+}
+
+@media (max-width: 549px) and (max-height: 605px) {
+  .routeScene {
+    min-height: 135px;
+    padding-block: 6px;
+  }
+  .routeHead strong {
+    font-size: 19px;
+  }
+  .routeHead b {
+    font-size: 15px;
+  }
   #panel .modeCards.special button {
-    padding: 6px 10px;
+    min-height: 90px;
+    padding: 6px;
     gap: 2px;
   }
-  #panel .modeCards.special em {
-    border: 0;
-    padding: 0;
+  .modeCards.special .modeDesc {
+    line-height: 1.25;
+    font-size: 12px;
+    min-height: 2.5em;
+  }
+  #panel .stageCards button {
+    min-height: 168px;
+    padding: 8px;
+  }
+}
+@media (min-width: 550px) and (max-width: 989px) and (min-height: 581px) {
+  .routeDesk {
+    grid-template-columns: 1fr;
+  }
+  .routeScene {
+    min-height: clamp(176px, calc(49dvh - 115px), 380px);
+  }
+  .circuit .eventArt {
+    background-size: cover;
   }
 }

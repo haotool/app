@@ -1,4 +1,5 @@
 /* global URLSearchParams, addEventListener, clearTimeout, console, document, history, innerWidth, location, matchMedia, navigator, performance, requestAnimationFrame, setTimeout */
+import { poster, showroom, syncPreview, nextVehicle } from './showroom.js';
 import { study, attachStudy } from './study49.js';
 import { CruisePedal, PedalTap } from './cruisePedal.js';
 import { railNotice } from './railRun.js';
@@ -90,7 +91,7 @@ function start() {
     document.body.dataset.hand = hand;
     document.body.dataset.large = String(big);
     $('preset').innerHTML =
-      '<i></i>' + driveModes[event === 'speed' ? 3 : preset].toUpperCase() + glyph('right');
+      driveModes[event === 'speed' ? 3 : preset].toUpperCase() + glyph('right');
     $('preset').disabled = event === 'speed';
     const toggle = $('shiftToggle');
     toggle.hidden = !sixSpeed;
@@ -145,7 +146,10 @@ function start() {
                       : sideDoor
                         ? turboModes
                         : modes;
+  let contrast = saved('contrast', matchMedia('(prefers-contrast: more)').matches);
+  document.body.dataset.contrast = String(contrast);
   document.body.dataset.car = carType.id;
+  $('cover').src = poster(carType);
   document.querySelector('#garTitle small').textContent =
     carType.name.toUpperCase() + '  /  STUDIO';
   arrangement();
@@ -190,7 +194,7 @@ function start() {
     render.setCourse(course.id, mountainStage());
     road = new Road(render.world);
     hud = createHUD(road, event);
-    const { km, svg } = courseMap(timedStage(event) || event === 'drift' ? { id: event } : course);
+    const { km } = courseMap(timedStage(event) || event === 'drift' ? { id: event } : course);
     document.body.dataset.event = event;
     const [name, , icon] = events[event];
     document.title =
@@ -205,7 +209,7 @@ function start() {
     arrangement();
     densityUI();
     $('choose').innerHTML =
-      svg +
+      glyph('location') +
       '<span><small>選擇賽道</small><b>' +
       course.name +
       ' <em>' +
@@ -505,7 +509,9 @@ function start() {
       (c.ready ? btn('into', '入檔出發', true) : '');
   }
   let menuOrigin = null;
-  let preview, modeTab;
+  let preview,
+    modeTab,
+    lookCar = carType;
   const currentCircuit = () =>
     course === runway || course.pointToPoint
       ? eventCourse('practice', saved('circuit', 'freeway'))
@@ -533,6 +539,7 @@ function start() {
     const focusAction = same ? document.activeElement?.dataset?.action : null;
     if (p !== show) {
       if (p === 'courses') preview = course === runway ? currentCircuit() : course;
+      if (p === 'cars' && show !== 'study') lookCar = carType;
       if (p === 'events') modeTab = groupOf(event);
       if (p === 'controls' && show !== 'tune') schemeReturn = show;
       if (p === 'credits') returnTo = show;
@@ -570,6 +577,7 @@ function start() {
           ? ['<b>武嶺雨夜 · 固定濕地</b>']
           : [btn('night', night ? '暮色' : '日間'), btn('wet', weather ? '濕地' : '乾地')]),
         btn('quality', '畫質 ' + (render.quality || quality)),
+        btn('contrast', '高對比 ' + (contrast ? '開' : '關'), contrast),
         btn('sound', sound.enabled ? '音效 開' : '音效 關'),
         ...(event === 'race'
           ? [btn('radar', '近車雷達 ' + (game.radar ? '開' : '關'), game.radar)]
@@ -598,29 +606,7 @@ function start() {
     const goBack = btn('back', '完成', true);
     const screens = {
       study: p === 'study' ? study() : '',
-      cars:
-        '<h2>選擇座駕<button data-action="study">Emira 圖鑑</button><button class="shuffle42" data-action="shuffleCar"><svg viewBox="0 0 48 32" width="46" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M4 7h6c10 0 16 18 26 18h7m-6-6 6 6-6 6M4 25h6c10 0 16-18 26-18h7m-6-6 6 6-6 6"/></svg>隨機選車</button></h2><div class="vehicleGrid">' +
-        vehicles
-          .map(
-            (v) =>
-              '<button aria-pressed="' +
-              (carType === v) +
-              '" data-action="car-' +
-              v.id +
-              '" class="carTile ' +
-              (carType === v ? 'picked' : '') +
-              '"><i class="thumb' +
-              v.id +
-              '"></i><div><small>' +
-              v.make.toUpperCase() +
-              '</small><strong>' +
-              v.name +
-              '</strong><span>' +
-              v.spec.join('  ') +
-              '</span></div></button>',
-          )
-          .join('') +
-        '</div>',
+      cars: p === 'cars' ? showroom(carType, lookCar) : '',
       events:
         p === 'events'
           ? modePicker({
@@ -815,7 +801,7 @@ function start() {
           String(b.classList.contains('hot') || (b.dataset.action === 'hand' && hand === 'left')),
         );
     }
-    for (const el of $('content').querySelectorAll('.viewPicker button'))
+    for (const el of $('content').querySelectorAll('.viewPicker button,[data-action="contrast"]'))
       el.setAttribute('aria-pressed', String(el.classList.contains('hot')));
     const title = $('content').querySelector('h2');
     document.querySelector('.card .top h2')?.remove();
@@ -829,6 +815,10 @@ function start() {
       p === 'finish' || p === 'tips' ? '回主選單' : p === 'restart' ? '取消重新開始' : '關閉選單',
     );
     $('content').scrollTop = pos;
+    if (p === 'cars')
+      $('content')
+        .querySelector('.models [aria-pressed=true]')
+        .scrollIntoView({ block: 'nearest', inline: 'center' });
     if (!same) $('close').focus({ preventScroll: true });
     else if (focusAction)
       $('panel')
@@ -870,9 +860,19 @@ function start() {
       save('flow', density);
       return action('event-practice');
     }
-    if (a === 'shuffleCar') {
-      const pool = vehicles.filter((v) => v !== carType);
-      return action('car-' + pool[Math.floor(Math.random() * pool.length)].id);
+    if (a.startsWith('inspect-') || a === 'shuffleCar' || a === 'nextCar' || a === 'previousCar') {
+      if (a.startsWith('inspect-')) lookCar = vehicleFor(a.slice(8));
+      else {
+        const shift =
+          a === 'shuffleCar'
+            ? 1 + Math.floor(Math.random() * (vehicles.length - 1))
+            : a === 'nextCar'
+              ? 1
+              : -1;
+        lookCar = nextVehicle(lookCar, shift);
+      }
+      syncPreview($('content'), carType, lookCar);
+      return;
     }
     if (a.startsWith('car-')) {
       const item = vehicleFor(a.slice(4));
@@ -1059,6 +1059,11 @@ function start() {
       case 'settings':
       case 'help':
         return panel(a);
+      case 'contrast':
+        contrast = !contrast;
+        document.body.dataset.contrast = String(contrast);
+        save('contrast', contrast);
+        break;
       case 'sound':
         sound.enabled = !sound.enabled;
         icon();
@@ -1345,6 +1350,12 @@ function start() {
       return;
     }
     if (show) {
+      if (show === 'cars' && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+        e.preventDefault();
+        action(k === 'ArrowRight' ? 'nextCar' : 'previousCar');
+        $('content').querySelector('.modelView button').focus({ preventScroll: true });
+        return;
+      }
       if (k === 'Tab') {
         const items = [...$('panel').querySelectorAll('button,summary,a[href]')].filter(
           (b) => b.offsetWidth && !b.disabled,

@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { tw21Stages } from './mountainStages.js';
 /* global URL, location, navigator, window */
 import { ticket } from './railRun.js';
@@ -59,22 +60,24 @@ export function driveAddress(href, course, ev, car, density) {
 }
 export function invitationMenu(course, ev, car, density) {
   const { title } = invitation(course, ev, car, density);
-  const card = (action, label, hint) =>
+  const card = (action, label, hint, image) =>
     '<button data-action="' +
     action +
     '">' +
     (location.protocol === 'file:'
       ? ''
-      : '<i aria-hidden="true" style="background-image:url(./art/share.jpg)"></i>') +
+      : '<i aria-hidden="true" style="background-image:url(./art/' + image + ')"></i>') +
     '<b>' +
     label +
-    ' <span>↗</span></b><small>' +
+    ' <span>' +
+    icon('share') +
+    '</span></b><small>' +
     hint +
     '</small></button>';
   return (
     '<h2>分享遊戲</h2><div class="shareChoices">' +
-    card('shareHome', '分享遊戲首頁', 'Revuelto Drive ｜ 台灣環島公路賽') +
-    card('share', '分享本場賽道', title) +
+    card('shareHome', '分享遊戲首頁', 'Revuelto Drive ｜ 台灣環島公路賽', 'hero.webp') +
+    card('share', '分享本場賽道', title, 'route-' + course.id + '.webp') +
     '</div>'
   );
 }
@@ -113,7 +116,9 @@ export function results(r, clock) {
     const { award, next, goal } = r.pointToPoint ? {} : challenge(r.elapsed, r.car.wet, r.summit);
     const record = r.improvement ? '  快了 ' + r.improvement.toFixed(3) + ' 秒' : '';
     const chase = r.pointToPoint || award === '金牌' ? '' : '  ' + next + '目標 ' + clock(goal);
-    const caption = r.valid ? '最佳 ' + clock(r.best) + record + chase : '本次未列入紀錄';
+    const caption = r.valid
+      ? (r.pointToPoint ? '計時最佳 ' : '最佳 ') + clock(r.best) + record + chase
+      : '本次未列入紀錄';
     const segments = r.marks
       .map(
         (t, i) =>
@@ -136,16 +141,16 @@ export function results(r, clock) {
       '</h2><p>' +
       caption +
       (r.pointToPoint && r.valid
-        ? '<br>挑戰 ' +
+        ? '<br>挑戰成績 ' +
           clock(r.adjusted) +
           ' · 命中 ' +
           r.targets.filter(Boolean).length +
           '/3 · 擦撞 ' +
           r.car.hits +
-          ' 次 · 最佳 ' +
+          ' 次 · 挑戰最佳 ' +
           clock(r.adjustedBest)
         : '') +
-      '  甩尾 ' +
+      ' · 甩尾 ' +
       Math.floor(r.car.driftScore) +
       ' 分</p><div class="splits">' +
       segments +

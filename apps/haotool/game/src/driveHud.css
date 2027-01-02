@@ -1,0 +1,595 @@
+/* Keep touch hit boxes in touch.css. The dials and timing graphics are read-only. */
+.hud,
+body[data-phase='run'] #toast {
+  --message-y: calc(var(--top) + 57px);
+}
+.hud {
+  --ink: #090c12;
+  --accent: var(--sun);
+  --silver: #d4dae2;
+  --face: #090c12ca;
+  --surface: #090c12b8;
+  --radius: 10px;
+  --time-w: 262px;
+  --time-h: 48px;
+  --dial: clamp(202px, 18vw, 268px);
+  --map-w: clamp(150px, 15vw, 228px);
+  color: #f8f9fc;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+body[data-contrast='true'] .hud {
+  --face: #090c12;
+  --surface: #090c12;
+  --silver: #fff;
+}
+.hud header {
+  min-height: var(--time-h);
+  text-shadow: none;
+}
+.hud .logo {
+  font-size: clamp(16px, 1.8vw, 25px);
+  white-space: nowrap;
+  text-shadow: 0 1px 5px #090c12;
+}
+.hud .toolbar {
+  margin-left: auto;
+  gap: 6px;
+}
+.hud .toolbar button,
+.hud #film button,
+#mobile :is(.mid, .left, #angle, #paddles) button {
+  border-radius: var(--radius);
+  border: 1px solid #eef4ff32;
+  background: var(--surface);
+  color: #f7f9fd;
+  backdrop-filter: none;
+  box-shadow: 0 2px 6px #0002;
+}
+.hud .toolbar button {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+.hud #pause,
+.hud #film #playFilm {
+  background: #edf1f7;
+  color: var(--ink);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  .hud :is(.toolbar, #film) button:not(:disabled):hover {
+    background: var(--accent);
+    color: var(--ink);
+  }
+}
+.hud :is(.toolbar, #film) button:active,
+#mobile :is(.mid, .left, #angle, #paddles) button:is(:active, .held, .shiftReady) {
+  color: var(--ink);
+  background: var(--accent);
+  border-color: transparent;
+}
+.hud #seek {
+  accent-color: var(--accent);
+}
+body[data-phase='replay'] .hud #film {
+  background: var(--face);
+  border: none;
+}
+
+/* Timing, corner notes and splits stay on separate axes. */
+.hud .time {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  width: var(--time-w);
+  height: var(--time-h);
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius);
+  background: var(--face);
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font: 28px/1 Digits;
+  letter-spacing: 0.035em;
+}
+.hud #lap {
+  color: var(--accent);
+  background: #f5f8ff10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font: 17px/1 Digits;
+  letter-spacing: 0.035em;
+}
+#lap.cleanRun::before {
+  content: '';
+  width: 0.37em;
+  height: 0.37em;
+  margin-right: 0.25em;
+  background: currentColor;
+  border-radius: 50%;
+}
+.hud .line {
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #ffffff32;
+}
+#progress,
+#soc {
+  background: var(--accent);
+}
+#nextTurn,
+#slide,
+#delta:not(:empty),
+#lampHUD,
+#telemetry,
+#hint:not(:empty) {
+  border: none;
+  background: var(--face);
+  border-radius: var(--radius);
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.hud #nextTurn {
+  position: absolute;
+  top: var(--top);
+  left: calc(50% - var(--time-w) / 2 - 8px);
+  transform: translateX(-100%);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 0;
+  height: var(--time-h);
+  align-content: center;
+  padding: 0 11px 0 6px;
+  font:
+    700 17px/1.2 Digits,
+    system-ui;
+}
+#nextTurn #bendDirection {
+  grid-row: 1/3;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--ink);
+  height: calc(var(--time-h) - 12px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+#bendDirection svg {
+  width: 72%;
+  height: 72%;
+  stroke-width: 3;
+}
+#bendDirection[aria-label='左彎'] svg {
+  transform: scaleX(-1);
+}
+#nextTurn[data-risk='tight'] #bendDirection {
+  background: #ffae54;
+}
+#nextTurn[data-risk='brake'] #bendDirection {
+  background: #ff582c;
+  color: #fff;
+}
+#bendSequence {
+  font: 650 12px/1 system-ui;
+  color: var(--silver);
+}
+#nextTurn:has(#bendSequence:empty) #bendDistance {
+  grid-row: 1/3;
+  align-self: center;
+}
+#bendSequence:empty {
+  display: none;
+}
+.hud #slide {
+  position: absolute;
+  top: var(--top);
+  left: calc(50% + var(--time-w) / 2 + 8px);
+  height: var(--time-h);
+  display: flex;
+  align-items: center;
+  font:
+    700 17px/1.2 Digits,
+    system-ui;
+  color: #ffbc7a;
+}
+.hud #delta,
+body[data-phase='run'] #toast {
+  top: var(--message-y);
+  font: 650 15px/1.2 system-ui;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.hud #delta.faster,
+.hud #slide[data-pace='ahead'] {
+  color: var(--accent);
+}
+.hud #delta.slower,
+.hud #delta.closing,
+.hud #timer.closing {
+  color: #ffac72;
+}
+.hud #hint {
+  font-size: 14px;
+  color: var(--silver);
+  max-width: calc(100% - 2 * (var(--edge) + var(--dial) + 12px));
+  white-space: normal;
+}
+.hud #telemetry {
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--top) + 58px);
+  font:
+    16px/1.4 Digits,
+    system-ui;
+  white-space: pre;
+}
+body[data-event='speed'] .hud .mapbox {
+  display: none;
+}
+.hud .mapbox {
+  width: var(--map-w);
+  background: #090c1280;
+  border-radius: var(--radius);
+}
+.hud #map {
+  filter: drop-shadow(0 1px 2px #090c1266);
+}
+.hud #course {
+  padding: 6px 10px;
+  background: var(--face);
+  border-radius: var(--radius);
+  margin: 0 auto;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+}
+.hud #course i {
+  display: none;
+}
+.hud #course b {
+  color: var(--accent);
+}
+
+/* Each em in the cluster is 1/100th of the dial width. */
+.hud .cluster {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  font-size: calc(var(--dial) / 100);
+  width: var(--dial);
+  padding: 0 4em 4em;
+  border-radius: 50% 50% 14% 14% / 64% 64% 12% 12%;
+  background: radial-gradient(ellipse at 50% 53%, #090c12e0 0 35%, #090c12b5 65%, #090c1270 83%);
+  color: #f8f9fc;
+}
+.hud .rpm {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  top: 2em;
+  left: 0;
+  stroke-width: 4;
+  stroke: #e7edf589;
+}
+.hud .rpm path:first-child {
+  stroke-dasharray: 0.8 4.4;
+  stroke-linecap: butt;
+}
+#rpmbar {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  stroke: var(--accent);
+}
+#rpmbar.redline {
+  stroke: #ff784b;
+}
+.hud .read {
+  grid-area: 1/1;
+  height: 31em;
+  margin-top: 14em;
+  justify-content: center;
+  gap: 4em;
+}
+.hud #speed {
+  font: 35em/1 Race;
+  letter-spacing: -0.025em;
+  text-shadow: none;
+}
+.hud .unit {
+  font-size: inherit;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+}
+.hud #gear {
+  min-width: 1.1em;
+  border-radius: 0.25em;
+  font: 13em/1.15 Race;
+  background: var(--accent);
+  color: var(--ink);
+  transform: none;
+}
+.hud .unit b {
+  font: max(10px, 5.6em)/1 Digits;
+  color: var(--silver);
+}
+.hud .mode,
+.hud .data {
+  font-size: inherit;
+  width: 100%;
+  justify-content: space-between;
+  padding: 1.2em 3em;
+  letter-spacing: 0.03em;
+}
+.hud .mode {
+  grid-area: 2/1;
+  display: flex;
+  gap: 0;
+}
+.hud .mode span,
+.hud .mode b {
+  font:
+    700 max(11px, 6.3em)/1.15 Digits,
+    system-ui;
+  color: var(--silver);
+  letter-spacing: 0.06em;
+}
+.hud #mode {
+  color: var(--accent);
+}
+.hud .data {
+  color: var(--silver);
+}
+.hud #rpmtext,
+.hud #pct {
+  font: max(11px, 5.9em)/1 Digits;
+}
+.hud .battery {
+  width: 20%;
+  background: #f7f9ff3b;
+  height: 5px;
+  margin-left: auto;
+  margin-right: 6px;
+}
+.hud .battery i {
+  display: block;
+  height: 100%;
+}
+#lampHUD {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 12px/1.1 system-ui;
+  color: var(--accent);
+}
+#lampHUD.high {
+  color: #99ccff;
+}
+#lampHUD.stop {
+  color: #ffac95;
+}
+body[data-contrast='true'] .hud :is(.cluster, .mapbox) {
+  background: var(--ink);
+}
+body[data-contrast='true'] #toast {
+  background: #090c12;
+}
+@media (max-width: 900px), (orientation: portrait) and (max-width: 1040px) {
+  .hud .logo {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px), (pointer: coarse) {
+  .hud #slide {
+    top: var(--message-y);
+    height: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  #slide:not([hidden]) ~ #delta {
+    top: calc(var(--message-y) + 37px);
+  }
+  body[data-phase='run']:has(#slide:not([hidden])) #toast {
+    top: calc(var(--message-y) + 37px);
+  }
+}
+@media (pointer: coarse), (max-width: 760px), (max-width: 1024px) and (max-height: 510px) {
+  .hud,
+  body[data-phase='run'] #toast {
+    --message-y: calc(var(--top) + 51px);
+  }
+  .hud {
+    --time-w: 186px;
+    --time-h: 44px;
+    --radius: 9px;
+    --dial: clamp(118px, 34vh, 165px);
+    --map-w: clamp(82px, 13vw, 138px);
+  }
+  .hud .toolbar button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .hud .time {
+    font-size: 21px;
+  }
+  .hud #lap {
+    font-size: 13px;
+  }
+  .hud #nextTurn {
+    font-size: 15px;
+    gap: 0 5px;
+    padding-right: 7px;
+  }
+  #bendSequence {
+    font-size: 11px;
+  }
+  .hud #delta,
+  body[data-phase='run'] #toast,
+  .hud #slide {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .hud #slide {
+    font-size: 15px;
+  }
+  .hud .cluster {
+    bottom: max(1.8vh, env(safe-area-inset-bottom));
+    right: auto;
+    left: calc(50% - var(--dial) / 2);
+  }
+  body[data-phase='replay'] .hud .cluster {
+    bottom: auto;
+    left: auto;
+    top: calc(var(--top) + 52px);
+    right: var(--edge);
+  }
+  body[data-phase='replay'] .hud #lampHUD {
+    top: calc(100% + 4px);
+    bottom: auto;
+    padding: 3px 7px;
+  }
+  .hud .mode {
+    padding-inline: 1em;
+    gap: 3px;
+  }
+  .hud .mode span,
+  .hud .mode b {
+    letter-spacing: 0.02em;
+  }
+  .hud #telemetry {
+    top: var(--top);
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+  body:is([data-event='traffic'], [data-cruise='true']) .hud #telemetry {
+    top: calc(var(--top) + var(--map-w) * 0.7 + 7px);
+  }
+}
+@media (orientation: landscape) and (pointer: coarse),
+  (orientation: landscape) and (max-width: 760px),
+  (orientation: landscape) and (max-width: 1024px) and (max-height: 510px) {
+  body[data-phase='run'] .hud #lampHUD {
+    position: fixed;
+    top: calc(var(--top) + var(--map-w) * 0.7 + 6px);
+    bottom: auto;
+    left: var(--edge);
+    transform: none;
+    padding: 5px 7px;
+  }
+  body[data-phase='run'] .hud:has(#telemetry:not([hidden])) #lampHUD {
+    top: calc(var(--top) + var(--map-w) * 0.7 + 41px);
+  }
+  body[data-phase='run'] #toast {
+    max-width: min(58vw, calc(100% - 2 * (var(--edge) + 118px)));
+  }
+}
+@media (orientation: landscape) and (max-width: 620px) {
+  .hud {
+    --time-w: 170px;
+    --map-w: 76px;
+  }
+  .hud #nextTurn {
+    font-size: 14px;
+    left: calc(50% - var(--time-w) / 2 - 5px);
+    padding-inline: 4px 6px;
+    gap: 0 4px;
+  }
+}
+@media (orientation: portrait) and (max-width: 1040px),
+  (orientation: portrait) and (pointer: coarse) {
+  .hud,
+  body[data-phase='run'] #toast {
+    --dial: clamp(132px, 39vw, 180px);
+    --turn-y: calc(var(--top) + 82px + var(--dial) * 0.61);
+    --message-y: calc(var(--turn-y) + 51px);
+  }
+  .hud {
+    --map-w: clamp(104px, 29vw, 145px);
+  }
+  .hud .time {
+    left: 0;
+    transform: none;
+  }
+  .hud .mapbox #course,
+  .hud .cluster .data {
+    display: none;
+  }
+  .hud .mapbox {
+    top: calc(var(--top) + 52px);
+    bottom: auto;
+  }
+  body[data-phase] .hud .cluster {
+    top: calc(var(--top) + 52px);
+    bottom: auto;
+    right: var(--edge);
+    left: auto;
+    transform: none;
+  }
+  .hud #nextTurn {
+    top: var(--turn-y);
+    left: var(--edge);
+    transform: none;
+  }
+  .hud #slide {
+    top: var(--turn-y);
+    left: auto;
+    right: var(--edge);
+    transform: none;
+  }
+  #slide:not([hidden]) ~ #delta,
+  body[data-phase='run']:has(#slide:not([hidden])) #toast {
+    top: var(--message-y);
+  }
+  .hud #lampHUD {
+    bottom: auto;
+    top: calc(100% + 4px);
+    padding: 3px 7px;
+  }
+  body:is([data-event='traffic'], [data-cruise='true']) .hud .mapbox {
+    display: none;
+  }
+  .hud #telemetry,
+  body:is([data-event='traffic'], [data-cruise='true']) .hud #telemetry {
+    top: calc(var(--top) + 54px);
+  }
+}
+@media (orientation: portrait) and (max-width: 400px) {
+  .hud {
+    --time-w: min(47vw, 180px);
+  }
+  .hud .time {
+    font-size: 19px;
+  }
+  .hud #lap {
+    font-size: 12px;
+  }
+  .hud .toolbar {
+    gap: 4px;
+  }
+}
+@media (orientation: portrait) and (max-width: 350px) {
+  .hud {
+    --time-w: 142px;
+  }
+  .hud #lap {
+    font-size: 11px;
+  }
+  .hud .time {
+    font-size: 17px;
+  }
+  .hud .toolbar {
+    gap: 2px;
+  }
+  .hud #slide {
+    font-size: 13px;
+  }
+}
