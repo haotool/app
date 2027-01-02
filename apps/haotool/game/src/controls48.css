@@ -1,0 +1,118 @@
+#panel[data-screen='controls'] button[data-action='trySteering'] {
+  color: #ffc391;
+  border-color: #eaa67294;
+  background: #3b2a21;
+}
+#panel[data-screen='tune'] .controlGrid {
+  gap: 16px;
+}
+#panel[data-screen='tune'] .controlGrid > div {
+  min-width: 0;
+}
+#panel[data-screen='tune'] .controlGrid > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+#panel[data-screen='tune'] .controlGrid .row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin: 0;
+}
+#panel[data-screen='tune'] .controlGrid button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 2px;
+  letter-spacing: 0;
+}
+#panel[data-screen='tune'] h3 {
+  margin: 5px 0;
+  font-size: 14px;
+}
+#panel[data-screen='tune'] h3:first-child {
+  margin-top: 0;
+}
+#panel[data-screen='tune'] p {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+.testReadout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 14px;
+  color: #cce2f7;
+}
+.testReadout b {
+  font-variant-numeric: tabular-nums;
+  color: #ffbf81;
+}
+.testGauge {
+  position: relative;
+  height: 6px;
+  margin-inline: 8px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #415e78 49.5%, white 49.5% 50.5%, #415e78 50.5%);
+}
+.testGauge i {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 14px;
+  height: 14px;
+  background: #ff9b47;
+  border: 2px solid #ffeedb;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+#testPad {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  height: clamp(78px, 26dvh, 152px);
+  background: repeating-linear-gradient(90deg, #08101d 0 23px, #192b41 23px 24px);
+  border: 1px solid #425974;
+  border-radius: 12px;
+}
+#testPad div {
+  grid-area: 1/1;
+  display: grid;
+  place-items: center;
+  width: var(--stick, 116px);
+  height: 68px;
+  background: #34557560;
+  border: 1px solid #7692ab;
+  border-radius: 48px;
+}
+#testPad i {
+  width: 42px;
+  height: 42px;
+  background: linear-gradient(150deg, #ffb76b, #ff7a21);
+  border-radius: 50%;
+  border: 2px solid #ffd4aa;
+}
+#testPad.active div {
+  border-color: #ffc792;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel[data-screen='tune'] .controlGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  #panel[data-screen='tune'] .controlGrid > div:last-child {
+    padding-left: 10px;
+  }
+  #panel[data-screen='tune'] .controlGrid h3 {
+    font-size: 13px;
+  }
+}

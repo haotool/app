@@ -99,6 +99,8 @@ GPS 輔助的停車場路徑指引工具
 
 #### haotool - 專案平台
 
+首頁和工具總覽的創意分類可開啟 [Revuelto Drive 台灣公路賽車](./apps/haotool/README.md)，遊戲路徑為 `/revuelto-drive/`。
+
 3D 互動展示平台，介紹所有專案
 
 - Three.js 3D 效果：沉浸式視覺體驗
@@ -315,6 +317,8 @@ haotool Apps is a professional pnpm Monorepo containing multiple high-quality Re
 | **[StarPuff](./apps/starpuff/)**                    | Vertical boss-rush action mini game with Phaser             | Live   | [app.haotool.org/starpuff](https://app.haotool.org/starpuff/)         |
 | **[PaperTrade](./apps/papertrade/)**                | Risk-free crypto perpetual paper-trading exchange           | Live   | [app.haotool.org/papertrade](https://app.haotool.org/papertrade/)     |
 | **[haotool](./apps/haotool/)**                      | Project showcase with 3D interactive homepage               | Live   | [app.haotool.org](https://app.haotool.org/)                           |
+
+The HaoTool homepage and Creative category link to [Revuelto Drive](./apps/haotool/README.md), a Taiwan road racing game served at `/revuelto-drive/`.
 
 ### Tech Stack
 

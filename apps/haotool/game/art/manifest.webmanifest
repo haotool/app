@@ -1,0 +1,89 @@
+{
+  "id": "./",
+  "name": "Revuelto Drive · 台灣環島",
+  "short_name": "Revuelto",
+  "description": "十一款跑車、九線隨機車流、台18線阿里山、台2線東北角、合歡山、北宜甩尾追分、西濱風場、東岸衝刺、車流挑戰與極速試車場，支援觸控、傾斜轉向與遊戲手把。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "orientation": "landscape",
+  "display": "standalone",
+  "background_color": "#0d141f",
+  "theme_color": "#10171d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Emira 西濱試駕",
+      "url": "./?car=emira&track=west&event=practice&flow=0",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "林鐵追時 2.25 KM",
+      "url": "./?car=emira&track=ali&event=rail",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "阿里山競速",
+      "url": "./?car=m2&track=ali&event=race",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "M2 國道雙門挑戰",
+      "url": "./?car=m2&track=freeway&event=practice&flow=0",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "M2 花東對決",
+      "url": "./?car=m2&track=east&event=race",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "type": "image/png",
+          "sizes": "192x192",
+          "purpose": "any"
+        }
+      ]
+    }
+  ]
+}

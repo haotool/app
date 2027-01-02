@@ -16,6 +16,7 @@ import ScrollProgress from '../components/ScrollProgress';
 import SectionHeading from '../components/SectionHeading';
 import StatItem from '../components/StatItem';
 import StickerBadge from '../components/StickerBadge';
+import RevueltoCard from '../components/RevueltoCard';
 import ToolCard from '../components/ToolCard';
 
 // 信任列統計（§2 區 3）：符號為靜態字元，不參與 count-up。
@@ -231,6 +232,7 @@ export default function Home() {
           <p className="mt-8 text-center">
             <GhostLink to="/tools/">查看全部工具</GhostLink>
           </p>
+          <RevueltoCard />
         </div>
       </section>
 

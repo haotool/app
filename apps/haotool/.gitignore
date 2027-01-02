@@ -15,3 +15,7 @@ coverage
 # Editor directories and files
 .idea
 .DS_Store
+
+# Built by scripts/build-game.mjs
+/public/revuelto-drive/*
+!/public/revuelto-drive/time-trial/

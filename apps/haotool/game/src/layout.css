@@ -1,0 +1,17 @@
+@import './style.css';
+@import './tour.css';
+
+@import './touch.css';
+
+.wordmark {
+  color: white;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.trial {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ffad73;
+  font-weight: 700;
+}

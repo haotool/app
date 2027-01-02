@@ -1,0 +1,347 @@
+/* global Path2D, document */
+import { railClock, stops } from './railRun.js';
+import { proximity, drawRadar } from './radar.js';
+import { flashPhase } from './lighting.js';
+import { paceNotes, turnInfo } from './pacenotes.js';
+import { driftStart, driftEnd, gates, driftLabel } from './drift.js';
+import { windText } from './wind.js';
+import { liveTarget } from './stars.js';
+import { timedStage } from './stage.js';
+import { sectorName } from './courses.js';
+import { clamp, wrap, angle } from './road.js';
+export const $ = (id) => document.getElementById(id);
+export const pad = (v, n = 2) => String(Math.floor(v)).padStart(n, '0');
+export const clock = (t) => pad(t / 60) + ':' + pad(t % 60) + '.' + pad((t * 1000) % 1000, 3);
+export function createHUD(road, event) {
+  const stage = timedStage(event),
+    drift = event === 'drift';
+  $('delta').classList.remove('faster', 'slower');
+  const points = drift
+    ? road.points.slice(driftStart, driftEnd + 1)
+    : stage
+      ? road.points.slice(stage.start, stage.end + 1)
+      : road.points;
+  const map = $('map'),
+    g = map.getContext('2d');
+  const x = points.map((p) => p.x),
+    z = points.map((p) => p.z);
+  const bounds = (a) => [(Math.max(...a) + Math.min(...a)) / 2, Math.max(...a) - Math.min(...a)];
+  const [cx, w] = bounds(x),
+    [cz, h] = bounds(z);
+  const k = Math.min(400 / w, 262 / h);
+  const loc = (p) => [230 + (p.x - cx) * k, 160 + (p.z - cz) * k];
+  const path = new Path2D();
+  for (let i = 0; i < points.length; i += 3) path.lineTo(...loc(points[i]));
+  if (!stage && !drift) path.closePath();
+  const bg = document.createElement('canvas');
+  bg.width = 460;
+  bg.height = 320;
+  const ink = bg.getContext('2d');
+  ink.lineJoin = 'round';
+  ink.strokeStyle = '#121824b0';
+  ink.lineWidth = 19;
+  ink.stroke(path);
+  ink.strokeStyle = '#f3f6fd';
+  ink.lineWidth = 10;
+  ink.stroke(path);
+  const [sx, sy] = loc(points[0]);
+  ink.fillStyle = '#2dcfd3';
+  ink.fillRect(sx - 10, sy - 5, 20, 10);
+  if (stage || drift)
+    for (const j of drift ? gates : stage.gates) {
+      const [x, y] = loc(road.points[j]);
+      ink.fillStyle = j === (drift ? driftEnd : stage.end) ? '#ff7133' : '#2eecfa';
+      ink.beginPath();
+      ink.arc(x, y, 11, 0, Math.PI * 2);
+      ink.fill();
+    }
+  const cues = event === 'speed' ? [] : paceNotes(road, drift ? driftEnd : stage?.end);
+  let radarActive = false,
+    lastMap = -1;
+  const label = (id, v) => {
+    if ($(id).textContent !== v) $(id).textContent = v;
+  };
+  return function hud(s, game, r) {
+    const { lap, elapsed, gate, valid, best, race, count, place } = r;
+    const ix = wrap(Math.round(s.index), road.n);
+    if (!r.sprint && (Math.abs(lastMap - s.time) > 0.05 || (radarActive && !game.radar))) {
+      lastMap = s.time;
+      g.clearRect(0, 0, 460, 320);
+      const nearby = race && game.radar && proximity(s, game.others, radarActive);
+      radarActive = !!nearby?.length;
+      if (radarActive) drawRadar(g, nearby);
+      else {
+        g.drawImage(bg, 0, 0);
+        if (r.rail)
+          for (const [i, row] of r.rail.arrivals.entries()) {
+            g.beginPath();
+            g.arc(...loc(road.points[stage.gates[i]]), 16, 0, Math.PI * 2);
+            g.fillStyle = row.margin >= 0 ? '#45f8bf' : '#ff6b5b';
+            g.fill();
+            g.lineWidth = 4;
+            g.strokeStyle = '#07131e';
+            g.stroke();
+          }
+        if (r.cruise)
+          for (const o of game.traffic || []) {
+            g.beginPath();
+            g.arc(...loc(o), 6, 0, Math.PI * 2);
+            g.fillStyle = o.oncoming ? '#c93863' : '#0878bd';
+            g.fill();
+          }
+        for (const [i, o] of game.others.entries()) {
+          if (o.finished) continue;
+          g.beginPath();
+          g.arc(...loc(o), 9, 0, Math.PI * 2);
+          g.fillStyle = ['#2cb7ff', '#a8a6c0', '#c4eb38'][i];
+          g.fill();
+        }
+        g.save();
+        g.translate(...loc(s));
+        g.rotate(s.a);
+        g.beginPath();
+        g.moveTo(0, -23);
+        g.lineTo(15, 15);
+        g.lineTo(0, 8);
+        g.lineTo(-15, 15);
+        g.closePath();
+        g.strokeStyle = '#171d23';
+        g.lineWidth = 4;
+        g.stroke();
+        g.fillStyle = '#ff7829';
+        g.fill();
+        g.restore();
+      }
+    }
+    const stats = $('telemetry'),
+      show = r.sprint || r.traffic || (game.phase === 'replay' && r.stage);
+    stats.hidden = !show;
+    if (show) {
+      if (r.sprint) {
+        const sp = r.sprint;
+        label(
+          'telemetry',
+          sp.marks
+            .map((v, i) => ['0–100  ', '0–200  ', '400 M  '][i] + (v ? v.toFixed(2) + ' s' : '—'))
+            .join('\n') +
+            '\nMAX  ' +
+            sp.max.toFixed(1),
+        );
+      } else if (r.stage) {
+        label(
+          'telemetry',
+          [0, 1, 2]
+            .map(
+              (i) =>
+                (r.rail ? stops[i] : 'KM ' + (i + 1)) +
+                '  ' +
+                (r.marks[i] ? (r.marks[i] - (r.marks[i - 1] || 0)).toFixed(2) + ' s' : '—'),
+            )
+            .join('\n'),
+        );
+      } else
+        label(
+          'telemetry',
+          (r.traffic.twoWay ? '會車  ' : '超車  ') +
+            r.traffic.passes +
+            (r.traffic.following ? '  跟車' : ''),
+        );
+    }
+    label(
+      'lap',
+      game.phase === 'replay'
+        ? 'REPLAY'
+        : r.driftRun
+          ? Math.max(0, Math.round((driftEnd - s.index) * road.spacing)) + ' M'
+          : r.stage
+            ? Math.max(
+                0,
+                Math.round(
+                  ((r.rail && valid ? (stage.gates[r.marks.length] ?? stage.end) : stage.end) -
+                    s.index) *
+                    road.spacing,
+                ),
+              ) + ' M'
+            : r.sprint
+              ? Math.max(0, Math.round(5000 - r.sprint.distance)) + ' M'
+              : r.traffic
+                ? 'L' + lap + '/' + r.laps
+                : race
+                  ? 'P' + place + '/4  L' + lap + '/' + r.laps
+                  : 'LAP ' + pad(lap),
+    );
+    const clean =
+      race &&
+      game.phase === 'run' &&
+      !s.hits &&
+      !r.contacts &&
+      valid &&
+      r.splits.every((l) => l.valid);
+    $('lap').classList.toggle('cleanRun', !!clean);
+    const deadline = r.rail && game.phase === 'run' && valid ? r.rail.deadline : null;
+    if (deadline != null && r.marks.length < 3) {
+      const remaining = deadline - elapsed;
+      label('timer', (remaining < 0 ? '+' : '') + Math.abs(remaining).toFixed(2) + ' s');
+      $('timer').classList.toggle('closing', remaining < 5);
+    } else {
+      label('timer', clock(elapsed));
+      $('timer').classList.remove('closing');
+    }
+    $('progress').style.width =
+      clamp(
+        r.driftRun
+          ? (s.index - driftStart) / (driftEnd - driftStart)
+          : r.stage
+            ? (s.index - stage.start) / (stage.end - stage.start)
+            : r.sprint
+              ? r.sprint.distance / 5000
+              : (s.index - (lap - 1) * road.n) / road.n,
+      ) *
+        100 +
+      '%';
+    label('speed', String(Math.round(s.speed)));
+    label('gear', s.gear);
+    label('mode', s.mode.toUpperCase());
+    label('rpmtext', s.ev ? 'EV  ' + Math.round(s.power) + ' kW' : Math.round(s.rpm) + ' RPM');
+    label('pct', s.iceOnly ? 'RWD' : Math.round(s.soc * 100) + '%');
+    $('soc').style.width = s.soc * 100 + '%';
+    $('rpmbar').style.clipPath =
+      'inset(0 ' + (100 - clamp(s.ev ? s.power / 140 : s.rpm / s.redlineRpm) * 100) + '% 0 0)';
+    const on = s.signal && flashPhase(s) < 0.5;
+    const lamps = $('lampHUD');
+    const lampsText = [
+      on && s.signal !== 1 ? '◀' : '',
+      s.high ? '遠燈' : s.lights ? '近燈' : s.parking ? '定位燈' : '',
+      s.stopLight ? '煞車' : '',
+      on && s.signal !== -1 ? '▶' : '',
+    ]
+      .filter(Boolean)
+      .join('  ');
+    if (lamps.textContent !== lampsText) {
+      lamps.hidden = !lampsText;
+      lamps.textContent = lampsText;
+      lamps.className = s.high ? 'high' : s.stopLight ? 'stop' : '';
+    }
+    label(
+      'status',
+      s.upshiftCue
+        ? '↑ SHIFT'
+        : game.auto
+          ? '巡航'
+          : s.launch
+            ? 'LAUNCH'
+            : s.reverse && s.ev && s.soc < 0.035
+              ? '低電量'
+              : s.hold
+                ? 'HOLD'
+                : s.absActive
+                  ? 'ABS'
+                  : s.escActive
+                    ? 'ESC'
+                    : s.tcsActive
+                      ? 'TCS'
+                      : s.manual
+                        ? 'MANUAL'
+                        : s.reverse
+                          ? 'REVERSE'
+                          : s.ev
+                            ? 'EV'
+                            : 'AUTO',
+    );
+    const showDrift = r.driftRun || s.combo > 0 || s.drift > 0.2;
+    $('slide').hidden = !showDrift;
+    if (showDrift) {
+      const score = r.driftRun
+        ? driftLabel(r.driftRun, valid)
+        : 'DRIFT  ' + Math.floor(s.driftScore);
+      label('slide', score + '  ×' + (1 + clamp(s.combo / 3)).toFixed(1));
+      const tint = r.driftRun && valid && r.driftRun.gap > 0 ? 'ahead' : '';
+      if ($('slide').dataset.pace !== tint) $('slide').dataset.pace = tint;
+    }
+    const wrong = Math.abs(angle(s.a - road.at(s.index).a)) > 1.71 && s.speed > 12;
+    const cue = $('nextTurn');
+    const next =
+      s.g > 0 &&
+      game.phase === 'run' &&
+      !count &&
+      !wrong &&
+      !r.sprint &&
+      turnInfo(cues[ix], s.speed, s.wet);
+    cue.hidden = !next;
+    if (next) {
+      label('bendDirection', next.arrow);
+      label('bendDistance', next.text);
+      label('bendSequence', next.then);
+      if (cue.dataset.risk !== next.risk) cue.dataset.risk = next.risk;
+    }
+    const guide = road.guide[wrap(ix + (s.wet ? 13 : 8), road.n)] * (s.wet ? 0.75 : 0.87) * 3.6;
+    const warn =
+      r.traffic?.alert ||
+      (wrong
+        ? '逆向行駛'
+        : !r.sprint && s.speed > guide && s.assist && !s.reverse
+          ? '減速  ·  ' + Math.round(guide) + ' km/h'
+          : s.rumble > 0.5
+            ? '注意路肩'
+            : '');
+    if (r.rail) $('delta').classList.toggle('closing', r.rail.deadline - elapsed < 5);
+    const pace =
+      (r.timeTrial || r.summit) && r.paceGap != null && valid && !warn && game.phase === 'run';
+    if (r.timeTrial || r.summit) {
+      $('delta').classList.toggle('faster', pace && r.paceGap <= 0);
+      $('delta').classList.toggle('slower', pace && r.paceGap > 0);
+    }
+    label(
+      'delta',
+      game.phase === 'replay'
+        ? (r.freeze ? '已暫停' : r.rate + '×') + '  ' + clock(r.cursor)
+        : count > 0
+          ? String(Math.ceil(count))
+          : warn ||
+            (pace
+              ? '個人最佳  ' +
+                (r.paceGap <= 0 ? '快 ' : '慢 ') +
+                Math.abs(r.paceGap).toFixed(2) +
+                ' 秒'
+              : !valid
+                ? '本圈無效'
+                : r.rail
+                  ? railClock(r.rail, elapsed, s.hits)
+                  : r.wind
+                    ? windText(r, s)
+                    : r.stars
+                      ? liveTarget(r)
+                      : r.sprint
+                        ? r.sprint.time
+                          ? ''
+                          : '按住油門起跑'
+                        : s.launch
+                          ? '待發  踩油門後鬆開煞車'
+                          : ''),
+    );
+    label(
+      'hint',
+      game.phase === 'replay'
+        ? '← → 跳轉  ↑ ↓ 速度  空白鍵 暫停  Esc 返回'
+        : s.g < 1
+          ? !s.ready
+            ? (s.turbo || s.iceOnly || s.gtb ? '' : 'I 掀蓋，') + '踩住煞車按 Enter 啟動'
+            : s.reverse
+              ? '倒車  W 加速  S 煞車'
+              : '踩住煞車按 E 入檔'
+          : s.hold
+            ? 'Caps Lock 解除駐車保持'
+            : r.sprint
+              ? 'V MAX  /  5 KM'
+              : s.speed < 1 && elapsed < 1
+                ? 'W 加速  S 煞車  A / D 轉向  C 視角'
+                : r.driftRun
+                  ? '甩尾  ' + (r.best ? 'BEST ' + r.best + ' 分' : '入彎輕點空白鍵')
+                  : best
+                    ? 'BEST   ' + clock(best)
+                    : road.course === 'ridge'
+                      ? 'S' + Math.min(gate + 1, 3) + ' / 3'
+                      : '往 ' + sectorName(road.course, ix),
+    );
+  };
+}

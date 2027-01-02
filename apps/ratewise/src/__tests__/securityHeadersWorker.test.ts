@@ -330,6 +330,29 @@ describe('security-headers worker', () => {
     expect(warnSpy).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['https://haotool.org/revuelto-drive/', '(self)'],
+    ['https://haotool.org/revuelto-drive/index.html', '(self)'],
+    ['https://haotool.org/revuelto-drive/time-trial/', '(self)'],
+    ['https://haotool.org/revuelto-drive/time-trial/index.html', '(self)'],
+    ['https://app.haotool.org/revuelto-drive/?car=emira&track=west&event=race', '(self)'],
+    ['https://app.haotool.org/revuelto-drive/index.html', '(self)'],
+    ['https://app.haotool.org/revuelto-drive/time-trial/', '(self)'],
+    ['https://app.haotool.org/revuelto-drive/time-trial/index.html', '(self)'],
+    ['https://app.haotool.org/revuelto-drive/other/', '()'],
+    ['https://app.haotool.org/tools/', '()'],
+    ['https://haotool.org/revuelto-drive/other/', '()'],
+    ['https://haotool.org/tools/', '()'],
+  ])('依遊戲文件路徑限制感測器權限 %s', async (url, allow) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createHtmlResponse('<html><body></body></html>'));
+    const response = await worker.fetch(new Request(url));
+    const policy = response.headers.get('permissions-policy');
+    expect(policy).toContain(`accelerometer=${allow}`);
+    expect(policy).toContain(`gyroscope=${allow}`);
+    expect(policy).toContain('magnetometer=()');
+    expect(policy).toContain('geolocation=()');
+  });
+
   it('為 Park Keeper HTML 套用 geolocation 白名單與地圖資源 CSP', async () => {
     globalThis.fetch = vi
       .fn()

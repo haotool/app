@@ -1,0 +1,568 @@
+/* Paired pedal tracks. Input follows the actual button rectangles. */
+@media (pointer: coarse), (max-width: 760px), (max-width: 1024px) and (max-height: 510px) {
+  body {
+    --baseY: max(var(--bottom), calc(env(safe-area-inset-bottom) + 10px));
+    --liftPad: 0px;
+    --sideX: max(
+      var(--edge),
+      calc(env(safe-area-inset-right) + 13px),
+      calc(env(safe-area-inset-left) + 13px)
+    );
+    --gap: clamp(6px, 1.1vw, 11px);
+    --widthP: min(var(--pedal), calc(21vw - var(--sideX)/2));
+    --pedalH: clamp(78px, 24vh, 132px);
+    --slideH: clamp(46px, 12.5vh, 60px);
+    --gripY: calc(var(--baseY) + var(--liftPad));
+    --steerWidth: calc(var(--widthP) * 2 + var(--gap));
+  }
+  body[data-high-pad='true'] {
+    --liftPad: min(7vh, 30px);
+  }
+  body[data-large='true'] {
+    --pedalH: clamp(88px, 27vh, 154px);
+  }
+  #mobile .right {
+    display: grid;
+    gap: var(--gap);
+    grid-template-columns: repeat(2, var(--widthP));
+    grid-template-rows: var(--slideH) var(--pedalH);
+    right: var(--sideX);
+    bottom: var(--gripY);
+  }
+  #mobile .right .slideKey {
+    grid-column: 1/3;
+    grid-row: 1;
+    justify-self: start;
+    gap: 7px;
+    background: linear-gradient(135deg, #15202ef0, #111c27a8);
+    letter-spacing: 0.07em;
+    border-color: #ffc07aa8;
+    color: #ffe0bc;
+    width: 73%;
+    font-weight: 800;
+  }
+  #mobile .right .slideKey:is(.held, .ready) {
+    color: #161a1c;
+    background: #ffb65b;
+    border-color: #ffe8bc;
+    box-shadow: 0 0 16px #ffa3436b;
+  }
+  #mobile .right .slideKey svg {
+    height: 22px;
+    width: 22px;
+  }
+  #mobile .right .pedal {
+    --tint: #ea4f43;
+    --pressure: 0%;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    grid-row: 2;
+    grid-column: 1;
+    height: 100%;
+    gap: 10px;
+    transform: none;
+    background: linear-gradient(165deg, #262f3dcf, #09131dc2);
+    border: 1.5px solid #dae4f1a8;
+    border-radius: 14px;
+    font-weight: 750;
+    text-shadow: 0 1px 4px #020911b5;
+  }
+  #mobile .right .gas {
+    --tint: #ff7d2b;
+    grid-column: 2;
+    border-color: #ffc990;
+    background: linear-gradient(155deg, #e87b32df, #af380ccc);
+  }
+  #mobile .right .pedal.held {
+    border-color: #fff;
+    background: var(--tint);
+    box-shadow:
+      inset 0 0 0 2px #fff5,
+      0 2px 20px #0003;
+  }
+  #mobile .pedal i {
+    height: 35%;
+    width: 46%;
+    border-radius: 5px;
+    opacity: 0.94;
+    background: repeating-linear-gradient(90deg, #fff 0 10%, transparent 10% 30%);
+  }
+  #mobile .gas i {
+    height: 46%;
+  }
+  #mobile .pedal span {
+    font-size: 13px;
+    color: white;
+  }
+  #mobile .foot i {
+    background: repeating-linear-gradient(0deg, #fff 0 12%, transparent 12% 29%);
+    width: 58%;
+    height: 27%;
+  }
+  [data-linear='true'] #mobile .right .pedal {
+    background: linear-gradient(170deg, #192535d9, #07111ee3);
+    gap: 7px;
+  }
+  [data-linear='true'] #mobile .right .gas {
+    background: linear-gradient(170deg, #904118d9, #411d0ee3);
+  }
+  [data-linear='true'] .pedal:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      repeating-linear-gradient(to top, #ffffff78 0 2px, transparent 2px 20%) left 5px center/6px
+        100% no-repeat,
+      linear-gradient(to top, var(--tint) var(--pressure), transparent var(--pressure));
+  }
+  [data-linear='true'] .pedal:after {
+    content: attr(data-pct) '%';
+    font: 700 clamp(16px, 5vh, 24px)/1 Digits;
+    letter-spacing: 0.02em;
+  }
+  [data-linear='true'] #mobile .pedal i {
+    display: none;
+  }
+  #mobile #steerZone {
+    height: calc(var(--stick) * 1.27);
+    width: var(--steerWidth);
+    left: var(--sideX);
+    bottom: max(0px, calc(var(--gripY) - 7px));
+  }
+  #outer {
+    border: 1.5px solid #c7dfed93;
+    background: radial-gradient(
+      circle,
+      #1e3142ab 33%,
+      #0712208c 34% 60%,
+      #e4f5ff61 61% 62%,
+      #08131d94 63%
+    );
+  }
+  #outer:before,
+  #outer:after {
+    height: 8%;
+    width: 8%;
+    border-width: 2px;
+  }
+  #outer #nub {
+    width: 42%;
+    height: 42%;
+    border-color: #fff1d6;
+    box-shadow:
+      0 2px 9px #1614198c,
+      inset 0 0 0 4px #ab400f5c;
+  }
+  #steerZone.active #outer {
+    border-color: #ffd3b3;
+  }
+  #mobile .left {
+    gap: var(--gap);
+    left: var(--sideX);
+    bottom: var(--gripY);
+  }
+  #mobile .left button {
+    width: var(--widthP);
+    height: var(--pedalH);
+  }
+  #mobile #angle {
+    left: var(--sideX);
+    bottom: var(--gripY);
+  }
+  #mobile #angle button {
+    min-height: var(--slideH);
+    min-width: min(116px, var(--steerWidth));
+    font-size: 14px;
+  }
+  #mobile .mid {
+    top: calc(var(--top) + 51px);
+    right: var(--edge);
+    bottom: auto;
+    left: auto;
+    flex-direction: row;
+  }
+  #mobile .mid button {
+    width: 53px;
+    font-size: 14px;
+    background: #0713209e;
+    border-color: #e5f4ff63;
+  }
+  #mobile #paddles {
+    bottom: var(--gripY);
+    left: calc(var(--sideX) + var(--steerWidth) + 8px);
+    gap: 6px;
+    flex-direction: column-reverse;
+  }
+  #mobile #paddles button {
+    width: 48px;
+    min-width: 48px;
+    padding: 0;
+    background: #101c2bbc;
+    border-color: #fff9;
+  }
+  #mobile #paddles .shiftReady {
+    color: #001918;
+    background: #76fad0;
+  }
+  [data-hand='left'] #mobile .right {
+    right: auto;
+    left: var(--sideX);
+  }
+  [data-hand='left'] #mobile .right .slideKey {
+    justify-self: end;
+  }
+  [data-hand='left'] #mobile .right .gas {
+    grid-column: 1;
+  }
+  [data-hand='left'] #mobile .right .foot {
+    grid-column: 2;
+  }
+  [data-hand='left'] #mobile :is(.left, #steerZone, #angle) {
+    left: auto;
+    right: var(--sideX);
+  }
+  [data-hand='left'] #mobile #paddles {
+    left: auto;
+    right: calc(var(--sideX) + var(--steerWidth) + 8px);
+  }
+  body[data-steer='tilt'][data-split='true'] #mobile .foot {
+    position: fixed;
+    left: var(--sideX);
+    bottom: var(--gripY);
+    width: min(119px, var(--steerWidth));
+    height: var(--pedalH);
+  }
+  body[data-steer='tilt'][data-split='true'] #mobile #angle {
+    bottom: calc(var(--gripY) + var(--pedalH) + var(--gap));
+  }
+  body[data-steer='tilt'][data-split='true'] #mobile #angle div {
+    position: absolute;
+    bottom: 3px;
+    left: 9px;
+    right: 9px;
+    height: 4px;
+    margin: 0;
+  }
+  body[data-steer='tilt'][data-split='true'] #mobile .right .gas {
+    grid-column: 1/3;
+    justify-self: end;
+    width: min(119px, var(--steerWidth));
+  }
+  body[data-steer='tilt'][data-split='true'] #mobile .right .slideKey {
+    justify-self: end;
+    width: min(119px, var(--steerWidth));
+  }
+  body[data-hand='left'][data-steer='tilt'][data-split='true'] #mobile .foot {
+    left: auto;
+    right: var(--sideX);
+  }
+  body[data-hand='left'][data-steer='tilt'][data-split='true'] #mobile .right :is(.gas, .slideKey) {
+    justify-self: start;
+  }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  body[data-high-pad='true'] {
+    --liftPad: 10px;
+  }
+  body[data-large='true'] {
+    --pedalH: 84px;
+  }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  body {
+    --widthP: min(var(--pedal), calc(20vw - var(--sideX)/2 - 23px));
+  }
+  #mobile #paddles {
+    left: calc(var(--sideX) + var(--steerWidth) + 4px);
+  }
+  [data-hand='left'] #mobile #paddles {
+    right: calc(var(--sideX) + var(--steerWidth) + 4px);
+  }
+  .cluster {
+    width: 146px;
+    gap: 3px 5px;
+    padding-inline: 6px;
+  }
+}
+@media (orientation: portrait) and (max-width: 1040px) {
+  #mobile #paddles,
+  #mobile .mid {
+    top: auto;
+    bottom: calc(var(--gripY) + var(--pedalH) + var(--slideH) + var(--gap) + 12px);
+    flex-direction: row;
+    left: var(--sideX);
+  }
+  #mobile .mid {
+    right: var(--sideX);
+    left: auto;
+  }
+  [data-hand='left'] #mobile #paddles {
+    right: var(--sideX);
+  }
+  [data-hand='left'] #mobile .mid {
+    right: auto;
+    left: var(--sideX);
+  }
+}
+#panel[data-screen='controls'] .controlGrid .row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin: 0;
+}
+#panel[data-screen='controls'] .controlGrid button {
+  padding: 0 3px;
+  font-size: 14px;
+  letter-spacing: 0;
+  min-height: 44px;
+  border-radius: 8px;
+}
+#panel[data-screen='controls'] .controlGrid h3 {
+  font-size: 13px;
+  color: #d1deeb;
+  margin: 8px 0 5px;
+}
+#panel[data-screen='controls'] .controlGrid h3:first-child {
+  margin-top: 0;
+}
+#panel[data-screen='controls'] .controlGrid p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+#panel[data-screen='controls'] .controlGrid > div:last-child {
+  display: flex;
+  flex-direction: column;
+}
+#panel[data-screen='controls'] .controlGrid > div:last-child > .row:last-child {
+  margin-top: auto;
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  #panel[data-screen='controls'] .controlGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  #panel[data-screen='controls'] .controlGrid h3 {
+    margin: 4px 0;
+    font-size: 12px;
+    line-height: 14px;
+  }
+  #panel[data-screen='controls'] .controlGrid p {
+    margin: 5px 0;
+    font-size: 12px;
+  }
+  #panel[data-screen='controls'] .controlGrid button {
+    font-size: 13px;
+  }
+}
+.level42 {
+  float: right;
+  margin: 5px 2px 0 0;
+  width: 56%;
+  height: 4px;
+  position: relative;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #527694 49%, #effafe 49% 51%, #527694 51%);
+}
+.level42 i {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff973b;
+  transform: translateX(-50%);
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #panel .events {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #panel .events button.event {
+    min-height: clamp(44px, calc(33dvh - 51px), 76px);
+    padding: 3px 8px !important;
+  }
+  #panel .events .event span {
+    display: none;
+  }
+}
+
+/* Two rows of five keep all ten events accessible with either thumb. */
+@media (orientation: landscape) and (max-height: 540px) {
+  #panel[data-screen='events'] .events {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #panel[data-screen='events'] .events button.event {
+    justify-content: center;
+    text-align: center;
+    padding: 3px !important;
+    min-height: clamp(50px, calc(44dvh - 75px), 94px);
+  }
+  #panel[data-screen='events'] .events button.event small {
+    font: 600 clamp(10px, 1.55vw, 13px) Digits;
+    letter-spacing: 0.04em;
+  }
+  #panel[data-screen='events'] .events button.event strong {
+    font-size: clamp(13px, 2.2vw, 17px);
+  }
+  #panel[data-screen='events'] .event svg,
+  #panel[data-screen='events'] .event span {
+    display: none;
+  }
+  #panel[data-screen='controls'] button[data-action^='pad-'] {
+    padding: 0 1px;
+    font-size: clamp(12px, 1.9vw, 14px);
+  }
+}
+#panel .events button[data-action='event-rail'] {
+  background: linear-gradient(120deg, #21544e88, #132f33aa);
+  border-color: #48c69e;
+}
+#panel .events button[data-action='event-rail'].picked {
+  box-shadow: inset 0 -3px var(--sun);
+  border-color: var(--sun);
+}
+#mobile .pedal.gas[data-power='巡航'] {
+  box-shadow: inset 0 0 0 2px #6ceccd;
+  background: #0e584be8;
+}
+#mobile .pedal.gas[data-power='待續'] {
+  border: 2px dashed #ffbe72;
+  background: #54361ee0;
+}
+body[data-event='rail'] #delta {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #a0ffe3;
+}
+body[data-event='rail'] #timer {
+  font-variant-numeric: tabular-nums;
+  color: #96ffe4;
+}
+body[data-event='rail'] #timer.closing,
+body[data-event='rail'] #delta.closing {
+  color: #ffae74;
+}
+.ticket > div.earned {
+  color: #72f5cf;
+  border-color: #72f5cf;
+}
+.ticket > div.late {
+  color: #ffb681;
+}
+.ticket b {
+  color: white;
+}
+@media (max-width: 600px) {
+  .ticket {
+    gap: 4px;
+  }
+  .ticket small {
+    font-size: 11px;
+  }
+  .ticket b {
+    font-size: 16px;
+  }
+}
+#panel[data-screen='cars'] button[data-action='study'] {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 5px 10px;
+  color: #c2f487;
+  background: #1a322a;
+  border: 1px solid #c2f48755;
+}
+@media (max-width: 440px) {
+  #panel[data-screen='cars'] .card .top,
+  #panel[data-screen='cars'] .card .top h2 {
+    gap: 6px;
+    padding-inline: 3px;
+  }
+  #panel[data-screen='cars'] .top .shuffle42 svg {
+    display: none;
+  }
+  #panel[data-screen='cars'] .top h2 button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+}
+#panel[data-screen='study'] .card {
+  width: min(96vw, 1060px);
+}
+.study49 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(175px, 27%);
+  gap: clamp(10px, 2vw, 24px);
+  align-items: center;
+}
+#studioCar {
+  aspect-ratio: 16/9;
+  background: #344251 url(../art/emira-49.webp) no-repeat;
+  background-size: 206.8182% 240.404%;
+  border-radius: 10px;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.study49 aside {
+  font: 600 14px/1.4 system-ui;
+}
+.study49 aside strong {
+  color: #baf672;
+}
+#content .study49 p {
+  font: 500 14px/1.4 system-ui;
+  margin: 8px 0;
+}
+.pick49 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+#content .study49 button {
+  min-height: 44px;
+  width: 100%;
+  padding: 3px;
+  font-size: 14px;
+}
+#content .pick49 [aria-pressed='true'] {
+  background: #baf672;
+  color: #102121;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #panel[data-screen='study'] .card {
+    width: min(96vw, calc(178dvh + 64px));
+  }
+  #panel[data-screen='study'] #content {
+    padding: 6px 12px 9px;
+  }
+  #content .study49 p {
+    font-size: 12px;
+    margin: 4px 0;
+  }
+}
+@media (orientation: portrait) {
+  .study49 {
+    grid-template-columns: 1fr;
+  }
+  .pick49 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.lotusPick {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 5px;
+}
+#content .lotusPick button:first-child {
+  background: #bcf581;
+  color: #101e11;
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .study49 aside strong {
+    display: none;
+  }
+}

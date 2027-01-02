@@ -1,0 +1,297 @@
+{
+  "profile": "Revuelto 2024 brochure · LHD · orange reference",
+  "purpose": "供遊戲開發校準。資料版次不代表已辨識照片車輛的生產年份。",
+  "sourceIndex": {
+    "B24": {
+      "url": "https://www.lamborghini.com/original/DAM/lamborghini/facelift_2019/model_detail/revuelto/2024/brochure/REVUELTO_DIGITAL_BROCHURE_EN_2024.pdf",
+      "locator": "pp. 10–11, 22, 31–32"
+    },
+    "P23": {
+      "url": "https://preview.thenewsmarket.com/Previews/lamb/DocumentAssets/639547.pdf",
+      "locator": "pp. 5, 8–14, 16–18"
+    },
+    "LM": {
+      "url": "https://www.lamborghini.com/en-en/models/revuelto-models/revuelto",
+      "locator": "Technical Specifications"
+    },
+    "CD": {
+      "url": "https://www.caranddriver.com/reviews/a63738645/2024-lamborghini-revuelto-test/",
+      "locator": "2024 test, Specifications and C/D results"
+    },
+    "E24": {
+      "url": "https://www.lamborghini.com/original/DAM/lamborghini/legal/emergency/2024/10_16_revuelto/REVUELTO%20EMERGENCY%20RESPONSE%20GUIDE_V7.pdf",
+      "locator": "READY, R / P / M and console geometry"
+    },
+    "B26": {
+      "url": "https://www.lamborghini.com/original/DAM/lamborghini/0_facelift_2025/model_details/revuelto/2026/brochure/03_05/Lamborghini_REVUELTO_DIGITAL_BROCHURE_EN_2026_WCAG.pdf",
+      "locator": "pp. 33–34. Separate variant. Do not import into this profile."
+    }
+  },
+  "coordinates": {
+    "system": "right-handed",
+    "up": "+Y",
+    "front": "-Z",
+    "right": "+X",
+    "origin": "axle midpoint projected to ground",
+    "sceneUnits": "m"
+  },
+  "parameters": {
+    "length": {
+      "value": 4947,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "widthBody": {
+      "value": 2033,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "widthWithMirrors": {
+      "value": 2266,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "height": {
+      "value": 1160,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "wheelbase": {
+      "value": 2779,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "trackFront": {
+      "value": 1720,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "trackRear": {
+      "value": 1701,
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "dryMass": {
+      "value": 1772,
+      "unit": "kg",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": "乾重不可代替整備重"
+    },
+    "weightDistributionFrontRear": {
+      "value": [44, 56],
+      "unit": "%",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "referenceCurbMass": {
+      "value": 4290,
+      "unit": "lb",
+      "sourceId": "CD",
+      "confidence": "instrumented_vehicle",
+      "assumptions": "媒體測試車有特定選配，與照片不一定相同"
+    },
+    "exampleDriverMass": {
+      "value": 75,
+      "unit": "kg",
+      "sourceId": null,
+      "confidence": "assumption",
+      "assumptions": "首輪測試假設，依情境調整"
+    },
+    "displacement": {
+      "value": 6498.5,
+      "unit": "cm³",
+      "sourceId": "LM",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "icePeakPower": {
+      "value": 825,
+      "unit": "CV",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "icePeakPowerSpeed": {
+      "value": 9250,
+      "unit": "rpm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "icePeakTorque": {
+      "value": 725,
+      "unit": "N·m",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "icePeakTorqueSpeed": {
+      "value": 6750,
+      "unit": "rpm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "iceMaxSpeed": {
+      "value": 9500,
+      "unit": "rpm",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "systemPeakPower": {
+      "value": 747,
+      "unit": "kW",
+      "sourceId": "LM",
+      "confidence": "manufacturer",
+      "assumptions": "原廠以 1,015 CV 與 747 kW 並列。取主值即可，不可相加。"
+    },
+    "frontMotorEachPower": {
+      "value": 110,
+      "unit": "kW",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "frontMotorEachTorque": {
+      "value": 350,
+      "unit": "N·m",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "rearMotorPower": {
+      "value": 110,
+      "unit": "kW",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "rearMotorTorque": {
+      "value": 150,
+      "unit": "N·m",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "packGross": {
+      "value": 3.8,
+      "unit": "kWh",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": "總容量，可用量尚待校準"
+    },
+    "forwardGears": {
+      "value": 8,
+      "unit": "count",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": "DCT。電動倒車以兩顆前馬達為主，後馬達按需介入。"
+    },
+    "driveModesPeakCV": {
+      "value": {
+        "Città": 180,
+        "Strada": 886,
+        "Sport": 907,
+        "Corsa+Performance": 1015
+      },
+      "unit": "CV",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": "不同條件之最高值，不代表電量不足仍可持續輸出"
+    },
+    "brakeDiscDiameterFrontRear": {
+      "value": [410, 390],
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "brakeDiscThicknessFrontRear": {
+      "value": [38, 32],
+      "unit": "mm",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "caliperPistonsFrontRear": {
+      "value": [10, 4],
+      "unit": "count",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "activeWingPositions": {
+      "value": 3,
+      "unit": "count",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "displayDiagonalsClusterCenterPassenger": {
+      "value": [12.3, 8.4, 9.1],
+      "unit": "in",
+      "sourceId": "P23",
+      "confidence": "manufacturer",
+      "assumptions": ""
+    },
+    "tyreSets": {
+      "value": {
+        "A": ["265/35 ZR20", "345/30 ZR21"],
+        "B": ["265/30 ZR21", "355/25 ZR22"]
+      },
+      "unit": "front/rear",
+      "sourceId": "B24",
+      "confidence": "manufacturer",
+      "assumptions": "配對前後使用。照片之輪圈型號未定，A 為初始假設。"
+    }
+  },
+  "calibrationReferences": {
+    "official": {
+      "sourceId": "LM",
+      "zeroTo100KmhSeconds": 2.5,
+      "topSpeedKmh": {
+        "operator": ">",
+        "value": 350
+      }
+    },
+    "independent": {
+      "sourceId": "CD",
+      "tyreSet": "A",
+      "stop70mphFeet": 154,
+      "stop100mphFeet": 290,
+      "skidpadDiameterFeet": 300,
+      "lateralG": 1.1,
+      "note": "英里時速煞車與 100 km/h 煞車須分開。媒體直線起步有 rollout 口徑差異。"
+    }
+  },
+  "unknowns": [
+    "exact paint code",
+    "exact rim finish",
+    "ratios and final drive",
+    "effective tyre radius under load",
+    "CG height and inertia",
+    "usable energy window",
+    "discharge and regen limits",
+    "aero data",
+    "tyre curves",
+    "rear-steer maps",
+    "all 13 dynamic selection rules"
+  ]
+}

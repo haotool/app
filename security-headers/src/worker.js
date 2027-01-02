@@ -12,13 +12,14 @@ import { validManifest, validSnapshotFor } from '../../apps/shared/fx/release.ts
 import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/health.mjs';
 
 /**
- * 安全標頭 Worker v7.3
+ * 安全標頭 Worker v7.4
  *
  * 處理 Cloudflare 無法以固定規則精準表達的安全邏輯。
  * 固定站點級政策由 Cloudflare Edge 管理，Worker 專注於路由分層 CSP、
  * CSP report、分享圖 CORS 與 ratewise 跨域隔離。
  *
  * 變更記錄：
+ * - v7.4: 根站與 app 子網域的 Revuelto Drive 遊戲文件可使用同源加速度計和陀螺儀
  * - v7.3: 匯率 API v3 summary.json 精簡牌告表與 RFC 8631 探索 Link 標頭（alternate／service-desc／service-doc）
  * - v7.2: status.json 資料來源健康度（合併 fx-status 心跳與 release）與 pointer Last Known Good（X-FX-Last-Known-Good、no-store）
  * - v7.1: 匯率 API v3 查詢層（latest.json／rates／convert 由同一 release 投影、FX Core 試算）與 RFC 9457 problem+json 錯誤
@@ -60,13 +61,13 @@ import { FX_STATUS_HEARTBEAT_URL, isValidHeartbeat } from '../../apps/shared/fx/
  * - v3.6: 改用 HTMLRewriter 解析 inline script
  */
 
-const SECURITY_POLICY_VERSION = '7.3';
+const SECURITY_POLICY_VERSION = '7.4';
 const CSP_REPORT_MAX_BYTES = 16 * 1024;
 const HASHED_ASSET_PATH = /^\/(?:[^/]+\/)?assets\/[^/]+-[A-Za-z0-9_-]{6,12}\.(?:js|css|mjs)$/;
 
 const DEFAULT_PERMISSIONS_POLICY =
 	'geolocation=(), microphone=(), camera=(), payment=(), accelerometer=(), gyroscope=(), magnetometer=(), usb=()';
-const A320_PERMISSIONS_POLICY =
+const MOTION_PERMISSIONS_POLICY =
 	'geolocation=(), microphone=(), camera=(), payment=(), accelerometer=(self), gyroscope=(self), magnetometer=(), usb=()';
 const PARK_KEEPER_PERMISSIONS_POLICY =
 	'geolocation=(self), microphone=(), camera=(), payment=(), accelerometer=(self), gyroscope=(self), magnetometer=(self), usb=()';
@@ -526,6 +527,18 @@ const HAOTOOL_HTML_PROFILE = createHtmlProfile({
 	connectSources: [CLOUDFLARE_INSIGHTS_SCRIPT],
 });
 
+const REVUELTO_DOCUMENTS = new Set([
+	'/revuelto-drive/',
+	'/revuelto-drive/index.html',
+	'/revuelto-drive/time-trial/',
+	'/revuelto-drive/time-trial/index.html',
+]);
+
+const REVUELTO_HTML_PROFILE = {
+	...HAOTOOL_HTML_PROFILE,
+	permissionsPolicy: MOTION_PERMISSIONS_POLICY,
+};
+
 const NIHONNAME_HTML_PROFILE = createHtmlProfile({
 	scriptMode: 'unsafe-inline',
 	scriptSources: [CLOUDFLARE_INSIGHTS_SCRIPT],
@@ -581,7 +594,7 @@ const A320_HTML_PROFILE = createHtmlProfile({
 	styleSources: ['https://fonts.googleapis.com'],
 	fontSources: ['https://fonts.gstatic.com'],
 	connectSources: [CLOUDFLARE_INSIGHTS_SCRIPT],
-	permissionsPolicy: A320_PERMISSIONS_POLICY,
+	permissionsPolicy: MOTION_PERMISSIONS_POLICY,
 });
 
 const RATEWISE_HTML_PROFILE = createHtmlProfile({
@@ -633,6 +646,9 @@ function resolveHtmlProfile(url) {
 	}
 	if (url.pathname.startsWith('/quake-school/')) {
 		return QUAKE_SCHOOL_HTML_PROFILE;
+	}
+	if (ROOT_SITE_HOSTS.has(url.host) && REVUELTO_DOCUMENTS.has(url.pathname)) {
+		return REVUELTO_HTML_PROFILE;
 	}
 	if (ROOT_SITE_HTML_HOSTS.has(url.host)) {
 		return HAOTOOL_HTML_PROFILE;
