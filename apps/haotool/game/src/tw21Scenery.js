@@ -1,7 +1,15 @@
 import * as T from 'three';
 import { TW21_START, TW21_END, TW21_SEGMENT, TW21_SPACING } from './tw21.js';
 
-import { bridges, station, tw21Bridge, village, templeJunction, canal } from './tw21Streets.js';
+import {
+  bridges,
+  station,
+  tw21Bridge,
+  village,
+  templeJunction,
+  canal,
+  crestShelter,
+} from './tw21Streets.js';
 import { streetAtlas, streetScene, areca } from './tw21Art.js';
 
 export const tw21Gates = new Set([
@@ -295,13 +303,17 @@ function banks(w, lo, hi, side, land, wall, trees, treeCards, rand, street) {
       }
       continue;
     }
+    // Put the trees behind the roadside shelter and keep the planted
+    // verge on the underlying bank when the grade changes.
+    const setback = side < 0 && Math.abs(i - crestShelter) <= 5 ? 0.84 : 0;
+    const planted = (u) => lip.clone().lerp(crest, Math.max(setback, u));
     if (i % 4 === 0 && i > station(2000) && i < station(16000) && (side < 0 || i > station(8000))) {
-      const base = lip.clone().lerp(crest, 0.2 + rand() * 0.32);
+      const base = planted(0.2 + rand() * 0.32);
       base.y -= 0.65;
       areca(street, base, 11 + rand() * 9);
     }
     const plant = (u, h, width) => {
-      const root = lip.clone().lerp(crest, u);
+      const root = planted(u);
       root.y -= 0.36;
       treeCards(
         trees,
